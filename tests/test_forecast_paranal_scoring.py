@@ -165,6 +165,33 @@ def test_missing_and_non_numeric_values_are_dropped_and_counted_and_nothing_is_c
     }
 
 
+@given(
+    rows=st.lists(
+        st.tuples(
+            st.integers(-3 * 3600, 27 * 3600),  # seconds from 17:00 UTC, past both ends
+            st.sampled_from(["0.8", "1.3", "", "nan", "x"]),
+        ),
+        max_size=60,
+    )
+)
+def test_every_row_is_used_dropped_or_outside_the_night_and_counted(rows):
+    answer = dimm([(HOURS[0] + dt.timedelta(seconds=s), field) for s, field in rows])
+
+    counts = hour_values(answer, CHECK_NIGHT, min_samples=3).counts()
+
+    seeing = counts["columns"]["seeing"]
+    assert counts["rows"] == len(rows)
+    assert len(rows) == (
+        seeing["samples"]
+        + seeing["samples_outside_night"]
+        + seeing["missing"]
+        + seeing["nonnumeric"]
+    )
+    assert seeing["hours_with_value"] + seeing["monitor_off"] + seeing["too_few_samples"] == 24
+    # the airmass is a number in every row, so its samples outside are the rows outside
+    assert counts["rows_outside_night"] == counts["columns"]["airmass"]["samples_outside_night"]
+
+
 def test_real_eso_answers_give_hour_values_with_their_counts():
     # C8's saved answers (tests/fixtures/eso, CC BY 4.0, ESO): 8 rows each from
     # 00:00:13 to 00:09:36 UTC on 14 November 2026, all in the 00:00 row's window.
@@ -782,6 +809,15 @@ def test_bootstrap_intervals_are_reproducible_with_the_recorded_seed():
             assert estimate.low < estimate.value < estimate.high
             assert estimate.undefined_resamples == 0
         assert kind.persistence_rmse.low < kind.persistence_rmse.value < kind.persistence_rmse.high
+    # A pin, not a hand value: the interval this seed gave when the test was written
+    # (numpy 2.5). It changes only if the seed, the resampling or numpy's generator
+    # does, and then the stored reports' intervals would no longer be reproduced.
+    assert (s.nightly.bias.low, s.nightly.bias.high) == pytest.approx(
+        (-0.03779545, 0.00590909), abs=1e-8
+    )
+    assert (s.hourly.pearson_r.low, s.hourly.pearson_r.high) == pytest.approx(
+        (0.87411824, 0.93141735), abs=1e-8
+    )
 
 
 def test_pair_statistics_serve_the_lead_time_table():
