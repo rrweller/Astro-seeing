@@ -22,7 +22,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C11` · **needs-you** · cloud · Calibration spec and CT tickets (needs your approval) · needs you: merge [PR #127](https://github.com/rrweller/Astro-seeing/pull/127) · spec [#108](https://github.com/rrweller/Astro-seeing/issues/108)
 
-- `C12` · **needs-you** · cloud · Experiment spec and CT tickets (needs your approval) · needs you: approve the outline and ticket list in the session, then send the to-tickets message · spec [#128](https://github.com/rrweller/Astro-seeing/issues/128)
+- `C12` · **in-progress** · cloud · Experiment spec and CT tickets (needs your approval) · spec [#128](https://github.com/rrweller/Astro-seeing/issues/128)
 
 - `C13` · **ready** · cloud · F1 coordinator, reusable: one run takes up to 5 ready F1 cloud tickets (you answer questions) · waits for: F1-19 needs C8 (ESO fetcher) merged; F1-20 needs F1-19 · ticket: none
 
@@ -162,7 +162,7 @@ flowchart LR
   %% ---
   class C11 needsyou
   %% ---
-  class C12 needsyou
+  class C12 inprogress
   %% ---
   class C13 ready
   %% ---
