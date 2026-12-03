@@ -18,8 +18,6 @@
 
 Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions edit only the state word and the link, or delete the whole entry once the item is finished, per `docs/agents/session-handoff.md`; the blank lines between entries are deliberate.
 
-- `C10` · **needs-you** · cloud · Reproduction spec and CT tickets (needs your approval) · needs you: merge PR [#116](https://github.com/rrweller/Astro-seeing/pull/116) · spec [#107](https://github.com/rrweller/Astro-seeing/issues/107)
-
 - `C12` · **needs-you** · cloud · Experiment spec and CT tickets (needs your approval) · needs you: merge [PR #144](https://github.com/rrweller/Astro-seeing/pull/144) · spec [#128](https://github.com/rrweller/Astro-seeing/issues/128)
 
 - `C13` · **ready** · cloud · F1 coordinator, reusable: one run takes up to 5 ready F1 cloud tickets (you answer questions) · waits for: F1-19 needs C8 (ESO fetcher) merged; F1-20 needs F1-19 · ticket: none
@@ -58,7 +56,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K8` · **ready** · CT · ESO DIMM/MASS fetch for 2021–2025 · ticket: none yet
 
-- `K9a` · **blocked** · CT · Haslebacher (a): their code vs ours at Paranal · [#109](https://github.com/rrweller/Astro-seeing/issues/109)
+- `K9a` · **ready** · CT · Haslebacher (a): their code vs ours at Paranal · [#109](https://github.com/rrweller/Astro-seeing/issues/109)
 
 - `K9b` · **blocked** · CT · Priyatikanto at Timau: the 48-variant grid · [#110](https://github.com/rrweller/Astro-seeing/issues/110)
 
@@ -93,7 +91,6 @@ Colors show each item's state (legend at the bottom). The arrows show what has t
 ```mermaid
 flowchart LR
   subgraph cloud["Cloud"]
-    C10["C10 · Reproduction spec"]
     C12["C12 · Experiment spec"]
     C13["C13 · F1 coordinator (reusable)"]
     C14["C14 · Map-page test fix"]
@@ -136,8 +133,7 @@ flowchart LR
   F1_21 --> F1_22
   K2 --> K4 --> K7
   K6 --> K7
-  C10 --> K9a --> K9b --> K9c --> K9d
-  C10 --> K9e
+  K9a --> K9b --> K9c --> K9d
   K5 --> K9e
   K9a --> K9f
   K2 --> K9f
@@ -178,8 +174,6 @@ flowchart LR
   classDef needsyou fill:#fb8f44,stroke:#bc4c00,color:#1f2328
   classDef blocked fill:#ffebe9,stroke:#cf222e,color:#1f2328
   %% Status lines: one per item, each followed by a `%% ---` spacer. Sessions change only the last word.
-  class C10 needsyou
-  %% ---
   class C12 needsyou
   %% ---
   class C13 ready
@@ -218,7 +212,7 @@ flowchart LR
   %% ---
   class K8 ready
   %% ---
-  class K9a blocked
+  class K9a ready
   %% ---
   class K9b blocked
   %% ---
@@ -262,7 +256,6 @@ Items in a wave can run at the same time. A later wave usually depends on an ear
 
 | Wave | ID | Needs you? | Touches |
 |---|---|---|---|
-| 3 | C10 | yes: approve | issues, this file |
 | 3 | C12 | yes: approve | issues, this file |
 | 4+ | C13 | yes: answer the helpers' questions | runs the ready F1 cloud tickets, up to 5 per run (see their rows) |
 | 1 | C14 | no | `tests/test_forecast_map_page.py`; `web/forecast/` only if the page itself is at fault |
@@ -294,11 +287,11 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K6 | — | estimates only |
 | K7 | K4, K6 | **yes** |
 | K8 | — | no |
-| K9a | C10 | no |
+| K9a | — | no |
 | K9b | K9a | no |
 | K9c | K9b | no |
 | K9d | K9c | no |
-| K9e | C10, K5 | no |
+| K9e | K5 | no |
 | K9f | K9a, K2 (the TMT stores verified) | no |
 | K9g | K9a, K9e, K9f | no |
 | K10 | C12. Its ground-layer experiment is K14 (#123), which C12 reuses; its terrain experiment uses C16's estimators and K13's matched tables | no (time-series slot, AWS, ESO only) |
@@ -317,7 +310,6 @@ Parallel sessions would otherwise take the same number.
 
 | D-number | Item |
 |---|---|
-| D61 | C10 |
 | D69 | C12 |
 | D94 | C13 |
 | D96 | C14 |
@@ -337,40 +329,9 @@ Parallel sessions would otherwise take the same number.
 
 Every prompt has the same first sentence, which loads the session protocol. Most put a slash command in front of it on the same line, which starts that item's main skill. Copy everything inside the box and send it as one message. If a session ever shows the skill without the rest of the prompt (it shouldn't), send the prompt again without the slash command as the next message.
 
-### C10. Reproduction spec and CT tickets
-
-Needs your approval. Once you've approved the spec, the session asks you to send `/mattpocock-skills:to-tickets #<spec issue>` as your next message.
-
-```text
-/mattpocock-skills:to-spec Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C10.
-
-Skills: this message starts to-spec. Write the reproduction spec in its template and check its seams with Riley. A session can't start to-tickets itself, so once Riley approves the spec, ask Riley to send "/mattpocock-skills:to-tickets #<spec issue number>" as the next message. Then cut the tickets with it, using the extra ticket lines below. Use mattpocock-skills:grilling for the open question about missed tolerances, mattpocock-skills:domain-modeling for terms and the decision entry, and mattpocock-skills:writing-for-agents when writing the per-ticket prompts for docs/roadmap.md.
-
-You are a cloud session on rrweller/Astro-seeing. Work from origin/dev. Read:
-- AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, docs/roadmap.md, docs/RESEARCH.md in full;
-- decisions D19, D27, D28, D35, D57, D58 and D59;
-- the research notes on branches research/os2018-nights and research/bi2023-altitudes;
-- the merged code from roadmap items C9 (site reader) and C5 (surface-pressure fetcher).
-
-Task: write the reproduction spec as an issue under map #6, then its tickets (follow docs/agents/issue-tracker.md).
-- Create one runs-on:ct ticket per paper, in D57's order: Haslebacher (a) Paranal, Priyatikanto, Bi, O&S. Add Haslebacher (b) (Table 4 levels) and Haslebacher (c) (the written account).
-- Each ticket states:
-  - the variant grid fixed before running. Priyatikanto's grid includes both readings of the cubic step in pressure, `PriyatikantoCubic(cubic_to="native")` and `PriyatikantoCubic(cubic_to="target")`, crossed with D57 item 10's variants (Riley, 2026-11-28; D66 item 6). O&S masks underground levels with the bilinearly blended orography, as `read_site` does (Riley, 2026-11-28; D66 item 7);
-  - the gating variant and its tolerance (D19);
-  - the input store ids;
-  - the outputs: notebook, reports/repro_<paper>.md, golden JSON;
-  - "Suggested skills: start with /mattpocock-skills:implement; mattpocock-skills:diagnosing-bugs if a result misses its tolerance; mattpocock-skills:research for the written account".
-- Reuse existing tickets rather than duplicating them.
-- Include what happens when a reproduction misses its tolerance, as an open question for Riley with a recommendation (map #6 lists it as unspecified).
-
-Show Riley the outline and ticket list for approval (C10 to needs-you while you wait). Record decisions as D61. In a PR into dev, replace roadmap item K9 with one item per ticket (K9a, K9b, …), each with a board line, diagram node, edges, a class line followed by a %% --- spacer, and a short prompt. The prompt starts with "/mattpocock-skills:implement" followed on the same line by this prompt's standard first sentence (with the new ID), then has a "Skills:" line.
-
-The Blocked by line in each ticket body is the source of truth (docs/agents/issue-tracker.md). Don't close or change map #6 except to add the spec and tickets as sub-issues.
-```
-
 ### C12. Experiment spec and CT tickets
 
-Needs your approval. Like C10: the prompt starts with `/mattpocock-skills:to-spec`, and once you've approved the spec, the session asks you to send `/mattpocock-skills:to-tickets #<spec issue>` as your next message.
+Needs your approval. The prompt starts with `/mattpocock-skills:to-spec`, and once you've approved the spec, the session asks you to send `/mattpocock-skills:to-tickets #<spec issue>` as your next message.
 
 ```text
 /mattpocock-skills:to-spec Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C12.
@@ -578,7 +539,7 @@ This item stays in-progress for the whole run (about 4 weeks). Open a PR into de
 
 ### K9a. Haslebacher (a): their code vs ours at Paranal
 
-Ticket [#109](https://github.com/rrweller/Astro-seeing/issues/109). Doesn't need you unless the ticket raises an [ASK]; you merge its PR. Depends on C10 (its PR, which records D61).
+Ticket [#109](https://github.com/rrweller/Astro-seeing/issues/109). Doesn't need you unless the ticket raises an [ASK]; you merge its PR.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9a.
@@ -634,7 +595,7 @@ Task: work ticket #112. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K9e. Haslebacher (b): Table 4 starting levels from surface pressure
 
-Ticket [#113](https://github.com/rrweller/Astro-seeing/issues/113). Doesn't need you unless the ticket raises an [ASK]; you merge its PR. Depends on C10 (its PR) and K5 (the surface-pressure fetch).
+Ticket [#113](https://github.com/rrweller/Astro-seeing/issues/113). Doesn't need you unless the ticket raises an [ASK]; you merge its PR. Depends on K5 (the surface-pressure fetch).
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9e.
