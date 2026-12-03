@@ -19,6 +19,7 @@ from astroseeing.forecast.tonight.rules import (
     SeeingRange,
     Tonight,
     cloud_class,
+    counted_basis,
     tonight,
 )
 from astroseeing.forecast.tonight.shapes import (
@@ -48,6 +49,7 @@ __all__ = [
     "SunTrack",
     "Tonight",
     "cloud_class",
+    "counted_basis",
     "moon_track",
     "sun_track",
     "tonight",
