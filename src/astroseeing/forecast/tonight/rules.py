@@ -231,7 +231,7 @@ def tonight(
                          f"{sun.sunrise.isoformat()}: Tonight is the next Night")  # fmt: skip
     if hours.night != sun.night or hours.hours != sun.hours:
         raise ValueError("the HourTable and the SunTrack are for different Nights or rows")
-    basis, limit = _basis(sun)
+    basis, limit = counted_basis(sun)
     started = now >= sun.start
     current = _current_hour(now) if started else None
     runs = {
@@ -376,7 +376,9 @@ def _run_age(run_id: int, run_time: dt.datetime, now: dt.datetime, stale_after_h
     return RunAge(run_id, run_time, age_h, age_h > stale_after_h)
 
 
-def _basis(sun: SunTrack) -> tuple[Basis, float]:
+def counted_basis(sun: SunTrack) -> tuple[Basis, float]:
+    """The basis of a Night's counted hours and its Sun-altitude limit (D48 item 2): dark
+    time if any row has it, else the Sun below -12°, else the Sun down."""
     for basis, limit in BASIS_LIMITS_DEG:
         if any(a < limit for a in sun.altitude_deg):
             return basis, limit
