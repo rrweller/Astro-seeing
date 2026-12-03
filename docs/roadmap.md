@@ -72,7 +72,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K14` · **blocked** · CT · Calibration stage 2 = the ground-layer experiment; it ends with a question for you on [#124](https://github.com/rrweller/Astro-seeing/issues/124) · [#123](https://github.com/rrweller/Astro-seeing/issues/123)
 
-- `K15` · **blocked** · CT · The freeze: after your ground-layer choice ([#124](https://github.com/rrweller/Astro-seeing/issues/124)) and the reproductions; you merge its PR · [#125](https://github.com/rrweller/Astro-seeing/issues/125)
+- `K15` · **blocked** · CT · The freeze: after your ground-layer choice ([#124](https://github.com/rrweller/Astro-seeing/issues/124)), the reproductions and the terrain experiment; you merge its PR · [#125](https://github.com/rrweller/Astro-seeing/issues/125)
 
 - `K16` · **blocked** · CT · The single held-out run and reports/calibration.md · [#126](https://github.com/rrweller/Astro-seeing/issues/126)
 
