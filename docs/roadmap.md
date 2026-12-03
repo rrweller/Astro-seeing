@@ -20,7 +20,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C10` · **needs-you** · cloud · Reproduction spec and CT tickets (needs your approval) · needs you: approve the outline and ticket list in the C10 chat · ticket: none yet
 
-- `C11` · **needs-you** · cloud · Calibration spec and CT tickets · needs you: approve the spec outline and ticket list (in the C11 chat) · ticket: none yet
+- `C11` · **needs-you** · cloud · Calibration spec and CT tickets (needs your approval) · needs you: approve the outline and ticket list in the C11 chat · ticket: none yet
 
 - `C12` · **in-progress** · cloud · Experiment spec and CT tickets (needs your approval) · ticket: none yet
 
