@@ -114,6 +114,32 @@ _Avoid_: daily map, snapshot (alone), archive map
 The short summary of Tonight at a place: how many counted hours are mostly clear, and the range of seeing across the global forecast models.
 _Avoid_: summary, score, rating
 
+### Paranal check
+
+**Paranal check**:
+The nightly comparison of the forecast's seeing at Paranal with ESO's DIMM and MASS measurements; it scores the forecast and never fits or changes a constant.
+_Avoid_: validation (for this), calibration, verification
+
+**Primary run**:
+The run of a forecast model that the Paranal check scores for a Night: the newest one with a step fetched by sunset at Paranal, with only the steps it had by then.
+_Avoid_: latest run (for this), best run
+
+**Lead time**:
+The hours from a run's start time to the hour it forecasts.
+_Avoid_: forecast age, horizon
+
+**Night record**:
+What the Paranal check keeps for one Night: ESO's hour values, every stored run's values, and the matched hours with the reason for each counted hour that is not matched.
+_Avoid_: score file, matched table (for the whole record)
+
+**Provisional Night**:
+A Night scored from ESO's first answer, fetched the afternoon after it; shown as provisional until its final Night replaces it.
+_Avoid_: preliminary, draft
+
+**Final Night**:
+A Night scored from ESO's second answer, fetched three days after the first: written once and never changed.
+_Avoid_: confirmed, verified (for this)
+
 ### Turbulence
 
 **Cₙ² model**:
