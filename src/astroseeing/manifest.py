@@ -127,6 +127,8 @@ CREATE TABLE IF NOT EXISTS events (
 #: and ``forecast_heartbeat`` the last finished tick (``forecast.alerts``, ticket #61):
 #: the heartbeat is the one forecast table the download watcher reads (D82).
 #: ``forecast_place_days`` records each per-place daily store written to ``/data`` (D80).
+#: ``forecast_paranal_nights`` holds each Night of the Paranal check (provisional, final
+#: or closed) and ``forecast_paranal_reports`` each report written to ``/data`` (D90).
 FORECAST_SCHEMA = """
 CREATE TABLE IF NOT EXISTS forecast_runs (
     id                 INTEGER PRIMARY KEY,
@@ -197,6 +199,23 @@ CREATE TABLE IF NOT EXISTS forecast_place_days (
     detail         TEXT,
     recorded_at    TEXT NOT NULL,
     PRIMARY KEY (place, day)
+);
+CREATE TABLE IF NOT EXISTS forecast_paranal_nights (
+    night          TEXT PRIMARY KEY,
+    state          TEXT NOT NULL,
+    path           TEXT,
+    bytes          INTEGER,
+    content_sha256 TEXT,
+    detail         TEXT,
+    recorded_at    TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS forecast_paranal_reports (
+    id         INTEGER PRIMARY KEY,
+    week       TEXT UNIQUE,
+    path       TEXT NOT NULL UNIQUE,
+    bytes      INTEGER NOT NULL,
+    sha256     TEXT NOT NULL,
+    written_at TEXT NOT NULL
 );
 """
 

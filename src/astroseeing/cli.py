@@ -749,11 +749,51 @@ def cmd_forecast_tick(args, paths: Paths) -> int:
                       default_adapters(settings, HttpClient()), manifest,
                       ForecastPaths.from_paths(paths), ephemeris=load_ephemeris(),
                       build=BuildInfo.current(), http=HttpClient(),
-                      notify=phone_notifier())  # fmt: skip
+                      notify=phone_notifier(),
+                      eso=_eso_fetcher(paths, manifest, attempts=1))  # fmt: skip
     finally:
         manifest.close()
     print(json.dumps(report.as_dict(), indent=2))
     return 1 if any(r["state"] == "failed" for r in report.runs) else 0  # locked: 0
+
+
+def cmd_forecast_paranal_report(args, paths: Paths) -> int:
+    """Write the Paranal check's report now (D54 item 10; ticket #69): Markdown, once,
+    under ``/data/astro/forecast/paranal-check/reports/``; the panel then links it."""
+    from astroseeing.forecast.paranal.check import ParanalCheck
+    from astroseeing.forecast.settings import load_settings
+    from astroseeing.forecast.store import PlaceStore
+    from astroseeing.forecast.store.days import NasGuard
+    from astroseeing.forecast.tick import ForecastPaths, TickLocked, tick_lock
+    from astroseeing.paths import StorageUnresponsive
+
+    settings = load_settings(Path(args.settings) if args.settings else None)
+    fpaths = ForecastPaths.from_paths(paths)
+    now = (args.now or dt.datetime.now(dt.UTC)).replace(microsecond=0)
+    state = git_state()
+    commit = f"{state['commit'] or 'unknown'}{' (dirty)' if state['dirty'] else ''}"
+    manifest = _manifest(paths)
+    try:
+        with tick_lock(fpaths.lock):  # the tick writes the same files
+            guard = NasGuard(settings.place_stores.nas_timeout_s)
+            check = ParanalCheck(now, settings, manifest, PlaceStore(fpaths.places),
+                                 fpaths.paranal, guard)  # fmt: skip
+            name = check.report_now(written_by=commit)
+    except TickLocked:
+        print("forecast paranal-report: a forecast tick is running; try again in a minute",
+              file=sys.stderr)  # fmt: skip
+        return 1
+    except StorageUnresponsive as e:
+        print(f"forecast paranal-report: nothing written: {e}", file=sys.stderr)
+        return 1
+    finally:
+        manifest.close()
+    if name is None:
+        print("forecast paranal-report: no Night is recorded yet, so there is nothing to "
+              "report", file=sys.stderr)  # fmt: skip
+        return 1
+    print(fpaths.paranal.reports / name)
+    return 0
 
 
 def _utc(text: str) -> dt.datetime:
@@ -855,15 +895,21 @@ def _plan_arguments(p: argparse.ArgumentParser) -> None:
     )  # fmt: skip
 
 
-def _eso_fetcher(paths: Paths):
-    """The ESO fetcher on the CT layout: raw CSVs under $ASTRO_DATA_ROOT (D54 item 8)."""
+def _eso_fetcher(paths: Paths, manifest=None, attempts: int | None = None):
+    """The ESO fetcher on the CT layout: raw CSVs under $ASTRO_DATA_ROOT (D54 item 8).
+    ``attempts`` replaces the configured tries per fetch (the forecast tick makes one
+    and tries again on a later tick, so it never waits between tries)."""
+    import dataclasses
+
     from astroseeing.download.eso import EsoFetcher, Settings
     from astroseeing.forecast.http import HttpClient
 
     settings = Settings.load()
+    if attempts is not None:
+        settings = dataclasses.replace(settings, attempts=attempts)
     client = HttpClient(timeout_s=settings.timeout_s)
-    return EsoFetcher(client, _manifest(paths), paths.data_root / settings.store_dir,
-                      settings=settings)  # fmt: skip
+    return EsoFetcher(client, manifest or _manifest(paths),
+                      paths.data_root / settings.store_dir, settings=settings)  # fmt: skip
 
 
 def _eso_run(fn) -> int:
@@ -1126,6 +1172,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", help="report file (default: reports/forecast_sizes_<range>.md)")
     p.add_argument("--now", type=_utc, help="the time to report at (default: now; tests)")
     p.set_defaults(fn=cmd_forecast_size_report)
+    p = fsub.add_parser("paranal-report", help="write the Paranal check's Markdown report now, "
+                        "once, under /data/astro/forecast/paranal-check/reports/")  # fmt: skip
+    p.add_argument("--settings", help="settings file (default: configs/forecast.yaml)")
+    p.add_argument("--now", type=_utc, help="the time to report at (default: now; tests)")
+    p.set_defaults(fn=cmd_forecast_paranal_report)
 
     web = sub.add_parser("web", help="the forecast page's site (F1)")
     wsub = web.add_subparsers(dest="web_cmd", required=True)
