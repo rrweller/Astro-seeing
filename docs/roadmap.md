@@ -44,7 +44,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C25` · **blocked** · cloud · The W71 ground-layer series for calibration stage 2 · [#135](https://github.com/rrweller/Astro-seeing/issues/135)
 
-- `F1-20` · **ready** · cloud · Paranal check end to end: ESO fetch, nights, panel, weekly report · [#69](https://github.com/rrweller/Astro-seeing/issues/69)
+- `F1-20` · **in-progress** · cloud · Paranal check end to end: ESO fetch, nights, panel, weekly report · [#69](https://github.com/rrweller/Astro-seeing/issues/69)
 
 - `F1-21` · **blocked** · CT · CT: install the service and page, live trials, alerts once · [#70](https://github.com/rrweller/Astro-seeing/issues/70)
 
@@ -261,7 +261,7 @@ flowchart LR
   %% ---
   class C25 blocked
   %% ---
-  class F1_20 ready
+  class F1_20 inprogress
   %% ---
   class F1_21 blocked
   %% ---
