@@ -423,6 +423,8 @@ Their seeing data include La Palma (IAC/ING, 2004–2019), Siding Spring (AAT, 1
 - **Checked** against Schöck et al. Table 2 (arXiv PDF served on 2026-09-27): all values match. The same table gives τ₀ (ms): 5.2, 4.6, 5.6, 4.2, 5.1 (same site order).
 - **Ground-layer column:** DIMM minus MASS.
 - **Raw data:** from the TMT site-testing database (free, login required).
+- **Positions in the database differ from Table 1 at two sites:** TMT adjusted Armazones and Tolonchar on 25 May 2010 (https://sitedata.tmt.org/changelog.html). Its sites page now gives Armazones −24.5893, −70.1917 (about 1.3 km from Table 1's position) and Tolonchar −23.9361, −67.9766 (https://sitedata.tmt.org/Available_data/sites.html, read 2026-12-03). Calibration looks up site heights at the database's positions; the table above keeps the paper's (D68).
+- **Database columns** (https://sitedata.tmt.org/Available_data/data_fields.html, read 2026-12-03): DIMM `seeing_6pt` is corrected to zenith and 500 nm and is TMT's preferred DIMM seeing; MASS `fixed_seecn` is the free-atmosphere seeing from six fixed layers and TMT's most reliable MASS seeing, with no normalisation stated on that page *[check on the first data, ticket #121]*. Instruments stood on 7 m towers (D68).
 - **Why this set matters:** the separate free-atmosphere and ground-layer medians are the best available test of our split.
 
 ### 6.5 Other benchmarks
