@@ -62,6 +62,10 @@ _Avoid_: cloud cover (unqualified), tcc (outside code)
 How the cloud fractions on separate levels are combined into the cloud cover above a height, for example maximum-random or exponential-random overlap.
 _Avoid_: overlap assumption, cloud scheme
 
+**Decorrelation length**:
+The height difference over which two cloud layers stop lining up, in the exponential-random overlap rule: layers much closer than it overlap as fully as they can, layers much further apart overlap as if by chance.
+_Avoid_: overlap length, scale height
+
 **Cloud class**:
 One of clear, some cloud or cloudy, given to one forecast model's hour from its total cloud.
 _Avoid_: cloud category, sky state
@@ -201,3 +205,15 @@ _Avoid_: external validation, independent test
 **Switch rule**:
 The result, written down before an experiment runs, that would make it recommend a change of method; the recommendation still goes to Riley.
 _Avoid_: success criterion, threshold (alone)
+
+**Site estimator**:
+The rule that turns ERA5 cells into a value at a site: the nearest cell from its own surface, the nearest cell at the site's height, or the product's blend of the four surrounding cells at the site's height.
+_Avoid_: downscaling method, interpolation (alone)
+
+**Threshold set**:
+One trial combination of a seeing limit, a cloud limit and a number of good hours, used to count good nights in an experiment before any threshold has been chosen.
+_Avoid_: thresholds (for a trial set), good-night definition
+
+**Cloud flag**:
+An hourly label of clear, cloudy or no data at a site, built from a sky measurement and never from a weather model.
+_Avoid_: cloud mask, cloud class (that is a forecast model's hour)
