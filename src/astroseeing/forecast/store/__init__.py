@@ -74,6 +74,22 @@ class StoredFile:
     sha256: str
 
 
+def _cn2_values(c, k: int, i: int, j: int) -> dict:
+    """One Cn2 model's stored values at a step; the relocation series only where it was
+    computed (the Paranal check, D54 item 5)."""
+    values = {
+        "j_total": _num(c.j_total[k, i, j]),
+        "j_free": _num(c.j_free[k, i, j]),
+        "hbar_m": _num(c.hbar_m[k, i, j]),
+        "seeing_total_arcsec": _num(c.seeing_total_arcsec[k, i, j]),
+        "seeing_free_arcsec": _num(c.seeing_free_arcsec[k, i, j]),
+    }
+    if c.relocation is not None:
+        values["j_total_relocated"] = _num(c.j_total_relocated[k, i, j])
+        values["seeing_total_relocated_arcsec"] = _num(c.seeing_total_relocated_arcsec[k, i, j])
+    return values
+
+
 def run_document(
     place: Place,
     fields: RunFields,
@@ -104,16 +120,7 @@ def run_document(
                     key: float(getattr(fields, name)[k, i, j]) for key, name in _CLOUD.items()
                 },
                 "cloud_class": cloud_class(total, cloud_classes),
-                "cn2": {
-                    name: {
-                        "j_total": _num(c.j_total[k, i, j]),
-                        "j_free": _num(c.j_free[k, i, j]),
-                        "hbar_m": _num(c.hbar_m[k, i, j]),
-                        "seeing_total_arcsec": _num(c.seeing_total_arcsec[k, i, j]),
-                        "seeing_free_arcsec": _num(c.seeing_free_arcsec[k, i, j]),
-                    }
-                    for name, c in products.models.items()
-                },
+                "cn2": {name: _cn2_values(c, k, i, j) for name, c in products.models.items()},
                 "wind_200hpa_ms": float(products.wind_200hpa_ms[k, i, j]),
                 "fog": {
                     name: "absent" if v is None else float(v[k, i, j])
@@ -124,6 +131,9 @@ def run_document(
             }
         )
     model = fields.model
+    relocation = {
+        name: c.relocation for name, c in products.models.items() if c.relocation is not None
+    }
     return {
         "schema": STORE_SCHEMA,
         "place": place.id,
@@ -141,6 +151,7 @@ def run_document(
             "model_ground_m": float(products.model_ground_m[i, j]),
             "observer_height_m": float(products.observer_height_m[i, j]),
             "raise_m": float(products.raise_m[i, j]),
+            **({"relocation": relocation} if relocation else {}),
         },
         "steps_expected": list(model.steps_h),
         "missing_steps": {str(s): why for s, why in sorted(missing_steps.items())},
@@ -241,6 +252,22 @@ class PlaceStore:
         except OSError:
             log.warning("%s left in place: it holds other files", folder)
         return len(files)
+
+    def runs_on(self, place_id: str, days: Sequence[dt.date]) -> list[dict]:
+        """Every stored run of the given UTC days: from the SSD or, for a day no longer
+        there, from its store on ``/data``. Unlike :meth:`hours_for`, a NAS that does not
+        answer is not passed over: ``StorageUnresponsive`` is raised, because the caller
+        (the Paranal check) needs every run or none."""
+        on_ssd = set(self.ssd_days(place_id))
+        docs: list[dict] = []
+        for day in days:
+            if day in on_ssd:
+                docs += self.day_docs(place_id, day)
+            elif self.days is not None:
+                what = f"read day store {place_id} {day}"
+                content = self.guard.call(what, lambda day=day: self.days.read(place_id, day))
+                docs += [] if content is None else list(content.runs)
+        return docs
 
     # -- reading ----------------------------------------------------------------------
     def hours_for(

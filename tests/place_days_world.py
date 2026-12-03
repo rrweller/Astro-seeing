@@ -15,6 +15,7 @@ import zlib
 import numpy as np
 
 from astroseeing.forecast.column import column_products
+from astroseeing.forecast.paranal.runs import PLACE_ID as PARANAL
 from astroseeing.forecast.settings import FOG_SIGNALS, ForecastSettings
 from astroseeing.forecast.sources import RunFields, RunRef
 from astroseeing.forecast.store import PlaceStore, run_document
@@ -74,7 +75,9 @@ def run_doc(
             for name in FOG_SIGNALS
         },
     )
-    products = column_products(fields, observer_height_m=place.height.metres)
+    products = column_products(
+        fields, observer_height_m=place.height.metres, relocation=place_id == PARANAL
+    )
     provenance = {
         "commit": COMMIT,
         "config_hash": settings.config_hash,
