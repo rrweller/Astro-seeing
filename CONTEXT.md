@@ -147,7 +147,7 @@ The one variant whose result is judged against the paper's target and tolerance;
 _Avoid_: best variant, primary (when the gating one is meant)
 
 **Preference order**:
-The order, fixed with the variant grid, that picks the gating variant where any variant may pass: the first that meets the tolerance, else the first in the order.
+The order of preference among a paper's variants, fixed with the variant grid, used to choose the gating variant where any variant may pass. Each paper's spec says how: usually the first variant that meets the tolerance (else the first in the order); where one variant is judged across several sites, the variant matching the most sites, with the order breaking ties.
 _Avoid_: ranking, priority
 
 **Explained miss**:
