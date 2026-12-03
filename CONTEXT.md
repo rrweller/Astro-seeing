@@ -132,6 +132,14 @@ _Avoid_: free-atmosphere seeing (for a TMT value), MASS free atmosphere
 The part of the calibrated turbulence integral added on top of the calibrated model column, set by the chosen ground-layer option; it does not change with the observer's height within a cell.
 _Avoid_: ground-layer correction, boundary-layer term
 
+**Ground-layer option**:
+One of the four ways of forming the ground-layer term: none, a constant, the model's own lowest kilometre rescaled (the relocation), or the W71 surface-layer formula.
+_Avoid_: ground-layer model, ground-layer method
+
+**Product estimator**:
+The way the map works out the turbulence integral at a point: each of the four surrounding cells' height tables read at the point's terrain height, then blended in J. Calibration uses the same one at the sites.
+_Avoid_: site estimator, interpolation (alone)
+
 ### Calibration
 
 **Fit set**:
@@ -146,9 +154,25 @@ _Avoid_: test set, validation set (validation already names the paper checks and
 Committing the calibration numbers and the chosen options before the held-out set is scored.
 _Avoid_: lock, final fit
 
+**Calibration number**:
+A number fitted on the fit set and then frozen: K, the factor on a Cₙ² model's turbulence, or the chosen ground-layer option's one number.
+_Avoid_: coefficient, tuning parameter, scale factor
+
+**Hour value**:
+The median of a source's seeing samples in the hour window around hh:00, taken in J; it exists only when the window holds enough samples.
+_Avoid_: hourly mean, hourly seeing
+
 **Matched hour**:
 An hour that has both a model value and a measured hour value with enough samples in its window; only matched hours are scored.
 _Avoid_: paired hour, valid hour
+
+**Rehearsal**:
+A full run of the held-out scoring on fit-set Nights, finished before the freeze, so that the one held-out run can't fail on a bug.
+_Avoid_: dry run, test run
+
+**External check**:
+A published site median compared with the calibrated product for information: never fitted, never gated.
+_Avoid_: external validation, independent test
 
 ### Experiments
 

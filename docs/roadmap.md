@@ -28,6 +28,14 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C14` · **ready** · cloud · Fix the map page's flaky cell-click browser tests · ticket: none yet
 
+- `C15` · **blocked** · cloud · Calibration matching: hour values, matched hours, Nights, counts and reasons · [#117](https://github.com/rrweller/Astro-seeing/issues/117)
+
+- `C16` · **blocked** · cloud · Site model series: the product estimator and its height table · [#118](https://github.com/rrweller/Astro-seeing/issues/118)
+
+- `C17` · **blocked** · cloud · The committed split file and the fit (you merge its PR) · [#119](https://github.com/rrweller/Astro-seeing/issues/119)
+
+- `C18` · **blocked** · cloud · Cross-validation, scoring, freeze file, held-out run guards, report tables · [#120](https://github.com/rrweller/Astro-seeing/issues/120)
+
 - `F1-19` · **ready** · cloud · Paranal scoring: hourly ESO values, matched hours, statistics · waits also for C8's ticket · [#68](https://github.com/rrweller/Astro-seeing/issues/68)
 
 - `F1-20` · **blocked** · cloud · Paranal check end to end: ESO fetch, nights, panel, weekly report · [#69](https://github.com/rrweller/Astro-seeing/issues/69)
@@ -58,6 +66,16 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K11` · **blocked** · CT · Model-level download, Paranal 2023 (~1.70 M fields, after K4 and your [ASK]) · ticket: none yet
 
+- `K12` · **blocked** · CT · TMT DIMM/MASS fetcher and first-data checks (after the TMT login, K3) · [#121](https://github.com/rrweller/Astro-seeing/issues/121)
+
+- `K13` · **blocked** · CT · Calibration stage 1: K on MASS seeing at the fit sites · [#122](https://github.com/rrweller/Astro-seeing/issues/122)
+
+- `K14` · **blocked** · CT · Calibration stage 2 = the ground-layer experiment; it ends with a question for you on [#124](https://github.com/rrweller/Astro-seeing/issues/124) · [#123](https://github.com/rrweller/Astro-seeing/issues/123)
+
+- `K15` · **blocked** · CT · The freeze: after your ground-layer choice ([#124](https://github.com/rrweller/Astro-seeing/issues/124)) and the reproductions; you merge its PR · [#125](https://github.com/rrweller/Astro-seeing/issues/125)
+
+- `K16` · **blocked** · CT · The single held-out run and reports/calibration.md · [#126](https://github.com/rrweller/Astro-seeing/issues/126)
+
 ## Dependency diagram
 
 Colors show each item's state (legend at the bottom). The arrows show what has to finish first.
@@ -70,6 +88,10 @@ flowchart LR
     C12["C12 · Experiment spec"]
     C13["C13 · F1 coordinator (reusable)"]
     C14["C14 · Map-page test fix"]
+    C15["C15 · Calibration matching #117"]
+    C16["C16 · Site model series #118"]
+    C17["C17 · Split file and fit #119"]
+    C18["C18 · Scoring, freeze file, guards #120"]
     F1_19["F1-19 · Paranal scoring #68"]
     F1_20["F1-20 · Paranal check #69"]
   end
@@ -85,6 +107,11 @@ flowchart LR
     K9["K9 · Reproduction notebooks"]
     K10["K10 · Experiment notebooks"]
     K11["K11 · Model-level download"]
+    K12["K12 · TMT fetch, first-data checks #121"]
+    K13["K13 · Calibration stage 1 #122"]
+    K14["K14 · Stage 2, ground-layer experiment #123"]
+    K15["K15 · Freeze #125"]
+    K16["K16 · Held-out run, calibration report #126"]
     F1_21["F1-21 · CT install, live trials #70"]
     F1_22["F1-22 · 28-night run, F1 report #71"]
   end
@@ -99,6 +126,20 @@ flowchart LR
   C11 --> K10
   K4 --> K11
   K7 --> K11
+  C11 --> C15 --> C17 --> C18
+  C11 --> C16
+  C11 --> K12
+  K3 --> K12
+  C16 --> K13
+  C18 --> K13
+  K12 --> K13
+  K8 --> K13
+  K2 --> K13
+  K13 --> K14
+  C12 --> K14
+  K14 --> K15
+  K9 --> K15
+  K15 --> K16
   subgraph legend["Legend"]
     direction LR
     Lreview["review"]:::review
@@ -125,6 +166,14 @@ flowchart LR
   class C13 ready
   %% ---
   class C14 ready
+  %% ---
+  class C15 blocked
+  %% ---
+  class C16 blocked
+  %% ---
+  class C17 blocked
+  %% ---
+  class C18 blocked
   %% ---
   class F1_19 ready
   %% ---
@@ -156,6 +205,16 @@ flowchart LR
   %% ---
   class K11 blocked
   %% ---
+  class K12 blocked
+  %% ---
+  class K13 blocked
+  %% ---
+  class K14 blocked
+  %% ---
+  class K15 blocked
+  %% ---
+  class K16 blocked
+  %% ---
 ```
 
 In the diagram, the class names are `review`, `inprogress`, `ready`, `needsyou` and `blocked`. There's no `done`: finished items are deleted. Mermaid class names can't contain hyphens, so `in-progress` is written `inprogress` and `needs-you` is written `needsyou`. Node IDs can't either, so item `F1-7` is the node `F1_7` (its edges and its `class F1_7 …` line).
@@ -177,6 +236,10 @@ Items in a wave can run at the same time. A later wave usually depends on an ear
 | 3 | C12 | yes: approve | issues, this file |
 | 4+ | C13 | yes: answer the helpers' questions | runs the ready F1 cloud tickets, up to 5 per run (see their rows) |
 | 1 | C14 | no | `tests/test_forecast_map_page.py`; `web/forecast/` only if the page itself is at fault |
+| 4 | C15 | no | new `calibration/` package: matching |
+| 4 | C16 | no | `calibration/` site model series (reads `repro/` and `physics/`, changes neither) |
+| 5 | C17 | yes: merge (it commits the split file) | `calibration/` split file and fit |
+| 6 | C18 | no | `calibration/` cross-validation, scoring, freeze file, held-out run |
 | 5 | F1-19 | no | `forecast/` paranal scoring |
 | 8 | F1-20 | no | `forecast/` paranal, column (relocation), tick, `web/forecast/` Paranal panel, `cli.py` |
 
@@ -189,7 +252,7 @@ Copernicus allows **one job at a time per account** (D39). So the items that use
 3. K7;
 4. K11 (only after your [ASK] on K4's numbers, D59).
 
-F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it either. Items that don't use that slot can run alongside them: K5 uses its own time-series slot, and K6's cost estimates submit nothing. K10's small fetches (the time-series product, GLO-30 tiles from AWS, ESO rows) don't use it either.
+F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it either. Items that don't use that slot can run alongside them: K5 uses its own time-series slot, and K6's cost estimates submit nothing. K10's small fetches (the time-series product, GLO-30 tiles from AWS, ESO rows) don't use it either. Nor do K12 to K16: K12 talks only to TMT's server, and the calibration runs read stores that are already on the NAS.
 
 | ID | Depends on | Uses the CDS slot? |
 |---|---|---|
@@ -202,8 +265,13 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K7 | K4, K6 | **yes** |
 | K8 | — | no |
 | K9 | C10 | no |
-| K10 | C12, C11 (stage 1, for the ground-layer part) | no (time-series slot, AWS, ESO only) |
+| K10 | C12. Its ground-layer experiment is K14 (#123), which C12 reuses; its terrain experiment uses C16's estimators and K13's matched tables | no (time-series slot, AWS, ESO only) |
 | K11 | K4, K7, and your [ASK] on the size | **yes** |
+| K12 | K3 (the TMT login, #14), C11 | no (TMT's server only) |
+| K13 | C16, C18 (and through it C15, C17), K12, K8, K2 (the TMT stores verified) | no |
+| K14 | K13, and C12's point fetch of surface pressure, 2 m temperature and total cloud at the Chile sites | no |
+| K15 | K14, your ground-layer choice (#124), K9 (every reproduction landed) | no |
+| K16 | K15 (your merge of its PR is the freeze) | no |
 | F1-21 | F1-19, F1-20 | no |
 | F1-22 | F1-21 | no |
 
@@ -218,6 +286,8 @@ Parallel sessions would otherwise take the same number.
 | D69 | C12 |
 | D94 | C13 |
 | D96 | C14 |
+| D104–D107 | C15 to C18, in order |
+| D108–D112 | K12 to K16, in order |
 | D89–D92 | F1-19 to F1-22, in order (F1-n takes D70+n) |
 
 - D67 is this roadmap process; D70 is deleting finished items; D93 is agents merging into `dev` and the coordinator.
@@ -371,6 +441,62 @@ Requirements:
 Log non-trivial choices as D96 (reserved for this item). Run the full test suite and ruff, then open a PR into dev. You may merge it yourself (D93): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close the ticket with a comment linking the PR, and do the handoff's after-merge steps.
 ```
 
+### C15. Calibration matching: hour values, matched hours, Nights, counts and reasons
+
+Ticket [#117](https://github.com/rrweller/Astro-seeing/issues/117). Doesn't need you. Depends on C11 (its PR, which records D68). Can run alongside C16.
+
+```text
+/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C15.
+
+Skills: this message starts implement, and ticket #117 is its spec. Build test-first with mattpocock-skills:tdd at the seams the ticket names, then run mattpocock-skills:code-review on your branch against origin/dev before opening the PR, and fix what it finds. Use any other skill the ticket's "Suggested skills:" line names. Implement ends with a commit; this item still ends with the PR and status steps.
+
+You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #117 with its comments, and the decisions the ticket names (D58 and D68 above all). Also read the ESO fetcher from roadmap item C8 and the solar module.
+
+Task: work ticket #117. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D104 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #117. You may merge it yourself (D93): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #117 with a comment linking the PR, and do the handoff's after-merge steps.
+```
+
+### C16. Site model series: the product estimator and its height table
+
+Ticket [#118](https://github.com/rrweller/Astro-seeing/issues/118). Doesn't need you. Depends on C11 (its PR, which records D68). Can run alongside C15 and C17.
+
+```text
+/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C16.
+
+Skills: this message starts implement, and ticket #118 is its spec. Build test-first with mattpocock-skills:tdd at the seams the ticket names, then run mattpocock-skills:code-review on your branch against origin/dev before opening the PR, and fix what it finds. Use any other skill the ticket's "Suggested skills:" line names. Implement ends with a commit; this item still ends with the PR and status steps.
+
+You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #118 with its comments, and the decisions the ticket names (D58 and D68 above all). Also read docs/RESEARCH.md §5, the site reader from roadmap item C9 (src/astroseeing/repro/) and src/astroseeing/physics/ (profile, integrate, groundlayer).
+
+Task: work ticket #118. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D105 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #118. You may merge it yourself (D93): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #118 with a comment linking the PR, and do the handoff's after-merge steps.
+```
+
+### C17. The committed split file and the fit
+
+Ticket [#119](https://github.com/rrweller/Astro-seeing/issues/119). **You merge its PR:** it commits the split file, which fixes for good which nights may be used for fitting and which are held back. Depends on C15. Can run alongside C16.
+
+```text
+/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C17.
+
+Skills: this message starts implement, and ticket #119 is its spec. Build test-first with mattpocock-skills:tdd at the seams the ticket names, then run mattpocock-skills:code-review on your branch against origin/dev before opening the PR, and fix what it finds. Use any other skill the ticket's "Suggested skills:" line names. Implement ends with a commit; this item still ends with the PR and status steps.
+
+You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #119 with its comments, and the decisions the ticket names (D58 and D68 above all). Also read the matching code from roadmap item C15 and src/astroseeing/physics/calibration.py, whose helpers are reused, not duplicated.
+
+Task: work ticket #119. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D106 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #119, with the split file shown in its description beside D58 item 4's wording. Riley merges this PR, because it commits the split file: set C17 to needs-you for the merge.
+```
+
+### C18. Cross-validation, scoring, freeze file, held-out run guards, report tables
+
+Ticket [#120](https://github.com/rrweller/Astro-seeing/issues/120). Doesn't need you. Depends on C17. Can run alongside C16 and K12.
+
+```text
+/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C18.
+
+Skills: this message starts implement, and ticket #120 is its spec. Build test-first with mattpocock-skills:tdd at the seams the ticket names, then run mattpocock-skills:code-review on your branch against origin/dev before opening the PR, and fix what it finds. Use any other skill the ticket's "Suggested skills:" line names. Implement ends with a commit; this item still ends with the PR and status steps.
+
+You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #120 with its comments, and the decisions the ticket names (D58 and D68 above all). Also read the calibration package from roadmap items C15 and C17, D19 and D59 item 5, and tests/git_repo.py (the throwaway git repository the guard tests use).
+
+Task: work ticket #120. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D107 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #120. You may merge it yourself (D93): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #120 with a comment linking the PR, and do the handoff's after-merge steps.
+```
+
 ### F1-19. Paranal scoring: hourly ESO values, matched hours, statistics
 
 Ticket [#68](https://github.com/rrweller/Astro-seeing/issues/68). The coordinator (C13) can run this ticket; paste this prompt yourself only when it can't, or you'd rather run it alone.
@@ -462,4 +588,74 @@ Task: <the item's line from the status board, or "work ticket #N">. Follow the t
 - write a short report in reports/ with the numbers and what is uncertain;
 - log non-trivial decisions as the next free D-number.
 Open a PR into dev when done.
+```
+
+### K12. TMT DIMM/MASS fetcher and first-data checks
+
+Ticket [#121](https://github.com/rrweller/Astro-seeing/issues/121). Depends on the TMT login (K3, [#14](https://github.com/rrweller/Astro-seeing/issues/14)) and on C11 (its PR). Needs you only if a check fails: more than 20% of a site's hours dropped by the 10-sample rule, or usage terms that differ from the ones you approved. You merge its PR.
+
+```text
+/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K12.
+
+Skills: this message starts implement, and ticket #121 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
+
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/, and the TMT login in the env file ticket #14 names. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #121 with its comments, and the decisions the ticket names (D58 and D68 above all). Run git fetch origin and branch from origin/dev. This work talks only to TMT's server: it submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
+
+Task: work ticket #121. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. The login is never printed, logged, committed or pasted anywhere. San Pedro Mártir and Mauna Kea 13N are held-out: look at their rows only as counts and timestamps. If the 10-sample rule would drop more than 20% of a site's hours with data, or the terms shown after login differ from D36's, stop, set K12 to needs-you and ask Riley in plain language. Log non-trivial choices as D108 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #121. Riley merges it.
+```
+
+### K13. Calibration stage 1: K on MASS seeing at the fit sites
+
+Ticket [#122](https://github.com/rrweller/Astro-seeing/issues/122). Depends on C16, C18 (and through it C15 and C17), K12, K8 (the ESO rows) and K2 (the TMT stores, verified). Doesn't need you unless the ticket raises a question; you merge its PR. If you decide to calibrate without the TMT rows, say so on the ticket: that is the fallback D58 allows, and it removes K12 from the list.
+
+```text
+/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K13.
+
+Skills: this message starts implement, and ticket #122 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
+
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #122 with its comments, and the decisions the ticket names (D58 and D68 above all). Run git fetch origin and branch from origin/dev. This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
+
+Task: work ticket #122. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Held-out Nights stay untouched: every call goes through the committed split file, and held-out measurements are looked at only as counts and timestamps. Anything that would change a method or constant (a filter, another estimator, a different split height) is a question for Riley, not a choice made here. Log non-trivial choices as D109 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #122. Riley merges it.
+```
+
+### K14. Calibration stage 2 = the ground-layer experiment
+
+Ticket [#123](https://github.com/rrweller/Astro-seeing/issues/123). Depends on K13, and on C12's point fetch of surface pressure, 2 m temperature and total cloud at the Chile sites (the ticket's Blocked by line names it). This is one ticket for two things: calibration's stage 2 and the experiment spec's ground-layer experiment. **It ends with a question for you** on [#124](https://github.com/rrweller/Astro-seeing/issues/124): which ground-layer option the calibration freezes. You merge its PR.
+
+```text
+/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K14.
+
+Skills: this message starts implement, and ticket #123 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
+
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #123 with its comments, and the decisions the ticket names (D58 and D68 above all). Run git fetch origin and branch from origin/dev. This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
+
+Task: work ticket #123. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Held-out Nights stay untouched: every call goes through the committed split file, and held-out measurements are looked at only as counts and timestamps. The rule's result is a recommendation: post it with its evidence on ticket #124 in plain language (CLAUDE.md, "Asking Riley questions"), then set K14 to needs-you until Riley has answered there. Log non-trivial choices as D110 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #123. Riley merges it.
+```
+
+### K15. The freeze
+
+Ticket [#125](https://github.com/rrweller/Astro-seeing/issues/125). Depends on K14, your answer on [#124](https://github.com/rrweller/Astro-seeing/issues/124), and every reproduction having landed (K9; tickets #109–#115). **You merge its PR, and that merge is the freeze:** after it, the calibration numbers can't change without a new decision.
+
+```text
+/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K15.
+
+Skills: this message starts implement, and ticket #125 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
+
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #125 with its comments, and the decisions the ticket names (D58 and D68 above all). Run git fetch origin and branch from origin/dev. This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
+
+Task: work ticket #125. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Held-out Nights stay untouched: every call goes through the committed split file, and held-out measurements are looked at only as counts and timestamps. The rehearsal runs on fit Nights only. If the refit differs from stage 1 or stage 2 in a way that would change the recommended ground-layer option, or a reproduction has neither passed nor had its miss accepted, stop, set K15 to needs-you and ask Riley in plain language. Record the frozen numbers and Riley's ground-layer choice in the decision entry. Log non-trivial choices as D111 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #125. Riley merges it, and that merge is the freeze: set K15 to needs-you for the merge, and leave the held-out run to K16.
+```
+
+### K16. The single held-out run and reports/calibration.md
+
+Ticket [#126](https://github.com/rrweller/Astro-seeing/issues/126). Depends on K15 (your merge of its PR). It scores the held-out sites and years once and writes the calibration report for gate 1. **Needs you if a check fails:** the options then come to you, and nothing is refitted. You merge its PR.
+
+```text
+/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K16.
+
+Skills: this message starts implement, and ticket #126 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. If the run crashes, use mattpocock-skills:diagnosing-bugs. Implement ends with a commit; this item still ends with the PR and status steps.
+
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #126 with its comments, and the decisions the ticket names (D58 and D68 above all). Run git fetch origin and branch from origin/dev. This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
+
+Task: work ticket #126. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Start only when ticket #125 is closed and its PR is merged into dev; check out that dev, clean. The held-out run happens once: the code's guards decide whether it may start, and you work with them, never around them. A crash before any held-out statistic is written is not the run; fix it, start again, and say so in the report. After a held-out statistic has been seen, change nothing. If a gated check fails, refit nothing: report it, set K16 to needs-you and put the options to Riley in plain language. Log non-trivial choices as D112 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #126. Riley merges it.
 ```
