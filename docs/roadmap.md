@@ -139,6 +139,7 @@ flowchart LR
   C12 --> K14
   K14 --> K15
   K9 --> K15
+  K10 --> K15
   K15 --> K16
   subgraph legend["Legend"]
     direction LR
@@ -269,8 +270,8 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K11 | K4, K7, and your [ASK] on the size | **yes** |
 | K12 | K3 (the TMT login, #14), C11 | no (TMT's server only) |
 | K13 | C16, C18 (and through it C15, C17), K12, K8, K2 (the TMT stores verified) | no |
-| K14 | K13, and C12's point fetch of surface pressure, 2 m temperature and total cloud at the Chile sites | no |
-| K15 | K14, your ground-layer choice (#124), K9 (every reproduction landed) | no |
+| K14 | K13, and C12's fetch of surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites | no |
+| K15 | K14, your ground-layer choice (#124), K9 (every reproduction landed), K10's terrain experiment (a C12 ticket) | no |
 | K16 | K15 (your merge of its PR is the freeze) | no |
 | F1-21 | F1-19, F1-20 | no |
 | F1-22 | F1-21 | no |
@@ -620,7 +621,7 @@ Task: work ticket #122. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K14. Calibration stage 2 = the ground-layer experiment
 
-Ticket [#123](https://github.com/rrweller/Astro-seeing/issues/123). Depends on K13, and on C12's point fetch of surface pressure, 2 m temperature and total cloud at the Chile sites (the ticket's Blocked by line names it). This is one ticket for two things: calibration's stage 2 and the experiment spec's ground-layer experiment. **It ends with a question for you** on [#124](https://github.com/rrweller/Astro-seeing/issues/124): which ground-layer option the calibration freezes. You merge its PR.
+Ticket [#123](https://github.com/rrweller/Astro-seeing/issues/123). Depends on K13, and on C12's fetch of surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites for 2021–2025 (the ticket's Blocked by line names it; boundary-layer height is missing from the stores and from D59's input list, see D68). This is one ticket for two things: calibration's stage 2 and the experiment spec's ground-layer experiment. **It ends with a question for you** on [#124](https://github.com/rrweller/Astro-seeing/issues/124): which ground-layer option the calibration freezes. You merge its PR.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K14.
@@ -634,7 +635,7 @@ Task: work ticket #123. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K15. The freeze
 
-Ticket [#125](https://github.com/rrweller/Astro-seeing/issues/125). Depends on K14, your answer on [#124](https://github.com/rrweller/Astro-seeing/issues/124), and every reproduction having landed (K9; tickets #109–#115). **You merge its PR, and that merge is the freeze:** after it, the calibration numbers can't change without a new decision.
+Ticket [#125](https://github.com/rrweller/Astro-seeing/issues/125). Depends on K14, your answer on [#124](https://github.com/rrweller/Astro-seeing/issues/124), every reproduction having landed (K9; tickets #109–#115), and the terrain experiment (part of K10 until C12 gives it its own item). **You merge its PR, and that merge is the freeze:** after it, the calibration numbers can't change without a new decision.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K15.
@@ -643,7 +644,7 @@ Skills: this message starts implement, and ticket #125 is its spec. Build any ne
 
 You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #125 with its comments, and the decisions the ticket names (D58 and D68 above all). Run git fetch origin and branch from origin/dev. This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
 
-Task: work ticket #125. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Held-out Nights stay untouched: every call goes through the committed split file, and held-out measurements are looked at only as counts and timestamps. The rehearsal runs on fit Nights only. If the refit differs from stage 1 or stage 2 in a way that would change the recommended ground-layer option, or a reproduction has neither passed nor had its miss accepted, stop, set K15 to needs-you and ask Riley in plain language. Record the frozen numbers and Riley's ground-layer choice in the decision entry. Log non-trivial choices as D111 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #125. Riley merges it, and that merge is the freeze: set K15 to needs-you for the merge, and leave the held-out run to K16.
+Task: work ticket #125. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Held-out Nights stay untouched: every call goes through the committed split file, and held-out measurements are looked at only as counts and timestamps. The rehearsal runs on fit Nights only. If the refit differs from stage 1 or stage 2 in a way that would change the recommended ground-layer option, a reproduction has neither passed nor had its miss accepted, or the terrain experiment hasn't reported, stop, set K15 to needs-you and ask Riley in plain language. Record the frozen numbers and Riley's ground-layer choice in the decision entry. Log non-trivial choices as D111 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #125. Riley merges it, and that merge is the freeze: set K15 to needs-you for the merge, and leave the held-out run to K16.
 ```
 
 ### K16. The single held-out run and reports/calibration.md
