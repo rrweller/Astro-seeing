@@ -144,6 +144,28 @@ _Avoid_: ground-layer model, ground-layer method
 The way the map works out the turbulence integral at a point: each of the four surrounding cells' height tables read at the point's terrain height, then blended in J. Calibration uses the same one at the sites.
 _Avoid_: site estimator, interpolation (alone)
 
+### Reproductions
+
+**Variant**:
+One fixed combination of settings under which a paper reproduction is computed, such as one equation form, wavelength, mask and hour set.
+_Avoid_: run, configuration, case
+
+**Variant grid**:
+Every variant of one paper reproduction, listed and committed before the first run on real data, so the results can't be tuned to the paper's target.
+_Avoid_: parameter sweep, sensitivity set
+
+**Gating variant**:
+The one variant whose result is judged against the paper's target and tolerance; every other variant is informational.
+_Avoid_: best variant, primary (when the gating one is meant)
+
+**Preference order**:
+The order of preference among a paper's variants, fixed with the variant grid, used to choose the gating variant where any variant may pass. Each paper's spec says how: usually the first variant that meets the tolerance (else the first in the order); where one variant is judged across several sites, the variant matching the most sites, with the order breaking ties.
+_Avoid_: ranking, priority
+
+**Explained miss**:
+A reproduction that misses its tolerance with no bug found, accepted because a concrete, sized difference between the paper's inputs and ours accounts for it and our product doesn't share that difference.
+_Avoid_: known difference, acceptable miss
+
 ### Calibration
 
 **Fit set**:

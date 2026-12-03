@@ -20,7 +20,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C10` · **needs-you** · cloud · Reproduction spec and CT tickets (needs your approval) · needs you: merge PR [#116](https://github.com/rrweller/Astro-seeing/pull/116) · spec [#107](https://github.com/rrweller/Astro-seeing/issues/107)
 
-- `C12` · **in-progress** · cloud · Experiment spec and CT tickets (needs your approval) · spec [#128](https://github.com/rrweller/Astro-seeing/issues/128)
+- `C12` · **needs-you** · cloud · Experiment spec and CT tickets (needs your approval) · needs you: merge [PR #144](https://github.com/rrweller/Astro-seeing/pull/144) · spec [#128](https://github.com/rrweller/Astro-seeing/issues/128)
 
 - `C13` · **ready** · cloud · F1 coordinator, reusable: one run takes up to 5 ready F1 cloud tickets (you answer questions) · waits for: F1-19 needs C8 (ESO fetcher) merged; F1-20 needs F1-19 · ticket: none
 
@@ -72,7 +72,19 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K8` · **ready** · CT · ESO DIMM/MASS fetch for 2021–2025 · ticket: none yet
 
-- `K9` · **blocked** · CT · Reproduction notebooks, one per paper · ticket: none yet
+- `K9a` · **blocked** · CT · Haslebacher (a): their code vs ours at Paranal · [#109](https://github.com/rrweller/Astro-seeing/issues/109)
+
+- `K9b` · **blocked** · CT · Priyatikanto at Timau: the 48-variant grid · [#110](https://github.com/rrweller/Astro-seeing/issues/110)
+
+- `K9c` · **blocked** · CT · Bi at 7 sites: one variant judged across all sites · [#111](https://github.com/rrweller/Astro-seeing/issues/111)
+
+- `K9d` · **blocked** · CT · Osborn & Sarazin at Paranal: the agreed emulation · [#112](https://github.com/rrweller/Astro-seeing/issues/112)
+
+- `K9e` · **blocked** · CT · Haslebacher (b): Table 4 starting levels from surface pressure · [#113](https://github.com/rrweller/Astro-seeing/issues/113)
+
+- `K9f` · **blocked** · CT · Haslebacher (a) at Mauna Kea and San Pedro Mártir · [#114](https://github.com/rrweller/Astro-seeing/issues/114)
+
+- `K9g` · **blocked** · CT · Haslebacher (c): the written account · [#115](https://github.com/rrweller/Astro-seeing/issues/115)
 
 - `K10a` · **blocked** · CT · Fetch surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites, 2021–2025 · [#136](https://github.com/rrweller/Astro-seeing/issues/136)
 
@@ -136,7 +148,13 @@ flowchart LR
     K6["K6 · Cost check, archive move"]
     K7["K7 · First 104 GB pilot request"]
     K8["K8 · ESO 2021–2025 fetch"]
-    K9["K9 · Reproduction notebooks"]
+    K9a["K9a · Haslebacher (a) Paranal #109"]
+    K9b["K9b · Priyatikanto, Timau #110"]
+    K9c["K9c · Bi, 7 sites #111"]
+    K9d["K9d · O&S, Paranal #112"]
+    K9e["K9e · Haslebacher (b) levels #113"]
+    K9f["K9f · Haslebacher (a) MK, SPM #114"]
+    K9g["K9g · Haslebacher (c) account #115"]
     K10a["K10a · Point fetch, Chile #136"]
     K10b["K10b · GLO-30 tiles, heights #137"]
     K10c["K10c · ESO rows, cloud flag #138"]
@@ -160,7 +178,14 @@ flowchart LR
   F1_21 --> F1_22
   K2 --> K4 --> K7
   K6 --> K7
-  C10 --> K9
+  C10 --> K9a --> K9b --> K9c --> K9d
+  C10 --> K9e
+  K5 --> K9e
+  K9a --> K9f
+  K2 --> K9f
+  K9a --> K9g
+  K9e --> K9g
+  K9f --> K9g
   C12 --> C19
   C12 --> C20
   C12 --> C21
@@ -206,7 +231,8 @@ flowchart LR
   K10a --> K14
   C25 --> K14
   K14 --> K15
-  K9 --> K15
+  K9d --> K15
+  K9g --> K15
   K10f --> K15
   K15 --> K16
   subgraph legend["Legend"]
@@ -228,7 +254,7 @@ flowchart LR
   %% Status lines: one per item, each followed by a `%% ---` spacer. Sessions change only the last word.
   class C10 needsyou
   %% ---
-  class C12 inprogress
+  class C12 needsyou
   %% ---
   class C13 ready
   %% ---
@@ -280,7 +306,19 @@ flowchart LR
   %% ---
   class K8 ready
   %% ---
-  class K9 blocked
+  class K9a blocked
+  %% ---
+  class K9b blocked
+  %% ---
+  class K9c blocked
+  %% ---
+  class K9d blocked
+  %% ---
+  class K9e blocked
+  %% ---
+  class K9f blocked
+  %% ---
+  class K9g blocked
   %% ---
   class K10a blocked
   %% ---
@@ -365,7 +403,13 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K6 | — | estimates only |
 | K7 | K4, K6 | **yes** |
 | K8 | — | no |
-| K9 | C10 | no |
+| K9a | C10 | no |
+| K9b | K9a | no |
+| K9c | K9b | no |
+| K9d | K9c | no |
+| K9e | C10, K5 | no |
+| K9f | K9a, K2 (the TMT stores verified) | no |
+| K9g | K9a, K9e, K9f | no |
 | K10a | C19 | own slot (time-series product) |
 | K10b | C20 | no (AWS only) |
 | K10c | C22 | no (ESO only) |
@@ -378,7 +422,7 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K12 | K3 (the TMT login, #14) | no (TMT's server only) |
 | K13 | C16, C18 (and through it C15, C17), K12, K8, K2 (the TMT stores verified) | no |
 | K14 | K13, K10a (the point fetch at the Chile sites), C25 (the W71 series) | no |
-| K15 | K14, your ground-layer choice (#124), K9 (every reproduction landed), K10f (the terrain experiment) | no |
+| K15 | K14, your ground-layer choice (#124), K9a–K9g (every reproduction landed), K10f (the terrain experiment) | no |
 | K16 | K15 (your merge of its PR is the freeze) | no |
 | F1-21 | F1-19, F1-20 | no |
 | F1-22 | F1-21 | no |
@@ -393,6 +437,7 @@ Parallel sessions would otherwise take the same number.
 | D69 | C12 |
 | D94 | C13 |
 | D96 | C14 |
+| D97–D103 | K9a to K9g, in order |
 | D104–D107 | C15 to C18, in order |
 | D108–D112 | K12 to K16, in order |
 | D113–D119 | C19 to C25, in order |
@@ -747,11 +792,109 @@ Task: work ticket #71. Claim it as docs/agents/issue-tracker.md describes. Follo
 This item stays in-progress for the whole run (about 4 weeks). Open a PR into dev when done.
 ```
 
-### CT prompt template (K2, K4–K9, K11)
+### K9a. Haslebacher (a): their code vs ours at Paranal
 
-Replace `<ID>`, the skills line and the task line. Replace `<slash command>` with `/mattpocock-skills:implement` for K9's tickets, and delete it for the other items. K10a to K10h have their own prompts below.
+Ticket [#109](https://github.com/rrweller/Astro-seeing/issues/109). Doesn't need you unless the ticket raises an [ASK]; you merge its PR. Depends on C10 (its PR, which records D61).
 
-Skills by item: K1 and K3 `mattpocock-skills:wizard` (a step-by-step script for you); K4, K7 and K11 `mattpocock-skills:research` (write up what was measured); K9 also `mattpocock-skills:diagnosing-bugs` when a reproduction misses its tolerance; the others none. Whether the Matt Pocock plugin is installed on the CT hasn't been checked: if a slash command answers "unknown command" there, it needs installing.
+```text
+/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9a.
+
+Skills: this message starts implement, and ticket #109 is its spec. Build test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. If a result misses its tolerance, use mattpocock-skills:diagnosing-bugs and follow the ticket's "If a result misses its tolerance" steps. Implement ends with a commit; this item still ends with the PR and status steps.
+
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #109 with its comments. Run git fetch origin and branch from origin/dev. This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
+
+Task: work ticket #109. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D97 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #109 and states the outcome: passed; missed, explained; or missed, waiting on Riley.
+```
+
+### K9b. Priyatikanto at Timau: the 48-variant grid
+
+Ticket [#110](https://github.com/rrweller/Astro-seeing/issues/110). Doesn't need you unless the ticket raises an [ASK]; you merge its PR. Depends on K9a.
+
+```text
+/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9b.
+
+Skills: this message starts implement, and ticket #110 is its spec. Build test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. If a result misses its tolerance, use mattpocock-skills:diagnosing-bugs and follow the ticket's "If a result misses its tolerance" steps. Implement ends with a commit; this item still ends with the PR and status steps.
+
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #110 with its comments. Run git fetch origin and branch from origin/dev. This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
+
+Task: work ticket #110. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D98 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #110 and states the outcome: passed; missed, explained; or missed, waiting on Riley.
+```
+
+### K9c. Bi at 7 sites: one variant judged across all sites
+
+Ticket [#111](https://github.com/rrweller/Astro-seeing/issues/111). Doesn't need you unless the ticket raises an [ASK]; you merge its PR. Depends on K9b.
+
+```text
+/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9c.
+
+Skills: this message starts implement, and ticket #111 is its spec. Build test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. If a result misses its tolerance, use mattpocock-skills:diagnosing-bugs and follow the ticket's "If a result misses its tolerance" steps. Implement ends with a commit; this item still ends with the PR and status steps.
+
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #111 with its comments. Run git fetch origin and branch from origin/dev. This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
+
+Task: work ticket #111. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D99 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #111 and states the outcome: passed; missed, explained; or missed, waiting on Riley.
+```
+
+### K9d. Osborn & Sarazin at Paranal: the agreed emulation
+
+Ticket [#112](https://github.com/rrweller/Astro-seeing/issues/112). Doesn't need you unless the ticket raises an [ASK]; you merge its PR. Depends on K9c.
+
+```text
+/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9d.
+
+Skills: this message starts implement, and ticket #112 is its spec. Build test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. If a result misses its tolerance, use mattpocock-skills:diagnosing-bugs and follow the ticket's "If a result misses its tolerance" steps. Implement ends with a commit; this item still ends with the PR and status steps.
+
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #112 with its comments. Run git fetch origin and branch from origin/dev. This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
+
+Task: work ticket #112. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D100 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #112 and states the outcome: passed; missed, explained; or missed, waiting on Riley.
+```
+
+### K9e. Haslebacher (b): Table 4 starting levels from surface pressure
+
+Ticket [#113](https://github.com/rrweller/Astro-seeing/issues/113). Doesn't need you unless the ticket raises an [ASK]; you merge its PR. Depends on C10 (its PR) and K5 (the surface-pressure fetch).
+
+```text
+/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9e.
+
+Skills: this message starts implement, and ticket #113 is its spec. Build test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. If a result misses its tolerance, use mattpocock-skills:diagnosing-bugs and follow the ticket's "If a result misses its tolerance" steps. Implement ends with a commit; this item still ends with the PR and status steps.
+
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #113 with its comments. Run git fetch origin and branch from origin/dev. This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
+
+Task: work ticket #113. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D101 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #113 and states the outcome: passed; missed, explained; or missed, waiting on Riley.
+```
+
+### K9f. Haslebacher (a) at Mauna Kea and San Pedro Mártir
+
+Ticket [#114](https://github.com/rrweller/Astro-seeing/issues/114). Doesn't need you unless the ticket raises an [ASK]; you merge its PR. Depends on K9a and K2 (the TMT stores, verified).
+
+```text
+/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9f.
+
+Skills: this message starts implement, and ticket #114 is its spec. Build test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. If a result misses its tolerance, use mattpocock-skills:diagnosing-bugs and follow the ticket's "If a result misses its tolerance" steps. Implement ends with a commit; this item still ends with the PR and status steps.
+
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #114 with its comments. Run git fetch origin and branch from origin/dev. This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
+
+Task: work ticket #114. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D102 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #114 and states the outcome: passed; missed, explained; or missed, waiting on Riley.
+```
+
+### K9g. Haslebacher (c): the written account
+
+Ticket [#115](https://github.com/rrweller/Astro-seeing/issues/115). Doesn't need you unless the ticket raises an [ASK]; you merge its PR. Depends on K9a, K9e and K9f.
+
+```text
+/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9g.
+
+Skills: this message starts implement, and ticket #115 is its spec. Use mattpocock-skills:research for the account: every claim checked against the paper in papers/ or their code in external/haslebacher, every link verified. Implement ends with a commit; this item still ends with the PR and status steps.
+
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #115 with its comments. Run git fetch origin and branch from origin/dev. This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
+
+Task: work ticket #115. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D103 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #115 and states the outcome: passed; missed, explained; or missed, waiting on Riley.
+```
+
+### CT prompt template (K2, K4–K8, K11)
+
+Replace `<ID>`, the skills line and the task line. Delete `<slash command>`: no item that still uses this template starts a skill. K9a–K9g have their own prompts above, and K10a–K10h theirs below.
+
+Skills by item: K1 and K3 `mattpocock-skills:wizard` (a step-by-step script for you); K4, K7 and K11 `mattpocock-skills:research` (write up what was measured); the others none. Whether the Matt Pocock plugin is installed on the CT hasn't been checked: if a slash command answers "unknown command" there, it needs installing.
 
 K6's task line: "Roadmap item K6: first the surface-request cost check in `docs/ct_runbook.md` §9 (`astro cost-check`, which submits nothing; D63). If it passes as defined in D63 item 7, set `request.default_months_per_request.sl` to 3 in `configs/era5.yaml` (Riley, 2026-11-27) and record the answer in a short report; otherwise stop and ask Riley. Then the raw GRIB archive move with C7's command (`docs/ct_runbook.md` §10), dry run first."
 
@@ -930,7 +1073,7 @@ Task: work ticket #123. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K15. The freeze
 
-Ticket [#125](https://github.com/rrweller/Astro-seeing/issues/125). Depends on K14, your answer on [#124](https://github.com/rrweller/Astro-seeing/issues/124), every reproduction having landed (K9; tickets #109–#115), and the terrain experiment (K10f, [#141](https://github.com/rrweller/Astro-seeing/issues/141)). **You merge its PR, and that merge is the freeze:** after it, the calibration numbers can't change without a new decision.
+Ticket [#125](https://github.com/rrweller/Astro-seeing/issues/125). Depends on K14, your answer on [#124](https://github.com/rrweller/Astro-seeing/issues/124), every reproduction having landed (K9a–K9g; tickets #109–#115), and the terrain experiment (K10f, [#141](https://github.com/rrweller/Astro-seeing/issues/141)). **You merge its PR, and that merge is the freeze:** after it, the calibration numbers can't change without a new decision.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K15.
