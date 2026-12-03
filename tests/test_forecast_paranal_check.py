@@ -59,6 +59,8 @@ def test_eso_is_asked_from_the_fetch_time_on_and_once(world):
     assert asked(world) == 2  # one query per table
     assert world.at(at(2, 17, 15))["nights"] == [] and asked(world) == 2
     assert world.state(EVENING) == "provisional"
+    record = json.loads((world.paths.paranal.nights / "2026-12-01.json").read_text())
+    assert {table["purpose"] for table in record["eso"].values()} == {"nightly"}  # D65 item 12
 
 
 def test_a_tick_that_missed_the_fetch_time_fetches_at_the_next_one(world):
