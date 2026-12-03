@@ -20,17 +20,15 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C10` · **needs-you** · cloud · Reproduction spec and CT tickets (needs your approval) · needs you: merge PR [#116](https://github.com/rrweller/Astro-seeing/pull/116) · spec [#107](https://github.com/rrweller/Astro-seeing/issues/107)
 
-- `C11` · **needs-you** · cloud · Calibration spec and CT tickets (needs your approval) · needs you: merge [PR #127](https://github.com/rrweller/Astro-seeing/pull/127) · spec [#108](https://github.com/rrweller/Astro-seeing/issues/108)
-
 - `C12` · **in-progress** · cloud · Experiment spec and CT tickets (needs your approval) · spec [#128](https://github.com/rrweller/Astro-seeing/issues/128)
 
 - `C13` · **ready** · cloud · F1 coordinator, reusable: one run takes up to 5 ready F1 cloud tickets (you answer questions) · waits for: F1-19 needs C8 (ESO fetcher) merged; F1-20 needs F1-19 · ticket: none
 
 - `C14` · **ready** · cloud · Fix the map page's flaky cell-click browser tests · ticket: none yet
 
-- `C15` · **blocked** · cloud · Calibration matching: hour values, matched hours, Nights, counts and reasons · [#117](https://github.com/rrweller/Astro-seeing/issues/117)
+- `C15` · **ready** · cloud · Calibration matching: hour values, matched hours, Nights, counts and reasons · [#117](https://github.com/rrweller/Astro-seeing/issues/117)
 
-- `C16` · **blocked** · cloud · Site model series: the product estimator and its height table · [#118](https://github.com/rrweller/Astro-seeing/issues/118)
+- `C16` · **ready** · cloud · Site model series: the product estimator and its height table · [#118](https://github.com/rrweller/Astro-seeing/issues/118)
 
 - `C17` · **blocked** · cloud · The committed split file and the fit (you merge its PR) · [#119](https://github.com/rrweller/Astro-seeing/issues/119)
 
@@ -84,7 +82,6 @@ Colors show each item's state (legend at the bottom). The arrows show what has t
 flowchart LR
   subgraph cloud["Cloud"]
     C10["C10 · Reproduction spec"]
-    C11["C11 · Calibration spec"]
     C12["C12 · Experiment spec"]
     C13["C13 · F1 coordinator (reusable)"]
     C14["C14 · Map-page test fix"]
@@ -123,12 +120,9 @@ flowchart LR
   K6 --> K7
   C10 --> K9
   C12 --> K10
-  C11 --> K10
   K4 --> K11
   K7 --> K11
-  C11 --> C15 --> C17 --> C18
-  C11 --> C16
-  C11 --> K12
+  C15 --> C17 --> C18
   K3 --> K12
   C16 --> K13
   C18 --> K13
@@ -160,17 +154,15 @@ flowchart LR
   %% Status lines: one per item, each followed by a `%% ---` spacer. Sessions change only the last word.
   class C10 needsyou
   %% ---
-  class C11 needsyou
-  %% ---
   class C12 inprogress
   %% ---
   class C13 ready
   %% ---
   class C14 ready
   %% ---
-  class C15 blocked
+  class C15 ready
   %% ---
-  class C16 blocked
+  class C16 ready
   %% ---
   class C17 blocked
   %% ---
@@ -233,7 +225,6 @@ Items in a wave can run at the same time. A later wave usually depends on an ear
 | Wave | ID | Needs you? | Touches |
 |---|---|---|---|
 | 3 | C10 | yes: approve | issues, this file |
-| 3 | C11 | yes: approve | issues, this file |
 | 3 | C12 | yes: approve | issues, this file |
 | 4+ | C13 | yes: answer the helpers' questions | runs the ready F1 cloud tickets, up to 5 per run (see their rows) |
 | 1 | C14 | no | `tests/test_forecast_map_page.py`; `web/forecast/` only if the page itself is at fault |
@@ -268,7 +259,7 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K9 | C10 | no |
 | K10 | C12. Its ground-layer experiment is K14 (#123), which C12 reuses; its terrain experiment uses C16's estimators and K13's matched tables | no (time-series slot, AWS, ESO only) |
 | K11 | K4, K7, and your [ASK] on the size | **yes** |
-| K12 | K3 (the TMT login, #14), C11 | no (TMT's server only) |
+| K12 | K3 (the TMT login, #14) | no (TMT's server only) |
 | K13 | C16, C18 (and through it C15, C17), K12, K8, K2 (the TMT stores verified) | no |
 | K14 | K13, and C12's fetch of surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites | no |
 | K15 | K14, your ground-layer choice (#124), K9 (every reproduction landed), K10's terrain experiment (a C12 ticket) | no |
@@ -283,7 +274,6 @@ Parallel sessions would otherwise take the same number.
 | D-number | Item |
 |---|---|
 | D61 | C10 |
-| D68 | C11 |
 | D69 | C12 |
 | D94 | C13 |
 | D96 | C14 |
@@ -333,32 +323,9 @@ Show Riley the outline and ticket list for approval (C10 to needs-you while you 
 The Blocked by line in each ticket body is the source of truth (docs/agents/issue-tracker.md). Don't close or change map #6 except to add the spec and tickets as sub-issues.
 ```
 
-### C11. Calibration spec and CT tickets
-
-Needs your approval. Like C10: the prompt starts with `/mattpocock-skills:to-spec`, and once you've approved the spec, the session asks you to send `/mattpocock-skills:to-tickets #<spec issue>` as your next message.
-
-```text
-/mattpocock-skills:to-spec Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C11.
-
-Skills: this message starts to-spec. Write the calibration spec in its template and check its seams with Riley. A session can't start to-tickets itself, so once Riley approves the spec, ask Riley to send "/mattpocock-skills:to-tickets #<spec issue number>" as the next message. Use mattpocock-skills:codebase-design for the fit module's interface, mattpocock-skills:domain-modeling for terms (CONTEXT.md: Fit set, Held-out set, Freeze, Matched hour, MASS seeing, Ground-layer term) and the decision entry, and mattpocock-skills:writing-for-agents for the per-ticket prompts.
-
-You are a cloud session on rrweller/Astro-seeing. Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, docs/roadmap.md and docs/RESEARCH.md in full; decisions D19, D54, D57, D58 and D59; src/astroseeing/physics/calibration.py; and the merged code from C8 (ESO fetcher) and C9 (site reader).
-
-Task: write the calibration spec (D58) as an issue under map #6, then its tickets (follow docs/agents/issue-tracker.md). At least:
-- a runs-on:cloud ticket for the matching code (D58 item 6: hour medians, matched hours, nightly medians, counts and reasons), against synthetic data;
-- a runs-on:cloud ticket for the committed split file and the fit (items 4–5: equal-site-weight zero-bias root find, G >= 0 logged, 7-night block bootstrap, the refusal of held-out nights with its unit test);
-- a runs-on:ct ticket for the TMT fetcher and first-data checks (cadence, time standard, normalisation, instrument heights; the 20% rule), blocked by #14;
-- runs-on:ct tickets for the stage-1 fit, the stage-2 fits per ground-layer option with cross-validation (shared with #17's ground-layer experiment; reuse its ticket if one exists), and the single held-out run after the freeze, which is blocked by the four reproduction tickets and by Riley's ground-layer [ASK];
-- reports/calibration.md's contents (item 8's gated checks and reported statistics).
-
-Show Riley the outline and ticket list for approval (C11 to needs-you while you wait). Record any decisions as D68. In a PR into dev, add one roadmap item per CT ticket (next free K numbers), each with a board line, diagram node, edges, a class line followed by a %% --- spacer, and a short prompt starting with "/mattpocock-skills:implement" followed on the same line by this prompt's standard first sentence (with the new ID), then a "Skills:" line.
-
-The Blocked by line in each ticket body is the source of truth (docs/agents/issue-tracker.md). Don't close or change map #6 except to add the spec and tickets as sub-issues.
-```
-
 ### C12. Experiment spec and CT tickets
 
-Needs your approval. Like C10 and C11: the prompt starts with `/mattpocock-skills:to-spec`, and once you've approved the spec, the session asks you to send `/mattpocock-skills:to-tickets #<spec issue>` as your next message.
+Needs your approval. Like C10: the prompt starts with `/mattpocock-skills:to-spec`, and once you've approved the spec, the session asks you to send `/mattpocock-skills:to-tickets #<spec issue>` as your next message.
 
 ```text
 /mattpocock-skills:to-spec Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C12.
@@ -444,7 +411,7 @@ Log non-trivial choices as D96 (reserved for this item). Run the full test suite
 
 ### C15. Calibration matching: hour values, matched hours, Nights, counts and reasons
 
-Ticket [#117](https://github.com/rrweller/Astro-seeing/issues/117). Doesn't need you. Depends on C11 (its PR, which records D68). Can run alongside C16.
+Ticket [#117](https://github.com/rrweller/Astro-seeing/issues/117). Doesn't need you, and waits for nothing: ready now. Can run alongside C16.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C15.
@@ -458,7 +425,7 @@ Task: work ticket #117. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### C16. Site model series: the product estimator and its height table
 
-Ticket [#118](https://github.com/rrweller/Astro-seeing/issues/118). Doesn't need you. Depends on C11 (its PR, which records D68). Can run alongside C15 and C17.
+Ticket [#118](https://github.com/rrweller/Astro-seeing/issues/118). Doesn't need you, and waits for nothing: ready now. Can run alongside C15 and C17.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C16.
@@ -593,7 +560,7 @@ Open a PR into dev when done.
 
 ### K12. TMT DIMM/MASS fetcher and first-data checks
 
-Ticket [#121](https://github.com/rrweller/Astro-seeing/issues/121). Depends on the TMT login (K3, [#14](https://github.com/rrweller/Astro-seeing/issues/14)) and on C11 (its PR). Needs you only if a check fails: more than 20% of a site's hours dropped by the 10-sample rule, or usage terms that differ from the ones you approved. You merge its PR.
+Ticket [#121](https://github.com/rrweller/Astro-seeing/issues/121). Depends on the TMT login (K3, [#14](https://github.com/rrweller/Astro-seeing/issues/14)). Needs you only if a check fails: more than 20% of a site's hours dropped by the 10-sample rule, or usage terms that differ from the ones you approved. You merge its PR.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K12.
