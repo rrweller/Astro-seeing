@@ -4,7 +4,7 @@ For each forecast family × Cₙ² model × scored series, over the Nights given
 
 - **hourly:** every matched hour of the scored Nights, forecast against ESO's hour value;
 - **nightly-median:** each scored Night's forecast median against its ESO median, both
-  over that Night's matched hours.
+  over that Night's matched hours and both taken in J (``matching``).
 
 Each has n, the bias (forecast - ESO), the RMSE, Pearson r, Spearman ρ, and the RMSE of
 a persistence baseline: the previous Night's ESO median in the same series, used as
@@ -27,8 +27,8 @@ import numpy as np
 from scipy.stats import rankdata
 
 from astroseeing.forecast.paranal.matching import (
-    MISSING_REASONS,
     SCORED_SERIES,
+    UNMATCHED_REASONS,
     MatchedNight,
     SeriesNight,
 )
@@ -76,8 +76,8 @@ class ScoreSet:
     """The statistics of one kind of pair: hourly, or nightly-median.
 
     ``persistence_rmse`` is the baseline's RMSE over the ``persistence_n`` pairs whose
-    Night has a scored Night right before it; ``rmse_where_persistence`` is the
-    forecast's own RMSE over those same pairs, so the two can be compared.
+    Night has a baseline (a scored Night right before it); ``rmse_where_persistence`` is
+    the forecast's own RMSE over those same pairs, so the two can be compared.
     """
 
     n: int
@@ -97,14 +97,14 @@ class SeriesStats:
     family: str
     cn2_model: str
     series: str
-    nights: int  # Nights given
+    nights: int  # Nights given to be scored (baseline-only Nights are not among them)
     scored_nights: int
     unscored_nights: int  # fewer matched hours than a scored Night needs
     counted_hours: int  # over all Nights given
     hours_with_eso: int  # counted hours with an ESO hour value
     matched_hours: int  # in scored Nights: the hourly n
     matched_hours_unscored: int  # matched hours of unscored Nights: not scored
-    missing_reasons: Mapping[str, int]  # counted hours not matched, by reason
+    unmatched_reasons: Mapping[str, int]  # counted hours not matched, by reason
     intervals: Intervals
     hourly: ScoreSet
     nightly: ScoreSet
@@ -130,17 +130,33 @@ class Stats:
 
 def pair_statistics(forecast: Sequence[float], eso: Sequence[float]) -> PairStatistics:
     """n, bias, RMSE, Pearson r and Spearman ρ of forecast against ESO values, paired in
-    order. Also what the lead-time table computes per bin (D54 item 4)."""
+    order. Also what the lead-time table computes per bin (D54 item 4). Every value must
+    be a finite number: a pair that is not one is refused, never counted in ``n`` or
+    skipped."""
     f, e = np.asarray(forecast, np.float64), np.asarray(eso, np.float64)
     if f.shape != e.shape or f.ndim != 1:
         raise ValueError(f"forecast and ESO values must come in pairs, got {f.shape}, {e.shape}")
-    bias, rmse, r, rho = (None if math.isnan(x) else x for x in _plain(f, e))
-    return PairStatistics(int(f.size), bias, rmse, r, rho)
+    if not (np.isfinite(f).all() and np.isfinite(e).all()):
+        bad = int((~(np.isfinite(f) & np.isfinite(e))).sum())
+        raise ValueError(f"forecast and ESO values must be finite numbers; {bad} of the "
+                         f"{f.size} pairs are not")  # fmt: skip
+    plain = _plain(f, e)
+    return PairStatistics(
+        n=int(f.size),
+        bias=_none_if_nan(plain.bias),
+        rmse=_none_if_nan(plain.rmse),
+        pearson_r=_none_if_nan(plain.pearson_r),
+        spearman_rho=_none_if_nan(plain.spearman_rho),
+    )
+
+
+_Group = tuple[str, str]  # forecast family, Cₙ² model: what a set of Nights is scored for
 
 
 def score(
     matched_nights: Iterable[MatchedNight],
     *,
+    baseline_nights: Iterable[MatchedNight] = (),
     min_nights_for_intervals: int = MIN_NIGHTS_FOR_INTERVALS,
     resamples: int = BOOTSTRAP_RESAMPLES,
     seed: int = BOOTSTRAP_SEED,
@@ -148,23 +164,47 @@ def score(
     """The statistics of every family × Cₙ² model × scored series over ``matched_nights``.
 
     The caller chooses the Nights (the last 30 scored, the last 4 weeks, all). The
-    previous Night of the persistence baseline is the calendar Night before, in the same
-    family, Cₙ² model and series, and it must be among the Nights given and scored.
+    persistence baseline of a Night is the ESO median of the calendar Night before it,
+    in the same family, Cₙ² model and series, when that Night is scored in the series.
+    It is looked up among ``matched_nights`` and ``baseline_nights``: earlier Nights
+    given only for that, which are not scored or counted here. Without them the first
+    Night of any window has no baseline.
     """
-    groups: dict[tuple[str, str], dict[dt.date, MatchedNight]] = {}
-    for night in matched_nights:
-        group = groups.setdefault((night.family, night.cn2_model), {})
-        if night.night in group:
-            raise ValueError(f"the Night of {night.night} is given twice for "
-                             f"{night.family}, {night.cn2_model}")  # fmt: skip
-        group[night.night] = night
+    if min_nights_for_intervals < 1:
+        raise ValueError("intervals need at least one scored Night, got "
+                         f"min_nights_for_intervals={min_nights_for_intervals}")  # fmt: skip
+    if resamples < 1:
+        raise ValueError(f"the bootstrap needs at least one resample, got resamples={resamples}")
+    groups = _by_group(matched_nights, {})
+    # ``given`` adds the baseline-only Nights; a Night in both sets is refused as well.
+    given = _by_group(baseline_nights, {g: dict(by_night) for g, by_night in groups.items()})
     bootstrap = _Bootstrap(min_nights_for_intervals, resamples, seed)
     series = tuple(
-        _series_stats(family, cn2_model, name, {d: by_date[d][name] for d in by_date}, bootstrap)
-        for (family, cn2_model), by_date in sorted(groups.items())
+        _series_stats(
+            group,
+            name,
+            {d: night[name] for d, night in by_night.items()},
+            {d: night[name].eso_median for d, night in given[group].items() if night[name].scored},
+            bootstrap,
+        )
+        for group, by_night in sorted(groups.items())
         for name in SCORED_SERIES
     )
     return Stats(series, min_nights_for_intervals, INTERVAL_LEVEL, resamples, seed)
+
+
+def _by_group(
+    nights: Iterable[MatchedNight], groups: dict[_Group, dict[dt.date, MatchedNight]]
+) -> dict[_Group, dict[dt.date, MatchedNight]]:
+    """``nights`` added to ``groups``: per family and Cₙ² model, each Night by the date
+    of its evening. A Night already there is refused."""
+    for night in nights:
+        by_night = groups.setdefault((night.family, night.cn2_model), {})
+        if night.night in by_night:
+            raise ValueError(f"the Night of {night.night} is given twice for "
+                             f"{night.family}, {night.cn2_model}")  # fmt: skip
+        by_night[night.night] = night
+    return groups
 
 
 class _Bootstrap(NamedTuple):
@@ -179,7 +219,7 @@ class _Bootstrap(NamedTuple):
         are, drawn with replacement; None below ``min_nights`` (no intervals). Every
         series starts from the same seed, so its intervals do not depend on which
         other series are scored with it."""
-        if scored_nights < max(self.min_nights, 1):
+        if scored_nights < self.min_nights:
             return None
         rng = np.random.default_rng(self.seed)
         return rng.integers(0, scored_nights, (self.resamples, scored_nights))
@@ -188,33 +228,36 @@ class _Bootstrap(NamedTuple):
 @dataclass(frozen=True, eq=False)
 class _Night:
     """A scored Night's pairs: hourly values, medians, and the persistence baseline (the
-    ESO median of the scored Night right before it; NaN when there is none)."""
+    ESO median of the scored Night right before it; None when there is none)."""
 
     forecast: np.ndarray
     eso: np.ndarray
     forecast_median: float
     eso_median: float
-    baseline: float
+    baseline: float | None
 
 
 def _series_stats(
-    family: str,
-    cn2_model: str,
+    group: _Group,
     name: str,
-    by_date: Mapping[dt.date, SeriesNight],
+    by_night: Mapping[dt.date, SeriesNight],
+    eso_medians: Mapping[dt.date, float],
     bootstrap: _Bootstrap,
 ) -> SeriesStats:
-    nights = list(by_date.values())
-    medians = {d: n.eso_median for d, n in by_date.items() if n.scored}
+    """One series' statistics. ``by_night`` holds the Nights to score; ``eso_medians``
+    the ESO median of every Night given that is scored in this series, baseline-only
+    Nights included."""
+    family, cn2_model = group
+    nights = list(by_night.values())
     scored = [
         _Night(
             np.array([m.forecast for m in n.matched]),
             np.array([m.eso for m in n.matched]),
             n.forecast_median,
             n.eso_median,
-            medians.get(d - _DAY, math.nan),
+            eso_medians.get(d - _DAY),
         )
-        for d, n in sorted(by_date.items())
+        for d, n in sorted(by_night.items())
         if n.scored
     ]
     # A resample takes each drawn Night whole: all its hours, and its baseline.
@@ -229,31 +272,62 @@ def _series_stats(
         nights=len(nights),
         scored_nights=len(scored),
         unscored_nights=len(nights) - len(scored),
-        counted_hours=sum(len(n.matched) + len(n.missing) for n in nights),
+        counted_hours=sum(len(n.matched) + len(n.unmatched) for n in nights),
         hours_with_eso=sum(n.hours_with_eso for n in nights),
         matched_hours=sum(len(n.matched) for n in nights if n.scored),
         matched_hours_unscored=sum(len(n.matched) for n in nights if not n.scored),
-        missing_reasons=MappingProxyType({r: reasons[r] for r in MISSING_REASONS}),
+        unmatched_reasons=MappingProxyType({r: reasons[r] for r in UNMATCHED_REASONS}),
         intervals=N_TOO_SMALL if draws is None else "bootstrap_by_night",
         hourly=_score_set(_hourly(scored), draws),
         nightly=_score_set(_nightly(scored), draws),
     )
 
 
-#: One Night's pairs for a ``ScoreSet``: forecast, ESO, and the persistence baseline for
-#: each pair (NaN where the Night has none).
-_Pairs = tuple[np.ndarray, np.ndarray, np.ndarray]
+class _Pairs(NamedTuple):
+    """One Night's pairs for a ``ScoreSet``, as arrays of one length: forecast, ESO, and
+    the persistence baseline for each pair (NaN where the Night has none: an array
+    cannot hold None)."""
+
+    forecast: np.ndarray
+    eso: np.ndarray
+    baseline: np.ndarray
 
 
 def _hourly(scored: list[_Night]) -> list[_Pairs]:
-    return [(n.forecast, n.eso, np.full(n.eso.size, n.baseline)) for n in scored]
+    return [
+        _Pairs(n.forecast, n.eso, np.full(n.eso.size, _nan_if_none(n.baseline))) for n in scored
+    ]
 
 
 def _nightly(scored: list[_Night]) -> list[_Pairs]:
     return [
-        (np.array([n.forecast_median]), np.array([n.eso_median]), np.array([n.baseline]))
+        _Pairs(
+            np.array([n.forecast_median]),
+            np.array([n.eso_median]),
+            np.array([_nan_if_none(n.baseline)]),
+        )
         for n in scored
     ]
+
+
+class _Plain(NamedTuple):
+    """Bias, RMSE, Pearson r and Spearman ρ over some pairs; NaN where undefined."""
+
+    bias: float
+    rmse: float
+    pearson_r: float
+    spearman_rho: float
+
+
+class _Six(NamedTuple):
+    """The statistics of a ``ScoreSet``, under its field names; NaN where undefined."""
+
+    bias: float
+    rmse: float
+    pearson_r: float
+    spearman_rho: float
+    persistence_rmse: float
+    rmse_where_persistence: float
 
 
 def _score_set(nights: list[_Pairs], draws: np.ndarray | None) -> ScoreSet:
@@ -261,18 +335,21 @@ def _score_set(nights: list[_Pairs], draws: np.ndarray | None) -> ScoreSet:
     indices, one row per resample), their intervals."""
     values = _six(nights, range(len(nights)))
     if draws is None:
-        intervals = [(None, None, 0)] * len(values)
+        intervals = dict.fromkeys(_Six._fields, (None, None, 0))
     else:
         resampled = np.array([_six(nights, row) for row in draws])
-        intervals = [_interval(column) for column in resampled.T]
-    estimates = [
-        Estimate(None if math.isnan(v) else v, low, high, undefined)
-        for v, (low, high, undefined) in zip(values, intervals, strict=True)
-    ]
-    bias, rmse, r, rho, persistence_rmse, rmse_where_persistence = estimates
-    n = sum(f.size for f, _, _ in nights)
-    persistence_n = sum(int((~np.isnan(b)).sum()) for _, _, b in nights)
-    return ScoreSet(n, bias, rmse, r, rho, persistence_n, persistence_rmse, rmse_where_persistence)
+        intervals = {
+            name: _interval(column) for name, column in zip(_Six._fields, resampled.T, strict=True)
+        }
+    estimates = {
+        name: Estimate(_none_if_nan(value), *intervals[name])
+        for name, value in values._asdict().items()
+    }
+    return ScoreSet(
+        n=sum(p.forecast.size for p in nights),
+        persistence_n=sum(int((~np.isnan(p.baseline)).sum()) for p in nights),
+        **estimates,
+    )
 
 
 def _interval(resampled: np.ndarray) -> tuple[float | None, float | None, int]:
@@ -287,24 +364,33 @@ def _interval(resampled: np.ndarray) -> tuple[float | None, float | None, int]:
     return float(low), float(high), undefined
 
 
-def _six(nights: list[_Pairs], chosen: Iterable[int]) -> tuple[float, ...]:
-    """Bias, RMSE, r, ρ, the persistence RMSE and the forecast's RMSE on the pairs with
-    a baseline, over the pairs of the chosen Nights (NaN where undefined)."""
+def _six(nights: list[_Pairs], chosen: Iterable[int]) -> _Six:
+    """The statistics over the pairs of the chosen Nights."""
     picked = [nights[i] for i in chosen]
     if not picked:
-        return (math.nan,) * 6
-    f, e, b = (np.concatenate(part) for part in zip(*picked, strict=True))
+        return _Six(*(math.nan,) * len(_Six._fields))
+    f = np.concatenate([p.forecast for p in picked])
+    e = np.concatenate([p.eso for p in picked])
+    b = np.concatenate([p.baseline for p in picked])
     has = ~np.isnan(b)
-    return (*_plain(f, e), _rmse(b[has] - e[has]), _rmse(f[has] - e[has]))
+    return _Six(
+        *_plain(f, e),
+        persistence_rmse=_rmse(b[has] - e[has]),
+        rmse_where_persistence=_rmse(f[has] - e[has]),
+    )
 
 
-def _plain(f: np.ndarray, e: np.ndarray) -> tuple[float, float, float, float]:
-    """Bias, RMSE, Pearson r and Spearman ρ (ties share their mean rank); NaN where
-    undefined."""
+def _plain(f: np.ndarray, e: np.ndarray) -> _Plain:
+    """The plain statistics of finite pairs (ties share their mean rank in ρ)."""
     if f.size == 0:
-        return (math.nan,) * 4
+        return _Plain(math.nan, math.nan, math.nan, math.nan)
     d = f - e
-    return float(d.mean()), _rmse(d), _pearson(f, e), _pearson(rankdata(f), rankdata(e))
+    return _Plain(
+        bias=float(d.mean()),
+        rmse=_rmse(d),
+        pearson_r=_pearson(f, e),
+        spearman_rho=_pearson(rankdata(f), rankdata(e)),
+    )
 
 
 def _rmse(d: np.ndarray) -> float:
@@ -316,3 +402,11 @@ def _pearson(x: np.ndarray, y: np.ndarray) -> float:
         return math.nan  # a constant side has no correlation
     dx, dy = x - x.mean(), y - y.mean()
     return float((dx * dy).sum() / math.sqrt((dx * dx).sum() * (dy * dy).sum()))
+
+
+def _none_if_nan(x: float) -> float | None:
+    return None if math.isnan(x) else x
+
+
+def _nan_if_none(x: float | None) -> float:
+    return math.nan if x is None else x

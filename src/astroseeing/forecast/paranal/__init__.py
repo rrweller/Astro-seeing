@@ -5,7 +5,7 @@ report. No constant is ever fitted or changed.
 The scoring is three pure functions with no I/O (ticket #68, D89):
 
 - ``hour_values(eso_rows, night) -> EsoHours``: one ESO table's hour values on a Night's
-  24 rows, from the typed table the ESO fetcher returns (``hours``);
+  24 hours, from the typed table the ESO fetcher returns (``hours``);
 - ``match(forecast_hours, eso_hours) -> MatchedNight``: one family and Cₙ² model
   against DIMM and MASS, series by series, over the Night's counted hours, with a
   reason for every hour that is not matched (``matching``);
@@ -15,32 +15,41 @@ The scoring is three pure functions with no I/O (ticket #68, D89):
 
 ``CheckNight`` is the Night they share (``CheckNight.from_sun`` builds it from a
 ``SunTrack``); ``ForecastHours`` is the forecast side, filled by the caller from one run.
+
+Every median of seeing, hourly and nightly, on both sides, is taken in J
+(``median_in_j``, ``quartiles_in_j``). A Night needs 4 matched hours from a forecast
+model with a value every hour and 2 from one with a value every 3 hours
+(``min_matched_hours``). Both are Riley's decisions of 2026-12-03 (D54 as amended, D89).
 """
 
 from astroseeing.forecast.paranal.hours import (
     ESO_REASONS,
     MIN_SAMPLES,
+    SEEING_UNIT,
     CheckNight,
     ColumnHours,
     EsoHour,
     EsoHours,
     hour_index,
     hour_values,
+    median_in_j,
+    quartiles_in_j,
 )
 from astroseeing.forecast.paranal.matching import (
     FORECAST_REASONS,
-    MIN_MATCHED_HOURS,
-    MISSING_REASONS,
+    MIN_MATCHED_HOURS_BY_STEP,
     SCORED_SERIES,
     SERIES,
+    UNMATCHED_REASONS,
+    ComparedSeries,
     ForecastHours,
     ForecastMissing,
     MatchedHour,
     MatchedNight,
-    MissingHour,
-    Series,
     SeriesNight,
+    UnmatchedHour,
     match,
+    min_matched_hours,
 )
 from astroseeing.forecast.paranal.scoring import (
     BOOTSTRAP_RESAMPLES,
@@ -63,15 +72,17 @@ __all__ = [
     "ESO_REASONS",
     "FORECAST_REASONS",
     "INTERVAL_LEVEL",
-    "MIN_MATCHED_HOURS",
+    "MIN_MATCHED_HOURS_BY_STEP",
     "MIN_NIGHTS_FOR_INTERVALS",
     "MIN_SAMPLES",
-    "MISSING_REASONS",
     "N_TOO_SMALL",
     "SCORED_SERIES",
+    "SEEING_UNIT",
     "SERIES",
+    "UNMATCHED_REASONS",
     "CheckNight",
     "ColumnHours",
+    "ComparedSeries",
     "EsoHour",
     "EsoHours",
     "Estimate",
@@ -79,16 +90,18 @@ __all__ = [
     "ForecastMissing",
     "MatchedHour",
     "MatchedNight",
-    "MissingHour",
     "PairStatistics",
     "ScoreSet",
-    "Series",
     "SeriesNight",
     "SeriesStats",
     "Stats",
+    "UnmatchedHour",
     "hour_index",
     "hour_values",
     "match",
+    "median_in_j",
+    "min_matched_hours",
     "pair_statistics",
+    "quartiles_in_j",
     "score",
 ]

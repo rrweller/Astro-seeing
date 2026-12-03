@@ -1,16 +1,21 @@
-"""ESO hour values for one Night (D54 item 5): ``hour_values``.
+"""ESO hour values for one Night (D54 item 5 as amended, D89 item 2): ``hour_values``.
 
 One value per UTC hour and column of an ESO table: the **median** of the samples in
 [hh-0:30, hh+0:30), kept with the sample count and the quartiles (the interquartile
 range). An hour with fewer than 10 samples has no hour value; it is counted, with its
-reason, and logged. Nothing is clipped and nothing is converted: the median is taken on
-the values as ESO wrote them (D54 item 5, "the median needs no conversion").
+reason, and logged. Nothing is clipped.
 
-**Differs from the glossary's "hour value"** (``CONTEXT.md``), which is the
-calibration's and is taken in J (D58 item 6). The two agree for an odd number of
-samples; for an even number they differ in how the two middle samples are averaged.
-D58 says D54's wording leaves this open for the forecast track; it is built here as D54
-and ticket #68 word it, and the question is with Riley (D89 item 2).
+**Seeing is averaged in J** (Riley, 2026-12-03): the median and the quartiles of a
+seeing column are taken on the turbulence integral J, with the project's exact 500 nm
+zenith conversion (``physics.optics``), and converted back to seeing. This is the
+glossary's hour value (``CONTEXT.md``) and the calibration's rule (D58 item 6). It
+differs from a median of the seeing values only where two samples are averaged: the two
+middle samples of an even count, and the two samples a quartile lies between. A seeing
+sample of zero or below has no J: it is dropped, counted (``nonpositive``) and logged.
+The other columns (airmass, turbulence altitude, ground fraction) have no J; their
+medians and quartiles are taken on the values as ESO wrote them, and none is dropped.
+
+"Row" here always means a row of ESO's answer; a Night has 24 hours.
 """
 
 from __future__ import annotations
@@ -20,32 +25,37 @@ import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 import numpy as np
 
 from astroseeing.download.eso import EsoRows
 from astroseeing.forecast.tonight.rules import counted_basis
 from astroseeing.forecast.tonight.shapes import HOURS_PER_NIGHT, SunTrack, check_utc
+from astroseeing.physics.optics import j_from_seeing, seeing_arcsec
 
 log = logging.getLogger(__name__)
 
 #: D54 item 5: an hour with fewer samples than this is not scored.
 MIN_SAMPLES = 10
+#: The unit of a seeing column (``configs/eso.yaml``): its medians are taken in J.
+SEEING_UNIT = "arcsec"
 _HALF_HOUR = np.timedelta64(30, "m")
 _HOUR = dt.timedelta(hours=1)
 
-#: Why an hour has no ESO hour value. ``monitor_off``: ESO has no row at all in the
-#: hour's window; ``too_few_samples``: it has rows, but fewer than ``MIN_SAMPLES``
-#: usable values of this column (down to none, when every value was missing).
+#: Why an hour has no ESO hour value. ``monitor_off``: ESO's answer has no readable row
+#: in the hour's window (a row the ESO reader left out as malformed or for its time
+#: cannot be placed in an hour; it is counted for the whole answer); ``too_few_samples``:
+#: it has rows, but fewer than ``MIN_SAMPLES`` usable values of this column (down to
+#: none, when every value was missing).
 EsoReason = Literal["monitor_off", "too_few_samples"]
-ESO_REASONS: tuple[str, ...] = ("monitor_off", "too_few_samples")
+ESO_REASONS: tuple[str, ...] = get_args(EsoReason)
 
 
 @dataclass(frozen=True)
 class CheckNight:
-    """One Night of the Paranal check: its evening date, its 24 hh:00 UTC rows (from
-    local mean solar noon on), and which rows are counted hours (D54 item 6)."""
+    """One Night of the Paranal check: the date of its evening, its 24 hh:00 UTC hours
+    (from local mean solar noon on), and which of them are counted hours (D54 item 6)."""
 
     night: dt.date
     hours: tuple[dt.datetime, ...]
@@ -53,20 +63,20 @@ class CheckNight:
 
     def __post_init__(self) -> None:
         if len(self.hours) != HOURS_PER_NIGHT or len(self.counted) != HOURS_PER_NIGHT:
-            raise ValueError(f"a Night has {HOURS_PER_NIGHT} hourly rows, got "
+            raise ValueError(f"a Night has {HOURS_PER_NIGHT} hours, got "
                              f"{len(self.hours)} hours and {len(self.counted)} flags")  # fmt: skip
         for k, t in enumerate(self.hours):
-            check_utc("a Night's row", t)
+            check_utc("a Night's hour", t)
             if (t.minute, t.second, t.microsecond) != (0, 0, 0):
-                raise ValueError(f"rows must be at hh:00 UTC, got {t.isoformat()}")
+                raise ValueError(f"a Night's hours must be at hh:00 UTC, got {t.isoformat()}")
             if t != self.hours[0] + k * _HOUR:
-                raise ValueError(f"rows must be consecutive hours, got {t.isoformat()}")
+                raise ValueError(f"a Night's hours must be consecutive, got {t.isoformat()}")
 
     @classmethod
     def from_sun(cls, sun: SunTrack) -> CheckNight:
         """The Night of a ``SunTrack`` with D48 item 2's counted hours over the whole
         Night (a finished Night has no past hours to leave out): its dark time or, if
-        it has none, the rows with the Sun below -12°, then below the horizon."""
+        it has none, the hours with the Sun below -12°, then below the horizon."""
         _, limit = counted_basis(sun)
         return cls(sun.night, sun.hours, tuple(a < limit for a in sun.altitude_deg))
 
@@ -77,11 +87,11 @@ class CheckNight:
 
 @dataclass(frozen=True)
 class EsoHour:
-    """One column's hour value at one row, or why it has none.
+    """One column's hour value at one hour, or why it has none.
 
-    ``median``, ``q1`` and ``q3`` are None unless the window holds at least
-    ``MIN_SAMPLES`` samples (``reason`` then says why); ``n`` is the number of usable
-    samples in the window and ``rows`` the number of ESO rows in it, whatever they held.
+    ``median``, ``q1`` and ``q3`` are None unless the window holds enough samples
+    (``reason`` then says why); ``n`` is the number of usable samples in the window and
+    ``rows`` the number of ESO rows in it, whatever they held.
     """
 
     hour: dt.datetime
@@ -95,27 +105,32 @@ class EsoHour:
 
 @dataclass(frozen=True)
 class ColumnHours:
-    """One ESO column's hour values over a Night's 24 rows."""
+    """One ESO column's hour values over a Night's 24 hours."""
 
     name: str
     unit: str
     values: tuple[EsoHour, ...]
     missing: int  # empty fields in the whole answer (left out by the ESO reader)
     nonnumeric: int  # fields that are not a finite number (left out by the ESO reader)
-    samples_outside_night: int  # usable samples in no row's window: not used
+    nonpositive: int  # seeing of zero or below in the whole answer: no J, left out here
+    samples_outside_night: int  # usable samples in no hour's window: not used
 
     def at(self, hour: dt.datetime) -> EsoHour:
         for v in self.values:
             if v.hour == hour:
                 return v
-        raise KeyError(f"{hour.isoformat()} is not a row of this Night")
+        raise KeyError(f"{hour.isoformat()} is not an hour of this Night")
 
     def counts(self) -> dict[str, int]:
-        """Samples used, values left out, and the rows with and without an hour value."""
+        """Usable samples in the Night's windows (``samples``) and how many of them sit
+        in hours with too few for an hour value (``samples_not_used``); the values left
+        out; and the hours with and without an hour value."""
         return {
             "samples": sum(v.n for v in self.values),
+            "samples_not_used": sum(v.n for v in self.values if v.reason is not None),
             "missing": self.missing,
             "nonnumeric": self.nonnumeric,
+            "nonpositive": self.nonpositive,
             "samples_outside_night": self.samples_outside_night,
             "hours_with_value": sum(v.reason is None for v in self.values),
             **{r: sum(v.reason == r for v in self.values) for r in ESO_REASONS},
@@ -127,14 +142,14 @@ class EsoHours:
     """An ESO table's hour values for one Night; index by column name."""
 
     table: str
-    night: CheckNight
+    check_night: CheckNight
     columns: Mapping[str, ColumnHours]
-    rows: int  # data rows in ESO's answer
-    malformed_rows: int  # left out by the ESO reader
-    bad_times: int  # left out by the ESO reader
-    duplicate_times: int  # kept (counted only)
-    out_of_order_times: int  # kept (counted only)
-    rows_outside_night: int  # rows in no row's window: not used
+    min_samples: int  # the rule applied: samples an hour needed for an hour value
+    #: The ESO reader's own counts for the whole answer: ``rows``, ``malformed_rows``
+    #: and ``bad_times`` (left out by the reader), ``duplicate_times`` and
+    #: ``out_of_order_times`` (kept; counted only).
+    reader_counts: Mapping[str, int]
+    rows_outside_night: int  # rows in no hour's window: not used
 
     def __getitem__(self, column: str) -> ColumnHours:
         return self.columns[column]
@@ -143,20 +158,37 @@ class EsoHours:
         """Every count, of the ESO reader's and of this step's, for the record: nothing
         is dropped or left unscored without appearing here."""
         return {
-            "rows": self.rows,
-            "malformed_rows": self.malformed_rows,
-            "bad_times": self.bad_times,
-            "duplicate_times": self.duplicate_times,
-            "out_of_order_times": self.out_of_order_times,
+            **self.reader_counts,
             "rows_outside_night": self.rows_outside_night,
             "columns": {name: c.counts() for name, c in self.columns.items()},
         }
 
 
+def quartiles_in_j(seeing: Sequence[float] | np.ndarray) -> tuple[float, float, float]:
+    """Q1, the median and Q3 of seeing values (arcsec, 500 nm, zenith), taken in J.
+
+    The values are converted to J with the exact form of ``physics.optics``, the
+    quartiles are numpy's default there (linear interpolation between order statistics,
+    so the median of an even count is the mean of its two middle J's), and the results
+    are converted back to seeing. Middle values 0.6 and 0.9″ give 0.760″, not 0.750″.
+    """
+    values = np.asarray(seeing, np.float64)
+    if values.ndim != 1 or values.size == 0 or not (np.isfinite(values) & (values >= 0)).all():
+        raise ValueError(f"a median in J needs seeing values of zero or above, got {seeing!r}")
+    in_j = np.quantile(j_from_seeing(values), [0.25, 0.5, 0.75])
+    q1, median, q3 = (float(q) for q in seeing_arcsec(in_j))
+    return q1, median, q3
+
+
+def median_in_j(seeing: Sequence[float] | np.ndarray) -> float:
+    """The median of seeing values, taken in J (see ``quartiles_in_j``)."""
+    return quartiles_in_j(seeing)[1]
+
+
 def hour_index(times: np.ndarray, hours: Sequence[dt.datetime]) -> np.ndarray:
-    """The row each sample belongs to: ``k`` when the time lies in
-    [hours[k] - 0:30, hours[k] + 0:30), -1 when it lies in no row's window. ``times`` is
-    ``datetime64[s]`` (UTC); ``hours`` are consecutive hh:00 UTC rows."""
+    """The hour each sample belongs to: ``k`` when the time lies in
+    [hours[k] - 0:30, hours[k] + 0:30), -1 when it lies in no hour's window. ``times``
+    is ``datetime64[s]`` (UTC); ``hours`` are consecutive hh:00 UTC hours."""
     first = np.datetime64(hours[0].astimezone(dt.UTC).replace(tzinfo=None), "s") - _HALF_HOUR
     k = np.floor((times - first) / np.timedelta64(1, "h")).astype(np.int64)
     return np.where((k >= 0) & (k < len(hours)), k, -1)
@@ -166,56 +198,93 @@ def hour_values(
     eso_rows: EsoRows, night: CheckNight, *, min_samples: int = MIN_SAMPLES
 ) -> EsoHours:
     """The hour values of every column of ``eso_rows`` (the typed table of
-    ``download.eso``) on the 24 rows of ``night``.
+    ``download.eso``) on the 24 hours of ``night``.
 
     A sample at exactly hh-0:30 belongs to hh, one at exactly hh+0:30 to the next hour.
-    The quartiles are numpy's default (linear interpolation between order statistics);
-    the median of an even count is the mean of its two middle samples. Only the values
-    the ESO reader left out (empty or not a finite number) are missing from a window,
-    and they are counted; a row outside every window of this Night is counted too.
+    Seeing columns are averaged in J and lose their samples of zero or below
+    (``quartiles_in_j``); other columns use numpy's default quartiles on the values.
+    Besides those, only the values the ESO reader left out (empty, or not a finite
+    number) are missing from a window. All are counted, and so is a row outside every
+    window of this Night.
     """
+    if min_samples < 1:
+        raise ValueError(f"an hour value needs at least one sample, got min_samples={min_samples}")
     row_hour = hour_index(eso_rows.times, night.hours)
     rows_per_hour = np.bincount(row_hour[row_hour >= 0], minlength=len(night.hours))
     rows_outside = int((row_hour < 0).sum())
     columns: dict[str, ColumnHours] = {}
     for name, series in eso_rows.series.items():
-        k = hour_index(series.times, night.hours)
+        in_j = series.unit == SEEING_UNIT
+        usable = series.values > 0 if in_j else np.ones(series.values.size, bool)
+        k = hour_index(series.times[usable], night.hours)
+        samples = series.values[usable]
         values = tuple(
-            _hour(hour, series.values[k == i], int(rows_per_hour[i]), min_samples)
+            _hour(hour, samples[k == i], int(rows_per_hour[i]), min_samples, in_j)
             for i, hour in enumerate(night.hours)
         )
         columns[name] = ColumnHours(
-            name, series.unit, values, series.missing, series.nonnumeric, int((k < 0).sum())
+            name=name,
+            unit=series.unit,
+            values=values,
+            missing=series.missing,
+            nonnumeric=series.nonnumeric,
+            nonpositive=int((~usable).sum()),
+            samples_outside_night=int((k < 0).sum()),
         )
-    # D54 item 5: hours with too few samples are counted and logged. Hours with the
-    # monitor off (every daytime hour) are counted only.
+    _log_what_is_not_used(eso_rows.table, night, columns, rows_per_hour, rows_outside, min_samples)
+    reader_counts = {key: n for key, n in eso_rows.counts().items() if key != "columns"}
+    return EsoHours(
+        table=eso_rows.table,
+        check_night=night,
+        columns=MappingProxyType(columns),
+        min_samples=min_samples,
+        reader_counts=MappingProxyType(reader_counts),
+        rows_outside_night=rows_outside,
+    )
+
+
+def _hour(
+    hour: dt.datetime, samples: np.ndarray, rows: int, min_samples: int, in_j: bool
+) -> EsoHour:
+    n = int(samples.size)
+    if n < min_samples:
+        reason: EsoReason = "too_few_samples" if rows else "monitor_off"
+        return EsoHour(hour, n, rows, None, None, None, reason)
+    if in_j:
+        q1, median, q3 = quartiles_in_j(samples)
+    else:
+        q1, median, q3 = (float(q) for q in np.quantile(samples, [0.25, 0.5, 0.75]))
+    return EsoHour(hour, n, rows, median, q1, q3, None)
+
+
+def _log_what_is_not_used(
+    table: str,
+    night: CheckNight,
+    columns: Mapping[str, ColumnHours],
+    rows_per_hour: np.ndarray,
+    rows_outside: int,
+    min_samples: int,
+) -> None:
+    """D54 item 5, "counted and logged": every hour without an hour value and every
+    sample or row that is not used, one line per kind."""
     few = {
         name: {f"{v.hour:%H:%M}": v.n for v in c.values if v.reason == "too_few_samples"}
         for name, c in columns.items()
     }
     if any(few.values()):
         log.info("%s, Night of %s: hours with fewer than %d samples have no hour value "
-                 "(hour: samples): %s", eso_rows.table, night.night, min_samples, few)  # fmt: skip
+                 "(hour: samples): %s", table, night.night, min_samples, few)  # fmt: skip
+    off = [night.hours[i] for i in np.flatnonzero(rows_per_hour == 0)]
+    if off:
+        counted = set(night.counted_hours)
+        off_counted = [f"{hour:%H:%M}" for hour in off if hour in counted]
+        log.info("%s, Night of %s: no ESO row (monitor off) in %d of the Night's %d hours; "
+                 "%d of them are counted hours: %s", table, night.night, len(off),
+                 len(night.hours), len(off_counted), off_counted)  # fmt: skip
+    nonpositive = {name: c.nonpositive for name, c in columns.items() if c.nonpositive}
+    if nonpositive:
+        log.warning("%s, Night of %s: seeing values of zero or below have no J and are "
+                    "left out (column: values): %s", table, night.night, nonpositive)  # fmt: skip
     if rows_outside:
         log.warning("%s, Night of %s: %d row(s) outside every hour window of the Night, "
-                    "not used", eso_rows.table, night.night, rows_outside)  # fmt: skip
-    return EsoHours(
-        table=eso_rows.table,
-        night=night,
-        columns=MappingProxyType(columns),
-        rows=eso_rows.rows,
-        malformed_rows=eso_rows.malformed_rows,
-        bad_times=eso_rows.bad_times,
-        duplicate_times=eso_rows.duplicate_times,
-        out_of_order_times=eso_rows.out_of_order_times,
-        rows_outside_night=rows_outside,
-    )
-
-
-def _hour(hour: dt.datetime, samples: np.ndarray, rows: int, min_samples: int) -> EsoHour:
-    n = int(samples.size)
-    if n < min_samples:
-        reason: EsoReason = "too_few_samples" if rows else "monitor_off"
-        return EsoHour(hour, n, rows, None, None, None, reason)
-    q1, median, q3 = (float(q) for q in np.quantile(samples, [0.25, 0.5, 0.75]))
-    return EsoHour(hour, n, rows, median, q1, q3, None)
+                    "not used", table, night.night, rows_outside)  # fmt: skip
