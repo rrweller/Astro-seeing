@@ -44,7 +44,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C25` · **blocked** · cloud · The W71 ground-layer series for calibration stage 2 · [#135](https://github.com/rrweller/Astro-seeing/issues/135)
 
-- `F1-19` · **in-progress** · cloud · Paranal scoring: hourly ESO values, matched hours, statistics · waits also for C8's ticket · [#68](https://github.com/rrweller/Astro-seeing/issues/68)
+- `F1-19` · **review** · cloud · Paranal scoring: hourly ESO values, matched hours, statistics · waits also for C8's ticket · [#68](https://github.com/rrweller/Astro-seeing/issues/68) · PR [#145](https://github.com/rrweller/Astro-seeing/pull/145)
 
 - `F1-20` · **blocked** · cloud · Paranal check end to end: ESO fetch, nights, panel, weekly report · [#69](https://github.com/rrweller/Astro-seeing/issues/69)
 
@@ -266,7 +266,7 @@ flowchart LR
   %% ---
   class C25 blocked
   %% ---
-  class F1_19 inprogress
+  class F1_19 review
   %% ---
   class F1_20 blocked
   %% ---
