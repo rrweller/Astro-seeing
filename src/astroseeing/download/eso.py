@@ -619,9 +619,9 @@ class WriteOnceError(FileExistsError):
     """The destination already exists; raw files are never overwritten."""
 
 
-def write_once(dest: Path, data: bytes) -> str:
+def write_once(dest: Path, data: bytes, what: str = "raw ESO files") -> str:
     """Write ``data`` to ``dest`` atomically, refusing to replace anything, and return
-    its SHA-256.
+    its SHA-256 (``what``: the kind of file, for the refusal's message).
 
     The bytes go to a temp file in the same folder (fsync, mode 0644 so no reader
     depends on its owner), are read back and checked, and the temp file is then
@@ -631,7 +631,7 @@ def write_once(dest: Path, data: bytes) -> str:
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists():
-        raise WriteOnceError(f"{dest} already exists; raw ESO files are never overwritten")
+        raise WriteOnceError(f"{dest} already exists; {what} are never overwritten")
     want = hashlib.sha256(data).hexdigest()
     fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=f".{dest.name}.", suffix=".part")
     try:
@@ -646,9 +646,7 @@ def write_once(dest: Path, data: bytes) -> str:
         try:
             os.link(tmp, dest)
         except FileExistsError as e:
-            raise WriteOnceError(
-                f"{dest} already exists; raw ESO files are never overwritten"
-            ) from e
+            raise WriteOnceError(f"{dest} already exists; {what} are never overwritten") from e
     finally:
         Path(tmp).unlink(missing_ok=True)
     fsync_dir(dest.parent)

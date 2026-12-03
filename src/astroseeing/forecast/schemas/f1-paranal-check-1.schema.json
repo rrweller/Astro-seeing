@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "f1-paranal-check/1",
+  "title": "F1 paranal-check.json",
+  "description": "The Paranal check panel's file (F1 spec Module 9, D54 item 10): last night's hourly pairs against ESO's DIMM and MASS, and the statistics over the last 30 scored Nights. The page shows these values as given and derives none. Every seeing value is in arcsec at 500 nm and zenith, and uncalibrated.",
+  "type": "object",
+  "required": ["schema", "place", "credit", "note", "labels", "last_night", "statistics",
+               "nights", "waiting", "report", "provenance"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "f1-paranal-check/1"},
+    "place": {"description": "The saved place the panel belongs to.", "$ref": "#/$defs/id"},
+    "credit": {"description": "ESO's credit line, shown with the panel.", "type": "string", "minLength": 1},
+    "note": {"description": "What every number is conditional on: ESO measures only while its monitors are open.", "type": "string", "minLength": 1},
+    "labels": {
+      "description": "The labels every seeing number carries (D47).",
+      "type": "object",
+      "required": ["calibration", "seeing", "observer_height_m", "published_height_m",
+                   "height_difference_m", "height_difference_flagged"],
+      "additionalProperties": false,
+      "properties": {
+        "calibration": {"const": "uncalibrated"},
+        "seeing": {"const": "500 nm, zenith"},
+        "observer_height_m": {"description": "The place's looked-up height (Copernicus DEM GLO-30).", "type": "number"},
+        "published_height_m": {"description": "The observatory's published height.", "type": "number"},
+        "height_difference_m": {"description": "Looked-up minus published.", "type": "number"},
+        "height_difference_flagged": {"description": "The difference is larger than the configured limit.", "type": "boolean"}
+      }
+    },
+    "last_night": {
+      "description": "The newest recorded Night. Every per-hour list is aligned with hours.",
+      "type": "object",
+      "required": ["night", "status", "sunset", "sunrise", "hours", "eso", "families"],
+      "additionalProperties": false,
+      "properties": {
+        "night": {"$ref": "#/$defs/date"},
+        "status": {"$ref": "#/$defs/status"},
+        "sunset": {"$ref": "#/$defs/utc_time_or_null"},
+        "sunrise": {"$ref": "#/$defs/utc_time_or_null"},
+        "hours": {"description": "The Night's counted hours (its dark time), UTC.", "type": "array", "items": {"$ref": "#/$defs/utc_time"}},
+        "eso": {
+          "description": "ESO's hour values, by monitor.",
+          "type": "object",
+          "propertyNames": {"enum": ["DIMM", "MASS"]},
+          "additionalProperties": {
+            "type": "object",
+            "required": ["table", "file", "sha256", "fetched_at", "fetch_no", "columns"],
+            "additionalProperties": false,
+            "properties": {
+              "table": {"type": "string", "minLength": 1},
+              "file": {"description": "The raw ESO file the values come from.", "type": "string", "minLength": 1},
+              "sha256": {"description": "That file's SHA-256.", "$ref": "#/$defs/sha256"},
+              "fetched_at": {"$ref": "#/$defs/utc_time"},
+              "fetch_no": {"type": "integer", "minimum": 1},
+              "columns": {
+                "type": "object",
+                "propertyNames": {"$ref": "#/$defs/id"},
+                "additionalProperties": {
+                  "type": "object",
+                  "required": ["unit", "median", "q1", "q3", "n", "reason"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "unit": {"type": "string", "minLength": 1},
+                    "median": {"description": "The hour value: the median of the hour's samples (seeing: taken in J).", "$ref": "#/$defs/numbers_or_null"},
+                    "q1": {"description": "The lower quartile of the hour's samples.", "$ref": "#/$defs/numbers_or_null"},
+                    "q3": {"description": "The upper quartile of the hour's samples.", "$ref": "#/$defs/numbers_or_null"},
+                    "n": {"description": "Valid samples in the hour.", "type": "array", "items": {"$ref": "#/$defs/count"}},
+                    "reason": {"description": "Why the hour has no value, else null.", "type": "array", "items": {"enum": ["monitor_off", "too_few_samples", null]}}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "families": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["family", "model", "name", "run_time", "run_reason", "step_h",
+                         "min_matched_hours", "level_count", "model_ground_m", "cn2"],
+            "additionalProperties": false,
+            "properties": {
+              "family": {"$ref": "#/$defs/id"},
+              "model": {"$ref": "#/$defs/id"},
+              "name": {"type": "string", "minLength": 1},
+              "run_time": {"description": "The primary run: the family's newest run fetched by Paranal's sunset; null when there is none.", "$ref": "#/$defs/utc_time_or_null"},
+              "run_reason": {"description": "Why the family has no usable primary run, else null.", "enum": ["no_run", "stale_run", null]},
+              "step_h": {"description": "Hours between the forecast model's steps.", "type": "integer", "minimum": 1},
+              "min_matched_hours": {"description": "The matched hours a Night needs to be scored.", "type": "integer", "minimum": 1},
+              "level_count": {"type": ["integer", "null"], "minimum": 1},
+              "model_ground_m": {"$ref": "#/$defs/number_or_null"},
+              "cn2": {
+                "type": "object",
+                "propertyNames": {"$ref": "#/$defs/id"},
+                "additionalProperties": {
+                  "type": "object",
+                  "required": ["relocation", "series"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "relocation": {"description": "How the relocation series is labelled: os2018 is Osborn & Sarazin's own, our_extension is their relocation applied to another Cn2 model.", "enum": ["os2018", "our_extension", null]},
+                    "series": {
+                      "type": "object",
+                      "propertyNames": {"$ref": "#/$defs/series"},
+                      "additionalProperties": {
+                        "type": "object",
+                        "required": ["eso", "eso_column", "unit", "scored", "status", "matched_hours",
+                                     "hours_with_eso", "forecast_median", "eso_median", "forecast",
+                                     "reason"],
+                        "additionalProperties": false,
+                        "properties": {
+                          "eso": {"description": "The monitor the series is set against.", "enum": ["DIMM", "MASS"]},
+                          "eso_column": {"$ref": "#/$defs/id"},
+                          "unit": {"type": "string", "minLength": 1},
+                          "scored": {"description": "False: carried along, never scored.", "type": "boolean"},
+                          "status": {"enum": ["scored", "too_few_matched_hours", "carried"]},
+                          "matched_hours": {"$ref": "#/$defs/count"},
+                          "hours_with_eso": {"$ref": "#/$defs/count"},
+                          "forecast_median": {"description": "Over the matched hours (seeing: taken in J).", "$ref": "#/$defs/number_or_null"},
+                          "eso_median": {"$ref": "#/$defs/number_or_null"},
+                          "forecast": {"description": "The primary run's value at each counted hour.", "$ref": "#/$defs/numbers_or_null"},
+                          "reason": {"description": "Why the hour is not matched, else null.", "type": "array", "items": {"$ref": "#/$defs/reason_or_null"}}
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "statistics": {
+      "description": "Per family, Cn2 model and scored series, over the Nights from the 30th most recent scored Night on.",
+      "type": "object",
+      "required": ["window_scored_nights", "min_nights_for_intervals", "interval_level", "rows"],
+      "additionalProperties": false,
+      "properties": {
+        "window_scored_nights": {"type": "integer", "minimum": 1},
+        "min_nights_for_intervals": {"type": "integer", "minimum": 1},
+        "interval_level": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+        "rows": {"type": "array", "items": {"$ref": "#/$defs/stats_row"}}
+      }
+    },
+    "nights": {
+      "description": "Every recorded Night, oldest first.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["night", "status"],
+        "additionalProperties": false,
+        "properties": {"night": {"$ref": "#/$defs/date"}, "status": {"$ref": "#/$defs/status"}}
+      }
+    },
+    "waiting": {
+      "description": "Recent Nights that are over and have no record, with the reason.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["night", "reason"],
+        "additionalProperties": false,
+        "properties": {"night": {"$ref": "#/$defs/date"}, "reason": {"type": "string", "minLength": 1}}
+      }
+    },
+    "report": {
+      "description": "The newest weekly report's copy in this product set, or null before the first.",
+      "anyOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "required": ["file", "name", "written_at"],
+          "additionalProperties": false,
+          "properties": {
+            "file": {"const": "paranal-report.md"},
+            "name": {"description": "The report's file name under /data.", "type": "string", "pattern": "^paranal-check-[0-9A-Za-z-]+\\.md$"},
+            "written_at": {"$ref": "#/$defs/utc_time"}
+          }
+        }
+      ]
+    },
+    "provenance": {
+      "description": "What the file is built from. Each night record on /data holds its own commit, config hash, manifest run ids and ESO checksums; the set's latest.json names the commit that published it.",
+      "type": "object",
+      "required": ["commits", "config_hashes", "last_night_run_ids"],
+      "additionalProperties": false,
+      "properties": {
+        "commits": {"description": "Every git commit that scored one of the Nights.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/commit"}},
+        "config_hashes": {"description": "Every config hash one of the Nights was scored under.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/sha256"}},
+        "last_night_run_ids": {"description": "The manifest ids of the stored runs in last night's record.", "type": "array", "items": {"type": "integer", "minimum": 1}}
+      }
+    }
+  },
+
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "utc_time": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+    "utc_time_or_null": {"anyOf": [{"$ref": "#/$defs/utc_time"}, {"type": "null"}]},
+    "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "date_or_null": {"anyOf": [{"$ref": "#/$defs/date"}, {"type": "null"}]},
+    "count": {"type": "integer", "minimum": 0},
+    "number_or_null": {"type": ["number", "null"]},
+    "numbers_or_null": {"type": "array", "items": {"type": ["number", "null"]}},
+    "status": {"description": "provisional: scored from the first ESO fetch; final: from the re-fetch three days later.", "enum": ["provisional", "final"]},
+    "series": {"enum": ["free_atmosphere", "total", "total_relocated", "hbar", "ground_fraction"]},
+    "reason_or_null": {"enum": ["no_run", "stale_run", "off_step", "partial", "no_value", "monitor_off", "too_few_samples", null]},
+    "estimate": {
+      "description": "A number with its interval; low and high are null when there is none (see the row's intervals).",
+      "type": "object",
+      "required": ["value", "low", "high"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {"$ref": "#/$defs/number_or_null"},
+        "low": {"$ref": "#/$defs/number_or_null"},
+        "high": {"$ref": "#/$defs/number_or_null"}
+      }
+    },
+    "score_set": {
+      "type": "object",
+      "required": ["n", "bias", "rmse", "pearson_r", "spearman_rho", "persistence_n",
+                   "persistence_rmse", "rmse_where_persistence"],
+      "additionalProperties": false,
+      "properties": {
+        "n": {"description": "Pairs scored.", "$ref": "#/$defs/count"},
+        "bias": {"description": "Forecast minus ESO, arcsec.", "$ref": "#/$defs/estimate"},
+        "rmse": {"$ref": "#/$defs/estimate"},
+        "pearson_r": {"$ref": "#/$defs/estimate"},
+        "spearman_rho": {"$ref": "#/$defs/estimate"},
+        "persistence_n": {"description": "Pairs that have the previous Night's ESO median as a baseline.", "$ref": "#/$defs/count"},
+        "persistence_rmse": {"description": "RMSE of the previous Night's ESO median used as the forecast.", "$ref": "#/$defs/estimate"},
+        "rmse_where_persistence": {"description": "Our RMSE over the same pairs.", "$ref": "#/$defs/estimate"}
+      }
+    },
+    "stats_row": {
+      "type": "object",
+      "required": ["family", "cn2_model", "series", "eso", "first_night", "last_night", "nights",
+                   "scored_nights", "provisional_nights", "counted_hours", "hours_with_eso",
+                   "matched_hours", "matched_hours_unscored", "unmatched_reasons", "intervals",
+                   "hourly", "nightly"],
+      "additionalProperties": false,
+      "properties": {
+        "family": {"$ref": "#/$defs/id"},
+        "cn2_model": {"$ref": "#/$defs/id"},
+        "series": {"enum": ["free_atmosphere", "total", "total_relocated"]},
+        "eso": {"enum": ["DIMM", "MASS"]},
+        "first_night": {"$ref": "#/$defs/date_or_null"},
+        "last_night": {"$ref": "#/$defs/date_or_null"},
+        "nights": {"description": "Nights in the window.", "$ref": "#/$defs/count"},
+        "scored_nights": {"description": "Nights with enough matched hours.", "$ref": "#/$defs/count"},
+        "provisional_nights": {"description": "Nights of the window still provisional.", "$ref": "#/$defs/count"},
+        "counted_hours": {"$ref": "#/$defs/count"},
+        "hours_with_eso": {"description": "Counted hours ESO has an hour value for.", "$ref": "#/$defs/count"},
+        "matched_hours": {"description": "Matched hours of scored Nights: the pairs scored.", "$ref": "#/$defs/count"},
+        "matched_hours_unscored": {"description": "Matched hours of Nights with too few to score.", "$ref": "#/$defs/count"},
+        "unmatched_reasons": {
+          "description": "Counted hours not matched, by reason.",
+          "type": "object",
+          "required": ["no_run", "stale_run", "off_step", "partial", "no_value", "monitor_off",
+                       "too_few_samples"],
+          "additionalProperties": false,
+          "properties": {
+            "no_run": {"$ref": "#/$defs/count"},
+            "stale_run": {"$ref": "#/$defs/count"},
+            "off_step": {"$ref": "#/$defs/count"},
+            "partial": {"$ref": "#/$defs/count"},
+            "no_value": {"$ref": "#/$defs/count"},
+            "monitor_off": {"$ref": "#/$defs/count"},
+            "too_few_samples": {"$ref": "#/$defs/count"}
+          }
+        },
+        "intervals": {"description": "How the intervals were made, or that there are none yet.", "enum": ["bootstrap_by_night", "n too small for intervals"]},
+        "hourly": {"description": "Over hourly pairs.", "$ref": "#/$defs/score_set"},
+        "nightly": {"description": "Over nightly medians.", "$ref": "#/$defs/score_set"}
+      }
+    }
+  }
+}
