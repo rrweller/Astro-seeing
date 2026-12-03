@@ -18,7 +18,7 @@
 
 Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions edit only the state word and the link, or delete the whole entry once the item is finished, per `docs/agents/session-handoff.md`; the blank lines between entries are deliberate.
 
-- `C10` · **needs-you** · cloud · Reproduction spec and CT tickets (needs your approval) · needs you: send `/mattpocock-skills:to-tickets #107` in the C10 chat · spec [#107](https://github.com/rrweller/Astro-seeing/issues/107)
+- `C10` · **needs-you** · cloud · Reproduction spec and CT tickets (needs your approval) · needs you: merge PR [#116](https://github.com/rrweller/Astro-seeing/pull/116) · spec [#107](https://github.com/rrweller/Astro-seeing/issues/107)
 
 - `C11` · **in-progress** · cloud · Calibration spec and CT tickets (needs your approval) · ticket: none yet
 
