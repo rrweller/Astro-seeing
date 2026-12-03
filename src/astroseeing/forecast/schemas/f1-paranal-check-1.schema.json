@@ -217,7 +217,7 @@
     "count": {"type": "integer", "minimum": 0},
     "number_or_null": {"type": ["number", "null"]},
     "numbers_or_null": {"type": "array", "items": {"type": ["number", "null"]}},
-    "status": {"description": "provisional: scored from the first ESO fetch; final: from the re-fetch three days later.", "enum": ["provisional", "final"]},
+    "status": {"description": "provisional: scored from the first ESO fetch; final: from a fetch made at or after the re-fetch time (rules.refetch_after_days after the first was due), normally the re-fetch.", "enum": ["provisional", "final"]},
     "series": {"enum": ["free_atmosphere", "total", "total_relocated", "hbar", "ground_fraction"]},
     "reason_or_null": {"enum": ["no_run", "stale_run", "off_step", "partial", "no_value", "monitor_off", "too_few_samples", null]},
     "estimate": {

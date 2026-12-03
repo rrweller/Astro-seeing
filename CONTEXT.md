@@ -137,7 +137,7 @@ A Night scored from ESO's first answer, fetched the afternoon after it; shown as
 _Avoid_: preliminary, draft
 
 **Final Night**:
-A Night scored from ESO's second answer, fetched three days after the first: written once and never changed.
+A Night scored from an answer ESO gave at least three days after the first was due, normally its second: written once and never changed.
 _Avoid_: confirmed, verified (for this)
 
 ### Turbulence
