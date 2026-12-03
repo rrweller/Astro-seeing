@@ -20,7 +20,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C10` · **in-progress** · cloud · Reproduction spec and CT tickets (needs your approval) · ticket: none yet
 
-- `C11` · **ready** · cloud · Calibration spec and CT tickets (needs your approval) · ticket: none yet
+- `C11` · **in-progress** · cloud · Calibration spec and CT tickets (needs your approval) · ticket: none yet
 
 - `C12` · **in-progress** · cloud · Experiment spec and CT tickets (needs your approval) · ticket: none yet
 
@@ -118,7 +118,7 @@ flowchart LR
   %% Status lines: one per item, each followed by a `%% ---` spacer. Sessions change only the last word.
   class C10 inprogress
   %% ---
-  class C11 ready
+  class C11 inprogress
   %% ---
   class C12 inprogress
   %% ---
