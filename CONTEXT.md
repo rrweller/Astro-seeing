@@ -132,6 +132,28 @@ _Avoid_: free-atmosphere seeing (for a TMT value), MASS free atmosphere
 The part of the calibrated turbulence integral added on top of the calibrated model column, set by the chosen ground-layer option; it does not change with the observer's height within a cell.
 _Avoid_: ground-layer correction, boundary-layer term
 
+### Reproductions
+
+**Variant**:
+One fixed combination of settings under which a paper reproduction is computed, such as one equation form, wavelength, mask and hour set.
+_Avoid_: run, configuration, case
+
+**Variant grid**:
+Every variant of one paper reproduction, listed and committed before the first run on real data, so the results can't be tuned to the paper's target.
+_Avoid_: parameter sweep, sensitivity set
+
+**Gating variant**:
+The one variant whose result is judged against the paper's target and tolerance; every other variant is informational.
+_Avoid_: best variant, primary (when the gating one is meant)
+
+**Preference order**:
+The order, fixed with the variant grid, that picks the gating variant where any variant may pass: the first that meets the tolerance, else the first in the order.
+_Avoid_: ranking, priority
+
+**Explained miss**:
+A reproduction that misses its tolerance with no bug found, accepted because a concrete, sized difference between the paper's inputs and ours accounts for it and our product doesn't share that difference.
+_Avoid_: known difference, acceptable miss
+
 ### Calibration
 
 **Fit set**:
