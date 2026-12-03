@@ -148,7 +148,7 @@ def eso_fetched(
         start=start,
         end=end,
         label=f"night-{evening}",
-        purpose="paranal-check",
+        purpose="nightly",
         fetch_no=fetch_no,
         url=f"https://eso.invalid/{table}/query",
         path=Path(f"/nowhere/{table}_night-{evening}_fetch{fetch_no}.csv"),
@@ -177,12 +177,15 @@ def night_record(
     spread: float = 0.0,
     mass_off: int = 0,
     ifs: bool = True,
+    gfs_hours: tuple[int, ...] = (18, 24),
 ) -> dict:
     """The record of the Night of ``evening`` as the Paranal step builds it. GFS's 18z
     run and IFS's 12z run of that evening are in before sunset (the primary runs) and
     GFS's 00z run comes after it. GFS's free-atmosphere seeing is ``forecast``; MASS
     measures ``measured`` at every dark hour but the last ``mass_off``, and DIMM 0.3″
-    more. ``ifs=False``: IFS has no run."""
+    more. ``ifs=False``: IFS has no run. ``gfs_hours``: GFS's runs, in hours from 00 UTC
+    of the evening date, each fetched 3.75 h later (the first has ``forecast``, the
+    others 0.1″ less)."""
     from astroseeing.forecast.paranal.nights import Family, build_night
     from astroseeing.forecast.tonight.sun import night_start, sun_track
 
@@ -197,8 +200,8 @@ def night_record(
         return stored_run(model, run_time, ids + k, day + dt.timedelta(hours=fetched_h), **kw)
 
     runs = [
-        run("gfs", 18, 1, 21.75, free=forecast),
-        run("gfs", 24, 2, 27.75, free=forecast - 0.1),
+        run("gfs", hour, k, hour + 3.75, free=forecast - (0.1 if k > 1 else 0.0))
+        for k, hour in enumerate(gfs_hours, start=1)
     ]
     if ifs:
         runs.append(run("ifs", 12, 3, 19.75, steps_expected=tuple(range(0, 49, 3)), free=forecast))

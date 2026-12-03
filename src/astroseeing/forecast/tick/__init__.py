@@ -63,7 +63,7 @@ from astroseeing.download.eso import EsoFetcher
 from astroseeing.forecast.alerts import Notifier, TickAlerts
 from astroseeing.forecast.grid import MapGrid, map_grid
 from astroseeing.forecast.http import HttpClient
-from astroseeing.forecast.paranal.check import CheckPaths, ParanalCheck, set_files
+from astroseeing.forecast.paranal.check import CheckPaths, ParanalCheck, files_for_set
 from astroseeing.forecast.paranal.panel import PANEL_FILE
 from astroseeing.forecast.places import PlaceHeightMissing, require_looked_up_heights
 from astroseeing.forecast.publish.layers import MapLayers, build_layers
@@ -359,7 +359,7 @@ def _tick(
         log.exception("taking the sunset map failed")
     latest = _latest_doc(now, settings, places, records, build, grid, layers)
     latest["sunset_maps"] = sunset_maps(paths.products)
-    check_files = set_files(paths.paranal)  # as the last tick's Paranal step left them
+    check_files = files_for_set(paths.paranal)  # as the last tick's Paranal step left them
     if check_files:
         files.update(check_files)
         latest["paranal_check"] = {"file": PANEL_FILE}

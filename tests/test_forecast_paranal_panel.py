@@ -8,14 +8,25 @@ import datetime as dt
 import pytest
 from paranal_world import EVENING, UTC, night_record, night_records
 
-from astroseeing.forecast.paranal.panel import build_panel
-from astroseeing.forecast.paranal.report import build_report
+from astroseeing.forecast.paranal import panel as panel_module
+from astroseeing.forecast.paranal import report as report_module
+from astroseeing.forecast.paranal.nights import matched_nights
+from astroseeing.forecast.paranal.panel import last_scored, listed_waiting
 from astroseeing.forecast.schemas import validate
 from astroseeing.forecast.settings import load_settings
 
 CN2 = ("osborn_sarazin", "tatarskii")
 NOW = dt.datetime(2027, 1, 4, 17, tzinfo=UTC)
 COMMIT = "d" * 40  # the commit that writes the report
+SOFTWARE = {"astroseeing": "0.2.0"}  # and its software
+
+
+def build_panel(records, **kwargs):
+    return panel_module.build_panel(records, refetch_after_days=3, **kwargs)
+
+
+def build_report(records, **kwargs):
+    return report_module.build_report(records, software=SOFTWARE, refetch_after_days=3, **kwargs)
 
 
 @pytest.fixture(scope="module")
@@ -83,18 +94,28 @@ def test_the_panel_gives_last_nights_pairs_with_esos_quartiles(records):
     assert panel["provenance"] == {
         "commits": ["c" * 40],
         "config_hashes": ["e" * 64],
+        "software": {"astroseeing": ["0.1.0"]},
         "last_night_run_ids": newest["provenance"]["manifest_run_ids"],
     }
+    # the numbers the page's sentences use come with the file
+    assert panel["rules"] == {"min_samples": 10, "stale_after_h": 24.0, "refetch_after_days": 3}
+    assert (gfs["run_reason"], gfs["steps_at_sunset"]) == (None, 49)
     assert len(newest["provenance"]["manifest_run_ids"]) == 3
     assert last["eso"]["MASS"]["sha256"] == newest["eso"]["paranal-mass"]["sha256"]
 
 
 def test_the_panel_names_every_commit_and_configuration_that_scored_its_nights(records):
-    other = {**records[1]["provenance"], "commit": "f" * 40, "config_hash": "1" * 64}
+    other = {
+        **records[1]["provenance"],
+        "commit": "f" * 40,
+        "config_hash": "1" * 64,
+        "software": {"astroseeing": "0.2.0"},
+    }
     panel = build_panel([records[0], {**records[1], "provenance": other}], cn2_models=CN2)
     validate(panel, "f1-paranal-check/1")
     assert panel["provenance"]["commits"] == ["c" * 40, "f" * 40]
     assert panel["provenance"]["config_hashes"] == ["1" * 64, "e" * 64]
+    assert panel["provenance"]["software"] == {"astroseeing": ["0.1.0", "0.2.0"]}
 
 
 def test_below_20_scored_nights_the_statistics_say_n_too_small_for_intervals(records):
@@ -130,6 +151,53 @@ def test_the_statistics_cover_the_last_30_scored_nights(records):
     assert (r["first_night"], r["last_night"]) == ("2026-12-06", "2027-01-04")
     assert r["eso"] == "DIMM"
     assert len(panel["nights"]) == 35  # every recorded Night is still listed
+
+
+def test_the_window_starts_at_the_30th_most_recent_scored_night(paranal, ephemeris):
+    """Exactly as many scored Nights as the window holds, and an unscored one before
+    them: the window starts at the first scored Night, not at the start of history."""
+    nights = [
+        night_record(EVENING + dt.timedelta(days=k), paranal, ephemeris, ifs=k != 0)
+        for k in range(4)
+    ]
+    by_night = {
+        m.night: m
+        for r in nights
+        for m in matched_nights(r)
+        if (m.family, m.cn2_model) == ("ifs", "osborn_sarazin")
+    }
+    days = sorted(by_night)
+    assert [by_night[d]["free_atmosphere"].scored for d in days] == [False, True, True, True]
+    assert last_scored(by_night, "free_atmosphere", count=3) == days[1:]
+    assert last_scored(by_night, "free_atmosphere", count=2) == days[2:]
+    assert last_scored(by_night, "free_atmosphere", count=4) == days  # fewer than 4 scored
+
+
+def test_the_panel_lists_the_newest_nights_without_a_record_and_counts_the_rest(records):
+    waiting = [
+        {"night": (EVENING + dt.timedelta(days=k)).isoformat(), "reason": "x"} for k in range(34)
+    ]
+    panel = build_panel(records[:1], cn2_models=CN2, waiting=waiting)
+    validate(panel, "f1-paranal-check/1")
+    assert (panel["waiting"], panel["waiting_earlier"]) == (waiting[4:], 4)
+    assert listed_waiting(waiting[:3]) == (waiting[:3], 0)
+
+
+def test_a_stale_primary_run_is_named_as_stale(paranal, ephemeris):
+    """GFS's newest run at sunset is more than 24 h old: it keeps its run time and says
+    why it gives nothing, in the panel's file and in the report's list of Nights."""
+    record = night_record(EVENING, paranal, ephemeris, gfs_hours=(-12,))
+    panel = build_panel([record], cn2_models=CN2)
+    validate(panel, "f1-paranal-check/1")
+    gfs = panel["last_night"]["families"][0]
+    assert (gfs["run_time"], gfs["run_reason"]) == ("2026-11-30T12:00:00Z", "stale_run")
+    text = build_report([record], now=NOW, written_by=COMMIT)
+    nights = text.split("## Nights\n")[1].split("## Provenance")[0]
+    assert "2026-11-30T12:00:00Z (stale at sunset, not used): Osborn–Sarazin 0 matched" in nights
+    without = night_record(EVENING, paranal, ephemeris, gfs_hours=())
+    assert "| no run by sunset: Osborn–Sarazin 0 matched" in build_report(
+        [without], now=NOW, written_by=COMMIT
+    )
 
 
 def test_a_night_that_is_not_scored_is_counted_in_the_window_not_in_n(paranal, ephemeris):
@@ -168,11 +236,17 @@ def test_the_report_has_every_table_the_labels_and_the_credit(records):
     assert "| 90 % by Night |" in text and "| n too small for intervals |" not in text
     # provenance: who wrote the report, and what scored the Nights in it
     provenance = text.split("## Provenance")[1].split("## Credits")[0]
-    assert f"Written by commit `{COMMIT}`" in provenance
+    assert f"Written by commit `{COMMIT}` (astroseeing 0.2.0)." in provenance
     assert (
-        f"- commit `{'c' * 40}`, configuration `{'e' * 64}`: 35 Nights, 2026-12-01 to 2027-01-04"
-        in provenance
+        f"- commit `{'c' * 40}`, configuration `{'e' * 64}`, astroseeing 0.1.0: 35 Nights, "
+        "2026-12-01 to 2027-01-04" in provenance
     )
+    # the numbers in its sentences are the rules' own, and the list of Nights says whose
+    # matched hours it shows
+    assert "the re-fetch 3 days later makes a Night final" in text
+    assert "of at least 10 samples" in text and "| fewer than 10 ESO samples |" in text
+    assert "free-atmosphere hours matched, by Cₙ² model |" in text
+    assert "2026-12-01T18:00:00Z: Osborn–Sarazin 6 matched, scored; Tatarskii + HMNSP99 6" in text
 
 
 def test_the_reports_lead_time_table_bins_every_stored_run(records):
@@ -195,6 +269,40 @@ def test_the_reports_lead_time_table_bins_every_stored_run(records):
         ("[36, 42)", "0"),
         ("[42, 48]", "0"),
     ]
+
+
+def test_the_lead_time_tables_bias_rmse_and_r_are_those_of_its_pairs(paranal, ephemeris):
+    """Worked by hand. On Night k (0, 1, 2) MASS measures 0.60 + 0.05 k at 01-06 UTC,
+    GFS's 18z run gives 0.50 + 0.04 k and its 00z run 0.10 less. So the 00z run is
+    0.20 + 0.01 k too low and the 18z run 0.10 + 0.01 k too low."""
+    import numpy as np
+
+    text = build_report(night_records(paranal, ephemeris, 3, mass_off=2), now=NOW,
+                        written_by=COMMIT)  # fmt: skip
+    lead = text.split("## By lead time")[1].split("## Counted")[0]
+    cells = [
+        [c.strip() for c in line.strip("|").split("|")]
+        for line in lead.splitlines()
+        if line.startswith("| GFS 0.25° | Osborn–Sarazin | free atmosphere")
+    ]
+    rows = {c[3]: (c[4], c[5], c[6], c[7]) for c in cells}
+    # [0, 6): five hours of the 00z run each Night. Bias: the mean of -0.20, -0.21, -0.22.
+    # RMSE: sqrt((0.0400 + 0.0441 + 0.0484) / 3) = 0.2102. Forecast and ESO both rise
+    # in step from Night to Night, so r = 1.
+    assert rows["[0, 6)"] == ("15", "-0.210", "0.210", "1.000")
+    # [12, 18): the 18z run's 12th hour each Night: -0.10, -0.11, -0.12.
+    # RMSE: sqrt((0.0100 + 0.0121 + 0.0144) / 3) = 0.1103.
+    assert rows["[12, 18)"] == ("3", "-0.110", "0.110", "1.000")
+    # [6, 12): each Night one hour of the 00z run and five of the 18z run.
+    # Bias: (-0.20 - 0.21 - 0.22 + 5 x (-0.10 - 0.11 - 0.12)) / 18 = -2.28 / 18 = -0.1267.
+    # RMSE: sqrt((0.0400 + 0.0441 + 0.0484 + 5 x (0.0100 + 0.0121 + 0.0144)) / 18)
+    #     = sqrt(0.3150 / 18) = 0.1323. r from the 18 pairs themselves:
+    forecast = [f for k in range(3) for f in [0.40 + 0.04 * k] + [0.50 + 0.04 * k] * 5]
+    measured = [0.60 + 0.05 * k for k in range(3) for _ in range(6)]
+    r = float(np.corrcoef(forecast, measured)[0, 1])
+    assert 0.5 < r < 0.7
+    assert rows["[6, 12)"] == ("18", "-0.127", "0.132", f"{r:.3f}")
+    assert rows["[18, 24)"] == ("0", "–", "–", "–")
 
 
 def test_a_report_of_few_nights_says_n_too_small_for_intervals(records):

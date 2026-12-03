@@ -199,32 +199,48 @@ class DayStores:
         if path.exists():
             have = _read_store(path)
             if _same_runs(have.runs, content.runs):
-                return PutResult("exists", path, _tree_bytes(path), digest)
+                return PutResult("exists", path, tree_bytes(path), digest)
             raise DayStoreConflict(
                 f"{path} already exists with other content (sha256 {have.content_sha256}, "
                 f"the SSD holds {digest}); it is never replaced"
             )
-        path.parent.mkdir(parents=True, exist_ok=True)
-        left = sorted(p.name for p in path.parent.glob(f".{path.name}.*.tmp"))
-        if left:  # from a write that hung and died: never content, never deleted here
-            log.warning("%s: %d unfinished temp folder(s) from earlier writes beside it: %s",
-                        path, len(left), ", ".join(left))  # fmt: skip
-        tmp = Path(tempfile.mkdtemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp"))
-        try:
-            store = tmp / "store"  # mkdtemp's folder is private (0700); the store isn't
-            _write_store(store, content)
+
+        def read_back(store: Path) -> None:
             back = _read_store(store)
             if not _same_runs(back.runs, content.runs) or back.provenance != dict(
                 content.provenance
             ):
                 raise RuntimeError(f"{store} does not read back as written")
-            _fsync_tree(store)
-            os.rename(store, path)  # fails if the path appeared meanwhile: never replaced
-            _fsync_dir(path.parent)
-        finally:
-            # our own temp folder, never renamed into place (empty after a good rename)
-            shutil.rmtree(tmp, ignore_errors=True)
-        return PutResult("written", path, _tree_bytes(path), digest)
+
+        write_store_once(path, lambda store: _write_store(store, content), read_back)
+        return PutResult("written", path, tree_bytes(path), digest)
+
+
+def write_store_once(
+    path: Path, write: Callable[[Path], None], read_back: Callable[[Path], None]
+) -> None:
+    """Write a store folder once at ``path`` (D80 item 4): ``write`` it into a temp folder
+    beside it, ``read_back`` what was written (it raises if that differs), fsync, then
+    rename it into place. A rename never replaces a store that appeared meanwhile, and
+    the only thing ever removed is the write's own temp folder. Plain file I/O: callers
+    wrap the call in a :class:`NasGuard`. Shared by the day stores and the Paranal
+    check's final Nights."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    left = sorted(p.name for p in path.parent.glob(f".{path.name}.*.tmp"))
+    if left:  # from a write that hung and died: never content, never deleted here
+        log.warning("%s: %d unfinished temp folder(s) from earlier writes beside it: %s",
+                    path, len(left), ", ".join(left))  # fmt: skip
+    tmp = Path(tempfile.mkdtemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp"))
+    try:
+        store = tmp / "store"  # mkdtemp's folder is private (0700); the store isn't
+        write(store)
+        read_back(store)
+        _fsync_tree(store)
+        os.rename(store, path)  # fails if the path appeared meanwhile: never replaced
+        _fsync_dir(path.parent)
+    finally:
+        # our own temp folder, never renamed into place (empty after a good rename)
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def _same_runs(a: Sequence[dict], b: Sequence[dict]) -> bool:
@@ -232,7 +248,8 @@ def _same_runs(a: Sequence[dict], b: Sequence[dict]) -> bool:
     return sorted(a, key=key) == sorted(b, key=key)
 
 
-def _tree_bytes(path: Path) -> int:
+def tree_bytes(path: Path) -> int:
+    """The size of every file under ``path``."""
     return sum(p.stat().st_size for p in Path(path).rglob("*") if p.is_file())
 
 
@@ -616,4 +633,6 @@ __all__ = [
     "content_sha256",
     "day_status",
     "finalise_days",
+    "tree_bytes",
+    "write_store_once",
 ]

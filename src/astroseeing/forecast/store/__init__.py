@@ -388,6 +388,44 @@ def write_atomic(path: Path, data: bytes, mode: int = 0o644) -> None:
     fsync_dir(path.parent)
 
 
+class WriteOnceError(FileExistsError):
+    """The destination already exists; a file written once is never overwritten."""
+
+
+def write_once(dest: Path, data: bytes, what: str = "files written once") -> str:
+    """Write ``data`` to ``dest`` atomically, refusing to replace anything, and return
+    its SHA-256 (``what``: the kind of file, for the refusal's message).
+
+    The bytes go to a temp file in the same folder (fsync, mode 0644 so no reader
+    depends on its owner), are read back and checked, and the temp file is then
+    hard-linked to ``dest``: ``link`` fails if ``dest`` exists, so even a race can't
+    overwrite a file. The folder is fsynced so the new name is durable.
+    """
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.exists():
+        raise WriteOnceError(f"{dest} already exists; {what} are never overwritten")
+    want = hashlib.sha256(data).hexdigest()
+    fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=f".{dest.name}.", suffix=".part")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, 0o644)
+        got = hashlib.sha256(Path(tmp).read_bytes()).hexdigest()
+        if got != want:
+            raise OSError(f"{tmp}: read back SHA-256 {got}, wrote {want}")
+        try:
+            os.link(tmp, dest)
+        except FileExistsError as e:
+            raise WriteOnceError(f"{dest} already exists; {what} are never overwritten") from e
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+    fsync_dir(dest.parent)
+    return want
+
+
 def fsync_dir(path: Path) -> None:
     fd = os.open(path, os.O_RDONLY)
     try:
@@ -400,9 +438,11 @@ __all__ = [
     "PlaceHours",
     "PlaceStore",
     "StoredFile",
+    "WriteOnceError",
     "reaches",
     "run_document",
     "run_step",
     "utc_text",
     "write_atomic",
+    "write_once",
 ]

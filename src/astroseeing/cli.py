@@ -759,31 +759,37 @@ def cmd_forecast_tick(args, paths: Paths) -> int:
 
 def cmd_forecast_paranal_report(args, paths: Paths) -> int:
     """Write the Paranal check's report now (D54 item 10; ticket #69): Markdown, once,
-    under ``/data/astro/forecast/paranal-check/reports/``; the panel then links it."""
-    from astroseeing.forecast.paranal.check import ParanalCheck
+    under ``/data/astro/forecast/paranal-check/reports/``; the panel then links it.
+    Like the tick, it writes only from a clean git checkout, and only from every
+    recorded Night (it never asks ESO)."""
+    from astroseeing.forecast.paranal.check import ParanalCheck, RecordsMissing
     from astroseeing.forecast.settings import load_settings
     from astroseeing.forecast.store import PlaceStore
     from astroseeing.forecast.store.days import NasGuard
-    from astroseeing.forecast.tick import ForecastPaths, TickLocked, tick_lock
+    from astroseeing.forecast.tick import BuildInfo, ForecastPaths, TickLocked, tick_lock
     from astroseeing.paths import StorageUnresponsive
 
     settings = load_settings(Path(args.settings) if args.settings else None)
     fpaths = ForecastPaths.from_paths(paths)
     now = (args.now or dt.datetime.now(dt.UTC)).replace(microsecond=0)
-    state = git_state()
-    commit = f"{state['commit'] or 'unknown'}{' (dirty)' if state['dirty'] else ''}"
+    try:
+        build = BuildInfo.current()  # a report on /data is never replaced: no unknown writer
+    except RuntimeError as e:
+        print(f"forecast paranal-report: refused: {e}", file=sys.stderr)
+        return 1
     manifest = _manifest(paths)
     try:
         with tick_lock(fpaths.lock):  # the tick writes the same files
             guard = NasGuard(settings.place_stores.nas_timeout_s)
             check = ParanalCheck(now, settings, manifest, PlaceStore(fpaths.places),
-                                 fpaths.paranal, guard)  # fmt: skip
-            name = check.report_now(written_by=commit)
+                                 fpaths.paranal, guard,
+                                 fetcher=_eso_fetcher(paths, manifest))  # fmt: skip
+            name = check.report_now(build)
     except TickLocked:
         print("forecast paranal-report: a forecast tick is running; try again in a minute",
               file=sys.stderr)  # fmt: skip
         return 1
-    except StorageUnresponsive as e:
+    except (StorageUnresponsive, RecordsMissing) as e:
         print(f"forecast paranal-report: nothing written: {e}", file=sys.stderr)
         return 1
     finally:

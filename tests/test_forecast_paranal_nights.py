@@ -180,7 +180,7 @@ def store(tmp_path):
 def test_a_provisional_record_is_kept_on_the_ssd_only(sun, paranal, store):
     r = record(sun, paranal)
     store.put_provisional(r)
-    assert store.nights() == [EVENING]
+    assert store.on_ssd() == [EVENING]
     assert store.read(EVENING) == r
     assert not store.data.exists()
 
@@ -240,8 +240,27 @@ def test_the_final_store_is_plain_zarr_v3_with_the_hourly_numbers_in_named_rows(
 
 def test_a_final_night_lost_from_the_ssd_is_restored_from_data(sun, paranal, store):
     final = record(sun, paranal, status=FINAL, fetch_no=2)
-    store.put_final(final)
+    written = store.put_final(final)
     store.ssd_path(EVENING).unlink()
     assert store.read(EVENING) is None
-    assert store.restore(EVENING) is True and store.read(EVENING) == final
-    assert store.restore(EVENING + dt.timedelta(days=1)) is False
+    back = store.restore(EVENING)
+    assert store.read(EVENING) == final
+    # and it says what the store on /data holds, for the manifest's row
+    assert (back.outcome, back.path) == ("restored", written.path)
+    assert (back.bytes, back.content_sha256) == (written.bytes, written.content_sha256)
+    assert store.restore(EVENING + dt.timedelta(days=1)) is None
+
+
+@pytest.mark.parametrize("content", ['{"schema": "paranal-check-night/1", "night"', "[]", "{}"])
+def test_a_record_on_the_ssd_that_cannot_be_read_is_set_aside_as_lost(sun, paranal, store, content):
+    """A cut-off or foreign file is no record: it is kept under another name, and the
+    Night then reads as one the SSD has lost."""
+    store.put_provisional(record(sun, paranal))
+    store.ssd_path(EVENING).write_text(content)
+    assert store.read(EVENING) is None
+    assert store.on_ssd() == []
+    assert (store.ssd / "2026-12-01.json.unreadable").read_text() == content
+    (aside,) = store.set_aside
+    assert aside.startswith("2026-12-01: its record on the SSD could not be read")
+    store.put_provisional(record(sun, paranal))  # built again, as for a lost record
+    assert store.read(EVENING) == record(sun, paranal)

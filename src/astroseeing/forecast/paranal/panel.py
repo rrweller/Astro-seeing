@@ -7,15 +7,18 @@ schema ``f1-paranal-check/1``, built from the night records and put in every pro
   ``status`` says ``provisional`` until the re-fetch has replaced the Night.
 - **Statistics:** per family × Cₙ² model × scored series, over the Nights from the 30th
   most recent scored Night of that series on (Nights in between that are not scored are
-  counted, so the coverage is honest): n, bias, RMSE, Pearson r, Spearman ρ and the
+  counted, so the coverage is honest; every Night while fewer than 30 are scored): n,
+  bias, RMSE, Pearson r, Spearman ρ and the
   persistence baseline, hourly and nightly-median (``scoring.score``), with the counted
   hours, the hours ESO measured, the matched hours and the reasons for the rest.
   Provisional Nights are scored too and counted.
 - **Labels and credits:** the D47 labels (uncalibrated, Cₙ² model, level count, observer
   height) and ESO's credit line.
-- **Provenance:** the commits and config hashes the Nights were scored with, the last
-  Night's manifest run ids and the SHA-256 of ESO's raw files. (The set's ``latest.json``
-  names the commit that published it.)
+- **Rules:** the numbers the page's sentences need (samples an hour needs, the stale
+  limit, the days to the re-fetch), so the page writes none of its own.
+- **Provenance:** the commits, config hashes and software versions the Nights were
+  scored with, the last Night's manifest run ids and the SHA-256 of ESO's raw files.
+  (The set's ``latest.json`` names the commit that published it.)
 
 The page derives nothing from this file: every number and every label is given.
 """
@@ -50,6 +53,9 @@ PANEL_FILE = "paranal-check.json"
 REPORT_FILE = "paranal-report.md"
 #: D54 item 10: the statistics cover the last 30 scored Nights.
 STATS_NIGHTS = 30
+#: Nights without a record that the panel lists by name (the newest ones); the earlier
+#: ones are counted (``waiting_earlier``).
+WAITING_LISTED = 30
 
 #: ESO's licence asks for credit to the ESO provenance of the data (D65's evidence: the
 #: ESO data access policy, read 2026-11-27).
@@ -188,29 +194,40 @@ def last_scored(
     by_night: Mapping[dt.date, MatchedNight], series: str, count: int = STATS_NIGHTS
 ) -> list[dt.date]:
     """The Nights from the ``count``-th most recent Night scored in ``series`` on (every
-    Night, if fewer are scored): the window of "the last 30 scored Nights"."""
+    Night, while fewer than ``count`` are scored): the window of "the last 30 scored
+    Nights"."""
     nights = sorted(by_night)
     scored = [d for d in nights if by_night[d][series].scored]
-    if len(scored) <= count:
+    if len(scored) < count:
         return nights
     return [d for d in nights if d >= scored[-count]]
+
+
+def listed_waiting(waiting: Sequence[Mapping]) -> tuple[list[dict], int]:
+    """The panel's part of the Nights without a record (oldest first): the newest
+    ``WAITING_LISTED`` by name, and how many earlier ones there are."""
+    listed = [dict(w) for w in waiting[-WAITING_LISTED:]]
+    return listed, len(waiting) - len(listed)
 
 
 def build_panel(
     records: Sequence[Mapping],
     *,
     cn2_models: Sequence[str],
+    refetch_after_days: int,
     waiting: Sequence[Mapping] = (),
     report: Mapping | None = None,
 ) -> dict:
     """The panel's file from the night records on the SSD (at least one).
 
-    ``waiting`` lists the Nights that are over but have no record yet, each with the
-    reason (ESO not fetched yet, or given up); ``report`` names the newest weekly
-    report's copy in the product set, or None before the first one.
+    ``waiting`` lists every Night that is over but has no record, oldest first, each
+    with the reason (ESO not fetched yet, or given up); ``report`` names the newest
+    weekly report's copy in the product set, or None before the first one;
+    ``refetch_after_days`` is the days from a Night's first ESO fetch to its re-fetch.
     """
     scorer = Scorer(records)
     newest = scorer.records[-1]
+    listed, earlier = listed_waiting(waiting)
     return {
         "schema": PANEL_SCHEMA,
         "place": newest["place"]["id"],
@@ -224,6 +241,11 @@ def build_panel(
             "height_difference_m": newest["place"]["height_difference_m"],
             "height_difference_flagged": newest["place"]["height_difference_flagged"],
         },
+        "rules": {
+            "min_samples": newest["rules"]["min_samples"],
+            "stale_after_h": newest["rules"]["stale_after_h"],
+            "refetch_after_days": refetch_after_days,
+        },
         "last_night": _last_night(newest, cn2_models),
         "statistics": {
             "window_scored_nights": STATS_NIGHTS,
@@ -232,11 +254,13 @@ def build_panel(
             "rows": scorer.rows(lambda by_night, series: last_scored(by_night, series)),
         },
         "nights": [{"night": r["night"], "status": r["status"]} for r in scorer.records],
-        "waiting": [dict(w) for w in waiting],
+        "waiting": listed,
+        "waiting_earlier": earlier,
         "report": None if report is None else dict(report),
         "provenance": {
             "commits": scored_with(scorer.records, "commit"),
             "config_hashes": scored_with(scorer.records, "config_hash"),
+            "software": software_versions(scorer.records),
             "last_night_run_ids": list(newest["provenance"]["manifest_run_ids"]),
         },
     }
@@ -246,6 +270,15 @@ def scored_with(records: Sequence[Mapping], key: str) -> list[str]:
     """Every distinct value of one provenance entry (``commit``, ``config_hash``) among
     the night records: what scored the Nights a file is built from."""
     return sorted({r["provenance"][key] for r in records})
+
+
+def software_versions(records: Sequence[Mapping]) -> dict[str, list[str]]:
+    """Every version of each piece of software among the night records' provenance."""
+    versions: dict[str, set[str]] = {}
+    for r in records:
+        for name, version in r["provenance"]["software"].items():
+            versions.setdefault(name, set()).add(str(version))
+    return {name: sorted(v) for name, v in sorted(versions.items())}
 
 
 def _last_night(record: Mapping, cn2_models: Sequence[str]) -> dict:
@@ -291,6 +324,7 @@ def _last_night(record: Mapping, cn2_models: Sequence[str]) -> dict:
                 "name": primary["name"],
                 "run_time": primary["run_time"],
                 "run_reason": primary["reason"],
+                "steps_at_sunset": primary["steps_at_sunset"],
                 "step_h": primary["step_h"],
                 "min_matched_hours": record["matched"][family][cn2_models[0]]["min_matched_hours"],
                 "level_count": None if run is None else run["level_count"],
@@ -341,8 +375,11 @@ __all__ = [
     "PANEL_SCHEMA",
     "REPORT_FILE",
     "STATS_NIGHTS",
+    "WAITING_LISTED",
     "Scorer",
     "build_panel",
     "last_scored",
+    "listed_waiting",
+    "software_versions",
     "stats_row",
 ]

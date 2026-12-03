@@ -24,15 +24,21 @@ Every tick calls :meth:`ParanalCheck.run`; it does something only when something
   the manifest, so the two records of a Night come from the same stored runs.
 - **Nights taken up:** from the Night that holds the first forecast run ever seen for
   Paranal's area on; none before the service saw a run.
-- **The panel's file** is rebuilt when a record changes and kept on the SSD; the tick
-  puts it in each product set. **The weekly report** is written once to ``/data`` by the
-  first tick at or after Monday's fetch time that has a record (so the first week's
-  comes with the first Night), and its copy on the SSD goes into the product sets for
-  the panel's link. ``astro forecast paranal-report`` writes one now, the same way
-  (:meth:`ParanalCheck.report_now`).
+- **Records the SSD has lost** (or that can no longer be read there) come back: a final
+  one from its store on ``/data``, a provisional one (of a closed Night too) built again
+  from the stored first fetch, with no request to ESO.
+- **The panel's file** is rebuilt when a record, the report or the list of Nights
+  without a record changes, and kept on the SSD; the tick puts it in each product set.
+  **The weekly report** is written once to ``/data`` by the first tick at or after
+  Monday's fetch time that has a record (so the first week's comes with the first
+  Night), and its copy on the SSD goes into the product sets for the panel's link.
+  ``astro forecast paranal-report`` writes one now, the same way
+  (:meth:`ParanalCheck.report_now`). A report is written only from every recorded
+  Night: while a record is still missing on the SSD it waits.
 
-Every call to ``/data`` has a timeout (``NasGuard``, and the fetcher's own probe): a NAS
-that does not answer ends the step for this tick, and the next tick tries again.
+Every call to ``/data`` has a timeout (``NasGuard``, which the ESO fetcher's write goes
+through here too, and the fetcher's own probe): a NAS that does not answer ends the
+step for this tick, and the next tick tries again.
 """
 
 from __future__ import annotations
@@ -58,7 +64,12 @@ from astroseeing.forecast.paranal.nights import (
     build_night,
     content_sha256,
 )
-from astroseeing.forecast.paranal.panel import PANEL_FILE, REPORT_FILE, build_panel
+from astroseeing.forecast.paranal.panel import (
+    PANEL_FILE,
+    REPORT_FILE,
+    build_panel,
+    listed_waiting,
+)
 from astroseeing.forecast.paranal.report import build_report, write_report
 from astroseeing.forecast.paranal.runs import ESO_TABLES, PLACE_ID, StoredRun, step_interval
 from astroseeing.forecast.schemas import validate
@@ -72,21 +83,27 @@ from astroseeing.paths import StorageUnresponsive
 
 log = logging.getLogger(__name__)
 
-#: The purposes the tick's fetches are recorded under in the ESO fetcher's manifest rows.
-FIRST_PURPOSE = "paranal-check"
-REFETCH_PURPOSE = "paranal-check-refetch"
+#: The purposes the tick's fetches are recorded under in the ESO fetcher's manifest rows
+#: (D65 item 12).
+FIRST_PURPOSE = "nightly"
+REFETCH_PURPOSE = "refetch"
 #: Stored runs are read from this many UTC days before the Night's evening date on: a
 #: run up to 48 h old can reach the Night, and an older one may be its stale primary run.
 RUN_DAYS_BEFORE = 3
 #: Final Nights put back on the SSD from ``/data`` per tick, after the SSD lost them.
 RESTORE_PER_TICK = 40
-#: Nights without a record that the panel lists (the newest ones).
-WAITING_LISTED = 30
 CLOSED = "closed"
 #: Why a Night that is over has no record, as the panel and the report say it.
 WAITING = "waiting for ESO's answer"
 NOT_IN_TIME = "no ESO answer was stored in time"
 _DAY = dt.timedelta(days=1)
+#: ``_night``'s answer for a closed Night whose record was built again (its state stays).
+_REBUILT = "rebuilt"
+
+
+class RecordsMissing(RuntimeError):
+    """Some recorded Nights have no record on the SSD (lost, not put back yet): a report
+    written now would leave them out, and a report is never replaced."""
 
 
 @dataclass(frozen=True)
@@ -118,9 +135,10 @@ class CheckPaths:
         return self.data / "reports"
 
 
-def set_files(paths: CheckPaths) -> dict[str, bytes]:
-    """The check's files for a product set: the panel's file and, once there is one, the
-    newest weekly report (nothing before the first Night is recorded)."""
+def files_for_set(paths: CheckPaths) -> dict[str, bytes]:
+    """The check's files for a product set, read from the SSD: the panel's file and,
+    once there is one, the newest weekly report (nothing before the first Night is
+    recorded)."""
     try:
         if not paths.panel.exists():
             return {}
@@ -133,8 +151,8 @@ def set_files(paths: CheckPaths) -> dict[str, bytes]:
     return files
 
 
-class NightRecords:
-    """The manifest's rows for the check's Nights and reports."""
+class CheckRows:
+    """The manifest's rows for the check: each Night's state and each report written."""
 
     def __init__(self, manifest: Manifest):
         self.manifest = manifest
@@ -176,6 +194,14 @@ class NightRecords:
             "SELECT 1 FROM forecast_paranal_reports WHERE path=?", (str(path),)
         ).fetchone()
         return r is not None
+
+    def newest_report(self) -> tuple[Path, dt.datetime] | None:
+        """The report written last: its path on ``/data`` and when it was written."""
+        r = self.manifest.conn.execute(
+            "SELECT path, written_at FROM forecast_paranal_reports"
+            " ORDER BY written_at DESC, id DESC LIMIT 1"
+        ).fetchone()
+        return None if r is None else (Path(r["path"]), dt.datetime.fromisoformat(r["written_at"]))
 
     def add_report(
         self, week: str | None, path: Path, nbytes: int, sha256: str, at: dt.datetime
@@ -221,12 +247,22 @@ class NightTimes:
     give_up: dt.datetime
 
 
+@dataclass(frozen=True)
+class Scope:
+    """The Nights the check covers now."""
+
+    place: Place  # Paranal
+    first: dt.date  # the first Night taken up
+    last: dt.date  # the newest Night that is over
+
+
 class ParanalCheck:
     """One tick's Paranal step; ``run`` returns what it did, for the tick's report.
 
     ``fetcher`` is the shared ESO fetcher (None: nothing is fetched and no Night is
-    recorded); ``ephemeris`` and ``build`` (the commit and software versions that go
-    into each night record) are needed by ``run`` only, not by ``report_now``.
+    recorded); here its write to ``/data`` and its lock wait are bounded by ``guard``.
+    ``ephemeris`` and ``build`` (the commit and software versions that go into each
+    night record) are needed by ``run`` only, not by ``report_now``.
     """
 
     def __init__(
@@ -242,14 +278,16 @@ class ParanalCheck:
         ephemeris=None,
         build=None,
     ):
-        self.now, self.settings, self.fetcher = now, settings, fetcher
+        self.now, self.settings = now, settings
+        self.fetcher = None if fetcher is None else fetcher.bounded(guard.call, guard.timeout_s)
         self.manifest, self.store, self.paths = manifest, store, paths
         self.ephemeris, self.build, self.guard = ephemeris, build, guard
-        self.records = NightRecords(manifest)
-        self.runs = ForecastRecords(manifest)
+        self.rows = CheckRows(manifest)
+        self.run_records = ForecastRecords(manifest)
         self.nights = NightStore(paths.nights, paths.data, guard)
         self.errors: list[str] = []
         self._eso_silent = False  # ESO did not answer in this tick: ask nothing more
+        self._came_back = False  # a record or the report's copy was put back on the SSD
 
     # -- the step ---------------------------------------------------------------------
     def run(self) -> dict:
@@ -257,63 +295,63 @@ class ParanalCheck:
         scope = self._scope()
         if scope is None:
             return out  # no Paranal in the settings, or no forecast run seen for it yet
-        place, first, last = scope
-        states = self.records.states()
+        states = self.rows.states()
         try:
-            night = first
-            while night <= last:
-                if states.get(night) not in (FINAL, CLOSED):
-                    try:
-                        outcome = self._work(night, states.get(night), place)
-                    except StorageUnresponsive:
-                        raise
-                    except Exception as e:  # this Night only: the others go on, and it
-                        # is tried again each tick until it is closed
-                        log.exception("Paranal check, Night of %s: failed", night)
-                        self.errors.append(f"{night}: {e!r}")
-                        outcome = None
-                    if outcome is not None:
-                        out["nights"].append({"night": night.isoformat(), "outcome": outcome})
-                        states[night] = outcome
+            night = scope.first
+            while night <= scope.last:
+                outcome = self._night(night, states.get(night), scope.place)
+                if outcome not in (None, _REBUILT):
+                    out["nights"].append({"night": night.isoformat(), "outcome": outcome})
+                    states[night] = outcome
                 night += _DAY
-            restored = self._restore_lost(states)
-            out["report"] = self._weekly_report(states, first, last)
+            self._restore_lost(states)
+            out["report"] = self._weekly_report(states, scope)
+            self._restore_report_copy()
         except StorageUnresponsive as e:  # tried again next tick
             log.error("Paranal check: the NAS did not answer, the rest waits for the next "
                       "tick: %s", e)  # fmt: skip
             self.errors.append(str(e))
-            restored = 0
-        if out["nights"] or restored or out["report"] or not self.paths.panel.exists():
-            out["panel"] = self._write_panel(states, first, last)
+        except RecordsMissing as e:  # the report is written by a later tick
+            log.warning("Paranal check: the weekly report waits: %s", e)
+            self.errors.append(f"the weekly report waits: {e}")
+        except Exception as e:  # restoring or reporting: the Nights' outcomes stand
+            log.exception("Paranal check: restoring or reporting failed")
+            self.errors.append(repr(e))
+        try:
+            waiting = self._waiting(states, scope)
+            changed = out["nights"] or self._came_back or out["report"]
+            if changed or self._panel_lists_other(waiting):
+                out["panel"] = self._write_panel(waiting)
+        except Exception as e:  # the panel is an extra: the set goes on with the old one
+            log.exception("Paranal check: the panel's file was not written")
+            self.errors.append(f"the panel's file was not written: {e!r}")
+        self.errors += self.nights.set_aside
         return out
 
-    def report_now(self, written_by: str) -> str | None:
+    def report_now(self, build) -> str | None:
         """Write a report now, named by the time, and make it the one the panel links
-        (``astro forecast paranal-report``); None when no Night is recorded yet.
-        ``written_by`` is the commit the report names as its writer. The caller holds
-        the tick's lock."""
+        (``astro forecast paranal-report``); None when no Night is recorded yet, and
+        :class:`RecordsMissing` while a recorded Night is not on the SSD. ``build`` is
+        the commit and software the report names as its writer. The caller holds the
+        tick's lock."""
         scope = self._scope()
         if scope is None:
             return None
-        _, first, last = scope
-        states = self.records.states()
+        states = self.rows.states()
         name = self._write_report(
-            f"paranal-check-{self.now:%Y%m%dT%H%M%SZ}.md",
-            None,
-            self._waiting(states, first, last),
-            written_by,
+            f"paranal-check-{self.now:%Y%m%dT%H%M%SZ}.md", None, states, scope, build
         )
         if name is not None:
-            self._write_panel(states, first, last)
+            self._write_panel(self._waiting(states, scope))
         return name
 
-    def _scope(self) -> tuple[Place, dt.date, dt.date] | None:
+    def _scope(self) -> Scope | None:
         """Paranal, the first Night taken up and the newest Night that is over."""
         place = self.settings.places.get(PLACE_ID)
         first = None if place is None else self._first_night(place)
         if place is None or first is None:
             return None
-        return place, first, night_of(self.now, place.lon) - _DAY
+        return Scope(place, first, night_of(self.now, place.lon) - _DAY)
 
     def _times(self, night: dt.date) -> NightTimes:
         end = max(eso.night_span(night, eso.table(t).lon_deg)[1] for t in ESO_TABLES)
@@ -331,9 +369,26 @@ class ParanalCheck:
             return None
         return night_of(dt.datetime.fromisoformat(r["t"]), place.lon)
 
-    def _work(self, night: dt.date, state: str | None, place: Place) -> str | None:
-        """Do what is due for one Night; returns its new state, or None if nothing
-        changed (nothing due, or a fetch still to be tried again)."""
+    def _night(self, night: dt.date, state: str | None, place: Place) -> str | None:
+        """One Night's step, on its own: its new state (``_REBUILT`` for a closed Night
+        whose record came back), or None if nothing changed. A failure is logged and
+        listed, the other Nights go on, and this one is tried again next tick."""
+        if state == FINAL:
+            return None
+        try:
+            if state == CLOSED:
+                return _REBUILT if self._rebuild_closed(night, place) else None
+            return self._do_due(night, state, place)
+        except StorageUnresponsive:
+            raise
+        except Exception as e:
+            log.exception("Paranal check, Night of %s: failed", night)
+            self.errors.append(f"{night}: {e!r}")
+            return None
+
+    def _do_due(self, night: dt.date, state: str | None, place: Place) -> str | None:
+        """Do what is due for a Night that is not final or closed; returns its new state,
+        or None if nothing changed (nothing due, or a fetch still to be tried again)."""
         times = self._times(night)
         if self.now < times.first_due:
             return None
@@ -341,7 +396,7 @@ class ParanalCheck:
             detail = (f"no final record by {utc_text(times.give_up)}: ESO's answers were not "
                       f"stored in time; left {state or 'without a record'}")  # fmt: skip
             log.error("Paranal check, Night of %s: closed, %s", night, detail)
-            self.records.set(night, CLOSED, self.now, detail=detail)
+            self.rows.set(night, CLOSED, self.now, detail=detail)
             return CLOSED
         final = self.now >= times.refetch_due
         if not final and state == PROVISIONAL and self.nights.ssd_path(night).exists():
@@ -360,28 +415,38 @@ class ParanalCheck:
         record = self._build(night, place, fetches, FINAL if final else PROVISIONAL)
         if not final:
             self.nights.put_provisional(record)
-            self.records.set(night, PROVISIONAL, self.now, sha256=content_sha256(record))
+            self.rows.set(night, PROVISIONAL, self.now, sha256=content_sha256(record))
             log.info("Paranal check, Night of %s: provisional record kept", night)
             return PROVISIONAL
         try:
             result = self.nights.put_final(record)
+            detail = result.outcome
         except NightConflict as e:  # a store from an earlier try is there: it stands
             log.error("Paranal check, Night of %s: %s; the store on /data is kept", night, e)
             self.errors.append(str(e))
-            self.nights.restore(night)
-            self.records.set(
-                night,
-                FINAL,
-                self.now,
-                path=self.nights.final_path(night),
-                detail="a store with another record was already there; kept",
-            )
-            return FINAL
-        self.records.set(night, FINAL, self.now, path=result.path, nbytes=result.bytes,
-                         sha256=result.content_sha256, detail=result.outcome)  # fmt: skip
-        log.info("Paranal check, Night of %s: final record %s (%s)", night, result.outcome,
-                 result.path)  # fmt: skip
+            result = self.nights.restore(night)
+            if result is None:
+                raise
+            detail = "a store with another record was already there; kept"
+        self.rows.set(night, FINAL, self.now, path=result.path, nbytes=result.bytes,
+                      sha256=result.content_sha256, detail=detail)  # fmt: skip
+        log.info("Paranal check, Night of %s: final record %s (%s)", night, detail, result.path)
         return FINAL
+
+    def _rebuild_closed(self, night: dt.date, place: Place) -> bool:
+        """Build a closed Night's provisional record again from the stored first fetches
+        when the SSD no longer has it (a closed Night has no copy on ``/data``); False
+        when it has one, or when ESO's answers were never both stored."""
+        if self.fetcher is None or self.nights.ssd_path(night).exists():
+            return False
+        fetches = self._first_fetches(night)
+        if fetches is None:
+            return False
+        self.nights.put_provisional(self._build(night, place, fetches, PROVISIONAL))
+        self._came_back = True
+        log.warning("Paranal check, Night of %s (closed): its provisional record was not on "
+                    "the SSD; built again from the stored first fetch", night)  # fmt: skip
+        return True
 
     # -- ESO --------------------------------------------------------------------------
     def _span(self, table: str, night: dt.date) -> tuple[dt.datetime, dt.datetime]:
@@ -393,6 +458,11 @@ class ParanalCheck:
         history = self.fetcher.history(table, *self._span(table, night))
         usable = [r for r in history if since is None or r.fetched_at >= since]
         return usable[0] if usable else None
+
+    def _first_fetches(self, night: dt.date) -> dict[str, FetchRecord] | None:
+        """Each table's first stored fetch of the Night, or None unless both are stored."""
+        fetches = {table: self._stored(table, night, None) for table in ESO_TABLES}
+        return None if None in fetches.values() else fetches
 
     def _fetch(self, table: str, night: dt.date, purpose: str) -> FetchRecord | None:
         """One try to fetch the Night's rows of a table, if the retry rule allows one
@@ -409,6 +479,11 @@ class ParanalCheck:
             return None
         try:
             return self.fetcher.fetch_night(table, night, purpose=purpose).record
+        except eso.EsoLockBusy as e:  # another fetch (a manual one) holds the lock
+            self._eso_silent = True
+            log.error("Paranal check, Night of %s: %s not fetched: %s", night, table, e)
+            self.errors.append(f"{table} {night}: {e}")
+            return None
         except (eso.EsoFetchFailed, eso.EsoFormatError, eso.WriteOnceError) as e:
             self._eso_silent = isinstance(e, eso.EsoFetchFailed)
             left = rules.file_retries - len(today) - 1
@@ -458,33 +533,66 @@ class ParanalCheck:
         """When each step of a run was fetched: the time of its first successful try."""
         return {
             step: min(t.at for t in tries if t.error is None)
-            for step, tries in self.runs.tries(run_id).items()
+            for step, tries in self.run_records.tries(run_id).items()
             if any(t.error is None for t in tries)
         }
 
-    # -- the SSD copies, the panel and the report ----------------------------------------
-    def _restore_lost(self, states: Mapping[dt.date, str]) -> int:
+    # -- the SSD copies ---------------------------------------------------------------
+    def _restore_lost(self, states: Mapping[dt.date, str]) -> None:
         """Put final Nights the SSD no longer has back from ``/data`` (newest first)."""
-        have = set(self.nights.nights())
+        have = set(self.nights.on_ssd())
         lost = sorted((d for d, s in states.items() if s == FINAL and d not in have), reverse=True)
-        restored = 0
         for night in lost[:RESTORE_PER_TICK]:
-            if self.nights.restore(night):
-                restored += 1
+            if self.nights.restore(night) is not None:
+                self._came_back = True
             else:
                 log.error("Paranal check, Night of %s: recorded final, but /data has no "
                           "store for it", night)  # fmt: skip
-        return restored
+                self.errors.append(f"{night}: recorded final, but /data has no store for it")
+
+    def _restore_report_copy(self) -> None:
+        """Put the newest report's copy back on the SSD from ``/data`` when it is not
+        there (the SSD lost it, or the tick that wrote the report died before copying)."""
+        if self.paths.report.exists() and self.paths.report_meta.exists():
+            return
+        newest = self.rows.newest_report()
+        if newest is None:
+            return
+        path, written_at = newest
+        data = self.guard.call(f"read report {path.name}", path.read_bytes)
+        self._keep_report_copy(path.name, data, written_at)
+        self._came_back = True
+
+    def _keep_report_copy(self, name: str, data: bytes, written_at: dt.datetime) -> None:
+        write_atomic(self.paths.report, data)
+        meta = {"file": REPORT_FILE, "name": name, "written_at": utc_text(written_at)}
+        write_atomic(self.paths.report_meta, (json.dumps(meta) + "\n").encode())
 
     def _loaded(self) -> list[dict]:
-        return [r for r in (self.nights.read(d) for d in self.nights.nights()) if r is not None]
+        """Every record on the SSD that can be read (one that cannot is set aside by the
+        night store, and built again like a lost one)."""
+        return [r for r in (self.nights.read(d) for d in self.nights.on_ssd()) if r is not None]
 
-    def _waiting(self, states: Mapping[dt.date, str], first: dt.date, last: dt.date) -> list[dict]:
-        """The Nights that are over and have no record, newest last, with the reason."""
-        have = set(self.nights.nights())
+    def _missing(self, states: Mapping[dt.date, str]) -> list[dt.date]:
+        """The Nights that should have a record on the SSD and have none: provisional
+        and final ones, and closed ones whose first fetches are both stored."""
+        have = set(self.nights.on_ssd())
+        gone = [d for d, s in states.items() if s in (PROVISIONAL, FINAL) and d not in have]
+        if self.fetcher is not None:
+            gone += [
+                d
+                for d, s in states.items()
+                if s == CLOSED and d not in have and self._first_fetches(d) is not None
+            ]
+        return sorted(gone)
+
+    # -- the panel and the report --------------------------------------------------------
+    def _waiting(self, states: Mapping[dt.date, str], scope: Scope) -> list[dict]:
+        """Every Night that is over and has no record, oldest first, with the reason."""
+        have = set(self.nights.on_ssd())
         out = []
-        night = max(first, last - (WAITING_LISTED - 1) * _DAY)
-        while night <= last:
+        night = scope.first
+        while night <= scope.last:
             if night not in have:
                 closed = states.get(night) == CLOSED
                 reason = NOT_IN_TIME if closed else WAITING
@@ -492,18 +600,36 @@ class ParanalCheck:
             night += _DAY
         return out
 
-    def _write_panel(self, states: Mapping[dt.date, str], first: dt.date, last: dt.date) -> bool:
+    def _panel_lists_other(self, waiting: list[dict]) -> bool:
+        """Whether the panel's file on the SSD lists other Nights without a record than
+        ``waiting`` (so it is rebuilt when ESO stays silent, too), or cannot be read."""
+        try:
+            panel = json.loads(self.paths.panel.read_text())
+            return (panel["waiting"], panel["waiting_earlier"]) != listed_waiting(waiting)
+        except (OSError, ValueError, KeyError):
+            return True
+
+    def _report_meta(self) -> dict | None:
+        """What the panel says of the newest report's copy; None when there is none."""
+        if not (self.paths.report_meta.exists() and self.paths.report.exists()):
+            return None
+        try:
+            return json.loads(self.paths.report_meta.read_text())
+        except (OSError, ValueError):
+            log.exception("%s could not be read: the panel goes without the report's link",
+                          self.paths.report_meta)  # fmt: skip
+            return None
+
+    def _write_panel(self, waiting: list[dict]) -> bool:
         records = self._loaded()
         if not records:
             return False
-        report = None
-        if self.paths.report_meta.exists() and self.paths.report.exists():
-            report = json.loads(self.paths.report_meta.read_text())
         doc = build_panel(
             records,
             cn2_models=tuple(CN2_MODELS),
-            waiting=self._waiting(states, first, last),
-            report=report,
+            waiting=waiting,
+            report=self._report_meta(),
+            refetch_after_days=self.settings.eso.refetch_after_days,
         )
         validate(doc)
         data = (json.dumps(doc, indent=1, allow_nan=False) + "\n").encode()
@@ -511,9 +637,7 @@ class ParanalCheck:
             write_atomic(self.paths.panel, data)
         return True
 
-    def _weekly_report(
-        self, states: Mapping[dt.date, str], first: dt.date, last: dt.date
-    ) -> str | None:
+    def _weekly_report(self, states: Mapping[dt.date, str], scope: Scope) -> str | None:
         """Write this week's report if it is due and not written yet; returns its name."""
         monday = self.now.astimezone(dt.UTC).date()
         monday -= monday.weekday() * _DAY
@@ -522,20 +646,34 @@ class ParanalCheck:
             return None
         iso = monday.isocalendar()
         week = f"{iso.year}-W{iso.week:02d}"
-        if self.records.report_for(week) is not None:
+        if self.rows.report_for(week) is not None:
             return None
-        waiting = self._waiting(states, first, last)
-        return self._write_report(f"paranal-check-{week}.md", week, waiting, self.build.commit)
+        return self._write_report(f"paranal-check-{week}.md", week, states, scope, self.build)
 
     def _write_report(
-        self, name: str, week: str | None, waiting: list[dict], written_by: str
+        self, name: str, week: str | None, states: Mapping[dt.date, str], scope: Scope, build
     ) -> str | None:
-        """Write a report from the records on the SSD once to ``/data`` under ``name``,
-        and keep its copy for the product sets; None when there is no record yet."""
+        """Write a report from every recorded Night once to ``/data`` under ``name``,
+        keep its copy for the product sets, and only then record it; None when there is
+        no record yet. :class:`RecordsMissing` while a recorded Night is not on the SSD."""
         records = self._loaded()
         if not records:
             return None
-        text = build_report(records, now=self.now, waiting=waiting, written_by=written_by)
+        missing = self._missing(states)
+        if missing:
+            raise RecordsMissing(
+                f"{len(missing)} recorded Night(s), {missing[0]} to {missing[-1]}, have no "
+                f"record on the SSD yet; the tick puts them back ({RESTORE_PER_TICK} final "
+                "ones a tick), and a report is never replaced"
+            )
+        text = build_report(
+            records,
+            now=self.now,
+            waiting=self._waiting(states, scope),
+            written_by=build.commit,
+            software=build.software,
+            refetch_after_days=self.settings.eso.refetch_after_days,
+        )
         data = text.encode()
         path = self.paths.reports / name
         try:
@@ -543,12 +681,10 @@ class ParanalCheck:
         except eso.WriteOnceError:  # written by an earlier try that did not record it
             log.warning("Paranal report %s is already on /data: kept as it is", path)
             data = self.guard.call(f"read report {name}", path.read_bytes)
-        if not self.records.has_report(path):
-            self.records.add_report(week, path, len(data), hashlib.sha256(data).hexdigest(),
-                                    self.now)  # fmt: skip
-        write_atomic(self.paths.report, data)
-        meta = {"file": REPORT_FILE, "name": name, "written_at": utc_text(self.now)}
-        write_atomic(self.paths.report_meta, (json.dumps(meta) + "\n").encode())
+        self._keep_report_copy(name, data, self.now)
+        if not self.rows.has_report(path):  # last: a try that died before this is redone
+            self.rows.add_report(week, path, len(data), hashlib.sha256(data).hexdigest(),
+                                 self.now)  # fmt: skip
         log.info("Paranal report written: %s", path)
         return name
 
@@ -558,7 +694,8 @@ __all__ = [
     "FIRST_PURPOSE",
     "REFETCH_PURPOSE",
     "CheckPaths",
-    "NightRecords",
+    "CheckRows",
     "ParanalCheck",
-    "set_files",
+    "RecordsMissing",
+    "files_for_set",
 ]

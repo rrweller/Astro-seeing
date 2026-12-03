@@ -38,8 +38,6 @@ import hashlib
 import json
 import logging
 import os
-import shutil
-import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -72,8 +70,8 @@ from astroseeing.forecast.paranal.runs import (
     utc_time,
 )
 from astroseeing.forecast.settings import Place
-from astroseeing.forecast.store import fsync_dir, utc_text, write_atomic
-from astroseeing.forecast.store.days import NasGuard
+from astroseeing.forecast.store import utc_text, write_atomic
+from astroseeing.forecast.store.days import NasGuard, tree_bytes, write_store_once
 from astroseeing.forecast.tonight.rules import counted_basis
 from astroseeing.forecast.tonight.shapes import HOURS_PER_NIGHT, RunInfo, SunTrack
 from astroseeing.provenance import canonical_json
@@ -392,7 +390,9 @@ class NightConflict(RuntimeError):
 
 @dataclass(frozen=True)
 class FinalResult:
-    outcome: str  # "written" (new store) or "exists" (the same record was already there)
+    # "written" (new store), "exists" (the same record was already there) or "restored"
+    # (the store's own record, put back on the SSD)
+    outcome: str
     path: Path
     bytes: int
     content_sha256: str
@@ -405,6 +405,8 @@ class NightStore:
 
     def __init__(self, ssd: Path, data: Path, guard: NasGuard):
         self.ssd, self.data, self.guard = Path(ssd), Path(data), guard
+        #: Records on the SSD that could not be read and were set aside (see ``read``).
+        self.set_aside: list[str] = []
 
     def ssd_path(self, night: dt.date) -> Path:
         return self.ssd / f"{night.isoformat()}.json"
@@ -412,7 +414,7 @@ class NightStore:
     def final_path(self, night: dt.date) -> Path:
         return self.data / f"{night.isoformat()}.zarr"
 
-    def nights(self) -> list[dt.date]:
+    def on_ssd(self) -> list[dt.date]:
         """The Nights with a record on the SSD, oldest first."""
         out = []
         for p in self.ssd.glob("*.json"):
@@ -423,13 +425,26 @@ class NightStore:
         return sorted(out)
 
     def read(self, night: dt.date) -> dict | None:
-        """The Night's record on the SSD (provisional or final), or None."""
+        """The Night's record on the SSD (provisional or final), or None.
+
+        A file that cannot be read as a record is no record: it is renamed to
+        ``<night>.json.unreadable`` (kept to look at; the SSD copy is a working copy,
+        never the only one), logged and listed in ``set_aside``, and the Night is then
+        built again like any record the SSD has lost."""
         path = self.ssd_path(night)
         if not path.exists():
             return None
-        record = json.loads(path.read_text())
-        if record.get("schema") != NIGHT_SCHEMA:
-            raise ValueError(f"{path}: not a {NIGHT_SCHEMA} record")
+        try:
+            record = json.loads(path.read_text())
+            if not isinstance(record, dict) or record.get("schema") != NIGHT_SCHEMA:
+                raise ValueError(f"not a {NIGHT_SCHEMA} record")
+        except (OSError, ValueError) as e:  # JSON errors are ValueErrors
+            aside = path.with_name(path.name + ".unreadable")
+            os.replace(path, aside)
+            log.error("%s could not be read (%s): set aside as %s", path, e, aside.name)
+            self.set_aside.append(f"{night}: its record on the SSD could not be read ({e}); "
+                                  f"set aside as {aside.name}")  # fmt: skip
+            return None
         return record
 
     def put_provisional(self, record: Mapping) -> None:
@@ -463,14 +478,20 @@ class NightStore:
 
         return self.guard.call(f"read final night {night}", read)
 
-    def restore(self, night: dt.date) -> bool:
+    def restore(self, night: dt.date) -> FinalResult | None:
         """Put a final Night's record back on the SSD from ``/data`` (after the SSD lost
-        it); False if ``/data`` has no store for it."""
-        record = self.read_final(night)
-        if record is None:
-            return False
+        it), and say what the store holds; None if ``/data`` has no store for it."""
+        path = self.final_path(night)
+
+        def read() -> tuple[dict, int] | None:
+            return (_read_store(path), tree_bytes(path)) if path.exists() else None
+
+        got = self.guard.call(f"read final night {night}", read)
+        if got is None:
+            return None
+        record, nbytes = got
         self._put_ssd(night, record)
-        return True
+        return FinalResult("restored", path, nbytes, content_sha256(record))
 
     def _put_ssd(self, night: dt.date, record: Mapping) -> None:
         data = (json.dumps(record, indent=1, allow_nan=False) + "\n").encode()
@@ -482,48 +503,24 @@ class NightStore:
         if path.exists():
             have = _read_store(path)
             if have == _plain(record):
-                return FinalResult("exists", path, _tree_bytes(path), digest)
+                return FinalResult("exists", path, tree_bytes(path), digest)
             raise NightConflict(
                 f"{path} already exists with another record (sha256 {content_sha256(have)}, "
                 f"this one {digest}); a final Night is never replaced"
             )
-        path.parent.mkdir(parents=True, exist_ok=True)
-        left = sorted(p.name for p in path.parent.glob(f".{path.name}.*.tmp"))
-        if left:  # from a write that hung and died: never content, never deleted here
-            log.warning("%s: %d unfinished temp folder(s) from earlier writes beside it: %s",
-                        path, len(left), ", ".join(left))  # fmt: skip
-        tmp = Path(tempfile.mkdtemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp"))
-        try:
-            store = tmp / "store"  # mkdtemp's folder is private (0700); the store isn't
-            _write_store(store, record)
+
+        def read_back(store: Path) -> None:
             if _read_store(store) != _plain(record):
                 raise RuntimeError(f"{store} does not read back as written")
-            _fsync_tree(store)
-            os.rename(store, path)  # fails if the path appeared meanwhile: never replaced
-            fsync_dir(path.parent)
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)  # our own temp folder, empty by now
-        return FinalResult("written", path, _tree_bytes(path), digest)
+
+        # the day stores' own write-once steps (D80 item 4)
+        write_store_once(path, lambda store: _write_store(store, record), read_back)
+        return FinalResult("written", path, tree_bytes(path), digest)
 
 
 def _plain(record: Mapping) -> dict:
     """The record as JSON gives it back (tuples as lists, keys as strings)."""
     return json.loads(json.dumps(record, allow_nan=False))
-
-
-def _tree_bytes(path: Path) -> int:
-    return sum(p.stat().st_size for p in Path(path).rglob("*") if p.is_file())
-
-
-def _fsync_tree(root: Path) -> None:
-    for dirpath, _dirs, files in os.walk(root):
-        for f in files:
-            fd = os.open(os.path.join(dirpath, f), os.O_RDONLY)
-            try:
-                os.fsync(fd)
-            finally:
-                os.close(fd)
-        fsync_dir(Path(dirpath))
 
 
 # -- the Zarr layout ----------------------------------------------------------------------

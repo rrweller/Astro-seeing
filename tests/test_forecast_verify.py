@@ -87,7 +87,7 @@ def test_other_levels_or_fog_signals_than_expected_fail_the_run(sample):
 # -- manifest records ----------------------------------------------------------------
 
 
-def test_an_old_manifest_gains_the_two_forecast_tables_and_nothing_else_changes(tmp_path):
+def test_an_old_manifest_gains_the_forecast_tables_and_nothing_else_changes(tmp_path):
     path = tmp_path / "manifest.sqlite"
     con = sqlite3.connect(path)
     con.executescript(SCHEMA)  # a manifest from before the forecast track
