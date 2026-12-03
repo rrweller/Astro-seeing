@@ -5,13 +5,16 @@ column it is compared with. Only **matched hours** are kept as pairs: counted ho
 where the forecast has a value and ESO has an hour value. Every other counted hour is
 listed with its reason; nothing is filled or carried forward. A Night is scored in a
 series when it has at least 4 matched hours, and its forecast and ESO medians are then
-taken over those same hours, on the seeing values (D89 item 2).
+taken over those same hours, both on the seeing values (D89 item 2). A Night that is
+not scored is counted and logged.
 """
 
 from __future__ import annotations
 
 import datetime as dt
+import logging
 import math
+from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
@@ -27,6 +30,8 @@ from astroseeing.forecast.paranal.hours import (
     EsoReason,
 )
 from astroseeing.forecast.tonight.shapes import HOURS_PER_NIGHT, RunInfo
+
+log = logging.getLogger(__name__)
 
 #: D54 item 6: a Night needs at least this many matched hours to be scored.
 MIN_MATCHED_HOURS = 4
@@ -56,15 +61,19 @@ SERIES: tuple[Series, ...] = (
 SCORED_SERIES: tuple[str, ...] = tuple(s.name for s in SERIES if s.scored)
 _SERIES_NAMES = frozenset(s.name for s in SERIES)
 
-#: Why the forecast has no value for an hour. ``no_run``: no usable run reaches the
-#: hour; ``stale_run``: the family's run was stale at sunset (D54 item 4);
-#: ``off_step``: the model has no step at this hour (IFS's in-between hours);
-#: ``partial``: the run lacks this step; ``no_value``: the run has the step, but the
-#: column gave no value for this series.
+#: Why the forecast has no row for an hour. ``no_run``: no usable run reaches the hour;
+#: ``stale_run``: the family's run was stale at sunset (D54 item 4); ``off_step``: the
+#: model has no step at this hour (IFS's in-between hours); ``partial``: the run lacks
+#: this step.
+RowReason = Literal["no_run", "stale_run", "off_step", "partial"]
+ROW_REASONS: tuple[str, ...] = ("no_run", "stale_run", "off_step", "partial")
+#: Why the forecast has no value of a series for an hour: it has no row, or
+#: (``no_value``) the run has the step but the column gave no value for this series.
 ForecastReason = Literal["no_run", "stale_run", "off_step", "partial", "no_value"]
-FORECAST_REASONS: tuple[str, ...] = ("no_run", "stale_run", "off_step", "partial", "no_value")
+FORECAST_REASONS: tuple[str, ...] = (*ROW_REASONS, "no_value")
 #: Every reason a counted hour can be unmatched for. When both sides lack a value the
 #: hour is counted under the forecast's reason; ``MissingHour`` keeps both.
+MissingReason = ForecastReason | EsoReason
 MISSING_REASONS: tuple[str, ...] = (*FORECAST_REASONS, *ESO_REASONS)
 
 NightStatus = Literal["scored", "too_few_matched_hours", "carried"]
@@ -74,11 +83,12 @@ NightStatus = Literal["scored", "too_few_matched_hours", "carried"]
 class ForecastMissing:
     """The forecast has no row for this hour, and why."""
 
-    reason: ForecastReason
+    reason: RowReason
 
     def __post_init__(self) -> None:
-        if self.reason not in FORECAST_REASONS or self.reason == "no_value":
-            raise ValueError(f"unknown reason {self.reason!r} for a missing forecast hour")
+        if self.reason not in ROW_REASONS:
+            raise ValueError(f"unknown reason {self.reason!r} for an hour without a "
+                             f"forecast row; known: {ROW_REASONS}")  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -134,7 +144,7 @@ class MissingHour:
     has one, otherwise ESO's; both sides' reasons are kept."""
 
     hour: dt.datetime
-    reason: str
+    reason: MissingReason
     forecast_reason: ForecastReason | None
     eso_reason: EsoReason | None
 
@@ -237,6 +247,11 @@ def _series_night(
     if status == "scored":
         forecast_median = float(np.median([m.forecast for m in matched]))
         eso_median = float(np.median([m.eso for m in matched]))
+    elif s.scored:
+        log.info("%s %s, Night of %s: %s not scored, %d matched hour(s) of the %d a Night "
+                 "needs; missing hours: %s", forecast.family, forecast.cn2_model, night.night,
+                 s.name, len(matched), min_matched_hours,
+                 dict(Counter(m.reason for m in missing)))  # fmt: skip
     return SeriesNight(
         series=s.name,
         eso_table=s.eso_table,

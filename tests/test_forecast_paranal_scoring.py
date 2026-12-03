@@ -9,6 +9,7 @@ worked out by hand in the test that uses it.
 from __future__ import annotations
 
 import datetime as dt
+import logging
 from pathlib import Path
 
 import pytest
@@ -840,3 +841,72 @@ def test_pair_statistics_serve_the_lead_time_table():
     )
     with pytest.raises(ValueError, match="pairs"):
         pair_statistics([0.5, 0.6], [0.5])
+
+
+hundredths = st.integers(5, 500).map(lambda k: k / 100)  # seeing-like values, 0.05-5.00″
+
+
+@given(
+    pairs=st.lists(st.tuples(hundredths, hundredths), min_size=2, max_size=40),
+    scale=st.sampled_from([0.5, 1.0, 2.0, 3.0]),
+    shift=st.sampled_from([-0.25, 0.0, 0.5]),
+)
+def test_properties_of_the_pair_statistics(pairs, scale, shift):
+    f, e = (list(side) for side in zip(*pairs, strict=True))
+
+    p = pair_statistics(f, e)
+
+    assert p.rmse >= abs(p.bias) - 1e-12
+    for r in (p.pearson_r, p.spearman_rho):
+        assert r is None or -1 - 1e-9 <= r <= 1 + 1e-9
+    # Swapping the sides flips the bias and nothing else.
+    swapped = pair_statistics(e, f)
+    assert swapped.bias == pytest.approx(-p.bias, abs=1e-12)
+    assert swapped.rmse == pytest.approx(p.rmse)
+    assert swapped.pearson_r == pytest.approx(p.pearson_r, abs=1e-9)
+    assert swapped.spearman_rho == pytest.approx(p.spearman_rho, abs=1e-9)
+    # A forecast that equals ESO has no error, and correlates fully unless ESO is constant.
+    same = pair_statistics(e, e)
+    assert (same.bias, same.rmse) == (0.0, 0.0)
+    assert same.pearson_r is None or same.pearson_r == pytest.approx(1.0)
+    assert same.spearman_rho is None or same.spearman_rho == pytest.approx(1.0)
+    # Stretching and shifting the forecast keeps its order, so both correlations stay.
+    moved = pair_statistics([scale * x + shift for x in f], e)
+    assert moved.pearson_r == pytest.approx(p.pearson_r, abs=1e-9)
+    assert moved.spearman_rho == pytest.approx(p.spearman_rho, abs=1e-9)
+
+
+# --- what is logged (D54 item 5: counted and logged) ------------------------------------
+
+
+def test_hours_with_too_few_samples_and_rows_outside_the_night_are_logged(caplog):
+    rows = dimm([*spread(2, [0.5] * 9), *spread(3, [0.6] * 10), (at(16, 35), "0.9")])
+
+    with caplog.at_level(logging.INFO, logger="astroseeing.forecast.paranal"):
+        hour_values(rows, CHECK_NIGHT)
+
+    few = [r for r in caplog.records if "fewer than 10 samples" in r.getMessage()]
+    assert len(few) == 1
+    assert "paranal-dimm" in few[0].getMessage() and "2026-11-13" in few[0].getMessage()
+    assert "02:00" in few[0].getMessage() and "03:00" not in few[0].getMessage()
+    outside = [r for r in caplog.records if "outside" in r.getMessage()]
+    assert [r.levelname for r in outside] == ["WARNING"]
+
+    caplog.clear()
+    with caplog.at_level(logging.INFO, logger="astroseeing.forecast.paranal"):
+        hour_values(dimm(spread(3, [0.6] * 10)), CHECK_NIGHT)
+    assert caplog.records == []  # hours with the monitor off are counted, not logged
+
+
+def test_a_night_that_is_not_scored_is_logged(caplog):
+    fc = forecast({}, default=SEEING)
+
+    with caplog.at_level(logging.INFO, logger="astroseeing.forecast.paranal"):
+        match(
+            fc, [mass_hours({2: 0.4, 3: 0.6, 4: 0.8}), dimm_hours(dict.fromkeys(range(1, 9), 1.0))]
+        )
+
+    messages = [r.getMessage() for r in caplog.records if "not scored" in r.getMessage()]
+    assert len(messages) == 1  # the free-atmosphere series; both total series are scored
+    assert "free_atmosphere" in messages[0] and "gfs" in messages[0]
+    assert "3 matched" in messages[0] and "2026-11-13" in messages[0]

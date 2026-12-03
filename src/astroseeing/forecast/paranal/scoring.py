@@ -37,9 +37,9 @@ from astroseeing.forecast.paranal.matching import (
 MIN_NIGHTS_FOR_INTERVALS = 20
 #: D54 item 7: the bootstrap interval's level (the 5th to the 95th percentile).
 INTERVAL_LEVEL = 0.90
-#: Resamples of the bootstrap by Night (D89 item 8; D58 item 5 uses the same number).
+#: Resamples of the bootstrap by Night (D89 item 9; D58 item 5 uses the same number).
 BOOTSTRAP_RESAMPLES = 1000
-#: The bootstrap's seed (D89 item 8): fixed, and recorded in every ``Stats``.
+#: The bootstrap's seed (D89 item 9): fixed, and recorded in every ``Stats``.
 BOOTSTRAP_SEED = 20261116
 #: What the statistics say in place of intervals below ``MIN_NIGHTS_FOR_INTERVALS``.
 N_TOO_SMALL = "n too small for intervals"
@@ -158,18 +158,31 @@ def score(
             raise ValueError(f"the Night of {night.night} is given twice for "
                              f"{night.family}, {night.cn2_model}")  # fmt: skip
         group[night.night] = night
-    series = []
-    for (family, cn2_model), by_date in sorted(groups.items()):
-        dates = sorted(by_date)
-        for name in SCORED_SERIES:
-            nights = [by_date[d][name] for d in dates]
-            draws = None
-            if sum(n.scored for n in nights) >= min_nights_for_intervals:
-                # A fresh generator per series, so a series' intervals do not depend on
-                # which other series are scored with it.
-                draws = np.random.default_rng(seed)
-            series.append(_series_stats(family, cn2_model, name, nights, dates, draws, resamples))
-    return Stats(tuple(series), min_nights_for_intervals, INTERVAL_LEVEL, resamples, seed)
+    bootstrap = _Bootstrap(min_nights_for_intervals, resamples, seed)
+    series = tuple(
+        _series_stats(family, cn2_model, name, {d: by_date[d][name] for d in by_date}, bootstrap)
+        for (family, cn2_model), by_date in sorted(groups.items())
+        for name in SCORED_SERIES
+    )
+    return Stats(series, min_nights_for_intervals, INTERVAL_LEVEL, resamples, seed)
+
+
+class _Bootstrap(NamedTuple):
+    """The settings of the bootstrap by Night."""
+
+    min_nights: int
+    resamples: int
+    seed: int
+
+    def draws(self, scored_nights: int) -> np.ndarray | None:
+        """One row of Night indices per resample, each as many scored Nights as there
+        are, drawn with replacement; None below ``min_nights`` (no intervals). Every
+        series starts from the same seed, so its intervals do not depend on which
+        other series are scored with it."""
+        if scored_nights < max(self.min_nights, 1):
+            return None
+        rng = np.random.default_rng(self.seed)
+        return rng.integers(0, scored_nights, (self.resamples, scored_nights))
 
 
 @dataclass(frozen=True, eq=False)
@@ -188,13 +201,11 @@ def _series_stats(
     family: str,
     cn2_model: str,
     name: str,
-    nights: list[SeriesNight],
-    dates: list[dt.date],
-    rng: np.random.Generator | None,
-    resamples: int,
+    by_date: Mapping[dt.date, SeriesNight],
+    bootstrap: _Bootstrap,
 ) -> SeriesStats:
-    """One series over its Nights (oldest first); with ``rng``, with intervals."""
-    medians = {d: n.eso_median for d, n in zip(dates, nights, strict=True) if n.scored}
+    nights = list(by_date.values())
+    medians = {d: n.eso_median for d, n in by_date.items() if n.scored}
     scored = [
         _Night(
             np.array([m.forecast for m in n.matched]),
@@ -203,12 +214,11 @@ def _series_stats(
             n.eso_median,
             medians.get(d - _DAY, math.nan),
         )
-        for d, n in zip(dates, nights, strict=True)
+        for d, n in sorted(by_date.items())
         if n.scored
     ]
-    # Bootstrap by Night: each resample draws as many scored Nights as there are, with
-    # replacement, and takes each drawn Night whole (all its hours, and its baseline).
-    draws = None if rng is None else rng.integers(0, len(scored), (resamples, len(scored)))
+    # A resample takes each drawn Night whole: all its hours, and its baseline.
+    draws = bootstrap.draws(len(scored))
     reasons: Counter[str] = Counter()
     for n in nights:
         reasons.update(n.reason_counts())
@@ -250,31 +260,31 @@ def _score_set(nights: list[_Pairs], draws: np.ndarray | None) -> ScoreSet:
     """The six statistics over the Nights' pairs and, with ``draws`` (rows of Night
     indices, one row per resample), their intervals."""
     values = _six(nights, range(len(nights)))
-    n, persistence_n = _counts(nights)
-    lows = highs = (None,) * 6
-    undefined = (0,) * 6
-    if draws is not None:
-        boot = np.array([_six(nights, row) for row in draws])
-        tail = 100.0 * (1.0 - INTERVAL_LEVEL) / 2.0
-        lows, highs, undefined = [], [], []
-        for column in boot.T:
-            defined = column[~np.isnan(column)]
-            undefined.append(int(column.size - defined.size))
-            ends = np.percentile(defined, [tail, 100.0 - tail]) if defined.size else (None, None)
-            lows.append(None if ends[0] is None else float(ends[0]))
-            highs.append(None if ends[1] is None else float(ends[1]))
+    if draws is None:
+        intervals = [(None, None, 0)] * len(values)
+    else:
+        resampled = np.array([_six(nights, row) for row in draws])
+        intervals = [_interval(column) for column in resampled.T]
     estimates = [
-        Estimate(None if math.isnan(v) else v, low, high, u)
-        for v, low, high, u in zip(values, lows, highs, undefined, strict=True)
+        Estimate(None if math.isnan(v) else v, low, high, undefined)
+        for v, (low, high, undefined) in zip(values, intervals, strict=True)
     ]
     bias, rmse, r, rho, persistence_rmse, rmse_where_persistence = estimates
+    n = sum(f.size for f, _, _ in nights)
+    persistence_n = sum(int((~np.isnan(b)).sum()) for _, _, b in nights)
     return ScoreSet(n, bias, rmse, r, rho, persistence_n, persistence_rmse, rmse_where_persistence)
 
 
-def _counts(nights: list[_Pairs]) -> tuple[int, int]:
-    n = sum(f.size for f, _, _ in nights)
-    with_baseline = sum(int((~np.isnan(b)).sum()) for _, _, b in nights)
-    return n, with_baseline
+def _interval(resampled: np.ndarray) -> tuple[float | None, float | None, int]:
+    """The percentile interval of one statistic over the resamples (low, high), and the
+    number of resamples in which it was undefined: those are left out, and counted."""
+    defined = resampled[~np.isnan(resampled)]
+    undefined = int(resampled.size - defined.size)
+    if not defined.size:
+        return None, None, undefined
+    tail = 100.0 * (1.0 - INTERVAL_LEVEL) / 2.0
+    low, high = np.percentile(defined, [tail, 100.0 - tail])
+    return float(low), float(high), undefined
 
 
 def _six(nights: list[_Pairs], chosen: Iterable[int]) -> tuple[float, ...]:

@@ -3,13 +3,20 @@
 One value per UTC hour and column of an ESO table: the **median** of the samples in
 [hh-0:30, hh+0:30), kept with the sample count and the quartiles (the interquartile
 range). An hour with fewer than 10 samples has no hour value; it is counted, with its
-reason. Nothing is clipped and nothing is converted: the median is taken on the values
-as ESO wrote them (D54 item 5, "the median needs no conversion"; D89 item 2).
+reason, and logged. Nothing is clipped and nothing is converted: the median is taken on
+the values as ESO wrote them (D54 item 5, "the median needs no conversion").
+
+**Differs from the glossary's "hour value"** (``CONTEXT.md``), which is the
+calibration's and is taken in J (D58 item 6). The two agree for an odd number of
+samples; for an even number they differ in how the two middle samples are averaged.
+D58 says D54's wording leaves this open for the forecast track; it is built here as D54
+and ticket #68 word it, and the question is with Riley (D89 item 2).
 """
 
 from __future__ import annotations
 
 import datetime as dt
+import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
@@ -20,6 +27,8 @@ import numpy as np
 from astroseeing.download.eso import EsoRows
 from astroseeing.forecast.tonight.rules import counted_basis
 from astroseeing.forecast.tonight.shapes import HOURS_PER_NIGHT, SunTrack, check_utc
+
+log = logging.getLogger(__name__)
 
 #: D54 item 5: an hour with fewer samples than this is not scored.
 MIN_SAMPLES = 10
@@ -167,6 +176,7 @@ def hour_values(
     """
     row_hour = hour_index(eso_rows.times, night.hours)
     rows_per_hour = np.bincount(row_hour[row_hour >= 0], minlength=len(night.hours))
+    rows_outside = int((row_hour < 0).sum())
     columns: dict[str, ColumnHours] = {}
     for name, series in eso_rows.series.items():
         k = hour_index(series.times, night.hours)
@@ -177,6 +187,18 @@ def hour_values(
         columns[name] = ColumnHours(
             name, series.unit, values, series.missing, series.nonnumeric, int((k < 0).sum())
         )
+    # D54 item 5: hours with too few samples are counted and logged. Hours with the
+    # monitor off (every daytime hour) are counted only.
+    few = {
+        name: {f"{v.hour:%H:%M}": v.n for v in c.values if v.reason == "too_few_samples"}
+        for name, c in columns.items()
+    }
+    if any(few.values()):
+        log.info("%s, Night of %s: hours with fewer than %d samples have no hour value "
+                 "(hour: samples): %s", eso_rows.table, night.night, min_samples, few)  # fmt: skip
+    if rows_outside:
+        log.warning("%s, Night of %s: %d row(s) outside every hour window of the Night, "
+                    "not used", eso_rows.table, night.night, rows_outside)  # fmt: skip
     return EsoHours(
         table=eso_rows.table,
         night=night,
@@ -186,7 +208,7 @@ def hour_values(
         bad_times=eso_rows.bad_times,
         duplicate_times=eso_rows.duplicate_times,
         out_of_order_times=eso_rows.out_of_order_times,
-        rows_outside_night=int((row_hour < 0).sum()),
+        rows_outside_night=rows_outside,
     )
 
 
