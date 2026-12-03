@@ -22,7 +22,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C11` · **ready** · cloud · Calibration spec and CT tickets (needs your approval) · ticket: none yet
 
-- `C12` · **ready** · cloud · Experiment spec and CT tickets (needs your approval) · ticket: none yet
+- `C12` · **in-progress** · cloud · Experiment spec and CT tickets (needs your approval) · ticket: none yet
 
 - `C13` · **ready** · cloud · F1 coordinator, reusable: one run takes up to 5 ready F1 cloud tickets (you answer questions) · waits for: F1-19 needs C8 (ESO fetcher) merged; F1-20 needs F1-19 · ticket: none
 
@@ -120,7 +120,7 @@ flowchart LR
   %% ---
   class C11 ready
   %% ---
-  class C12 ready
+  class C12 inprogress
   %% ---
   class C13 ready
   %% ---
