@@ -2,12 +2,10 @@
 // ESO's DIMM and MASS measured, from `paranal-check.json` (schema f1-paranal-check/1).
 // Like the rest of the page it formats what the file gives and derives no rule: which
 // hours are counted, which are matched, every median, every statistic and every reason
-// come from the file.
+// come from the file, and so does every number in its sentences (`rules`, `statistics`).
 
 import { clockLabel, dayLabel, fixed, hourLabel, metres, nightLabel, runLabel, signed } from "./format.js";
-import { el } from "./render.js";
-
-const CN2_NAMES = { osborn_sarazin: "Osborn–Sarazin", tatarskii: "Tatarskii + HMNSP99" };
+import { CN2_NAMES, el } from "./render.js";
 
 /** What each compared series is, in a row's small print. */
 const SERIES_NOTES = {
@@ -32,16 +30,19 @@ const GROUPS = {
   "MASS/ground_fraction": "Share of the turbulence near the ground, against MASS-DIMM: shown, not scored",
 };
 
-/** Why a counted hour has no value: the word in the cell, and what it stands for. */
-const REASONS = {
-  monitor_off: ["off", "ESO's monitor was not measuring"],
-  too_few_samples: ["<10", "ESO has fewer than 10 samples in the hour"],
-  off_step: ["no step", "the forecast model has no step at this hour"],
-  no_run: ["no run", "no run of the forecast model was fetched by sunset"],
-  stale_run: ["stale", "the forecast model's newest run was stale at sunset"],
-  partial: ["missing", "the run lacks this step"],
-  no_value: ["none", "the run has the step, but the column gave no value"],
-};
+/** Why a counted hour has no value: the word in the cell, and what it stands for
+ *  (`rules`: the file's numbers). */
+function reasonWords(rules) {
+  return {
+    monitor_off: ["off", "ESO's monitor was not measuring"],
+    too_few_samples: [`<${rules.min_samples}`, `ESO has fewer than ${rules.min_samples} samples in the hour`],
+    off_step: ["no step", "the forecast model has no step at this hour"],
+    no_run: ["no run", "no run of the forecast model was fetched by sunset"],
+    stale_run: ["stale", `the forecast model's newest run was more than ${rules.stale_after_h} hours old at sunset`],
+    partial: ["missing", "the run lacks this step"],
+    no_value: ["none", "the run has the step, but the column gave no value"],
+  };
+}
 
 const STATUS_NOTES = {
   scored: "",
@@ -65,8 +66,8 @@ function seriesNote(cn2, series, relocation) {
   return parts.join(", ");
 }
 
-function reasonCell(reason, attrs) {
-  const [word, meaning] = REASONS[reason] ?? [reason, reason];
+function reasonCell(reason, attrs, reasons) {
+  const [word, meaning] = reasons[reason] ?? [reason, reason];
   return el("td", { ...attrs, class: "missing-why", title: meaning, dataset: { ...attrs.dataset, reason } }, word);
 }
 
@@ -88,7 +89,7 @@ function grouped(last) {
   return groups;
 }
 
-function pairsTable(last, tz) {
+function pairsTable(last, tz, reasons) {
   const span = last.hours.length + 2;
   const head = el("tr", {}, el("th", { class: "corner", scope: "col", text: "Hour" }));
   for (const time of last.hours) {
@@ -109,7 +110,7 @@ function pairsTable(last, tz) {
         const data = { eso: monitor, column, time };
         if (eso.median[k] === null) {
           used.add(eso.reason[k]);
-          tr.append(reasonCell(eso.reason[k], { dataset: data }));
+          tr.append(reasonCell(eso.reason[k], { dataset: data }, reasons));
           return;
         }
         tr.append(
@@ -135,7 +136,7 @@ function pairsTable(last, tz) {
         const value = series.forecast[k];
         if (value === null) {
           used.add(series.reason[k]);
-          tr.append(reasonCell(series.reason[k], { dataset: data }));
+          tr.append(reasonCell(series.reason[k], { dataset: data }, reasons));
         } else {
           tr.append(el("td", { dataset: { ...data, value: String(value) } }, byUnit(value, series.unit)));
         }
@@ -154,20 +155,27 @@ function pairsTable(last, tz) {
     }
   }
   const key = el("p", { class: "check-key" }, "In a cell with no value: ");
-  [...used].filter((r) => REASONS[r]).forEach((r, i) => key.append(i ? "; " : "", el("strong", { text: REASONS[r][0] }), ` ${REASONS[r][1]}`));
+  [...used].filter((r) => reasons[r]).forEach((r, i) => key.append(i ? "; " : "", el("strong", { text: reasons[r][0] }), ` ${reasons[r][1]}`));
   key.append(".");
   return [el("div", { class: "table-wrap", tabindex: "0", role: "region", "aria-label": "Last night's hourly pairs" }, el("table", { class: "check-pairs" }, el("thead", {}, head), body)), used.size ? key : null];
 }
 
-function runLine(family, tz, sunset) {
-  const item = el("li", { dataset: { family: family.family } }, el("span", { class: "run-model", text: family.name }), ": ");
+/** One family's primary run for the Night: the run, or why it has none that is used
+ *  (the file's `run_reason`; a stale run keeps its time). */
+function runLine(family, tz, sunset, rules) {
+  const item = el("li", { dataset: { family: family.family, run: family.run_reason ?? "used" } }, el("span", { class: "run-model", text: family.name }), ": ");
+  const by = sunset ? ` (${clockLabel(sunset, tz)})` : "";
   if (family.run_time === null) {
-    item.append(el("span", { class: "stale", text: family.run_reason === "stale_run" ? "its newest run was stale at sunset, so it is not used" : "no run was fetched by sunset" }));
+    item.append(el("span", { class: "stale", text: `no run was fetched by sunset${by}.` }));
     return item;
   }
-  const by = sunset ? ` (${clockLabel(sunset, tz)})` : "";
+  const run = `run ${runLabel(family.run_time)}, its newest fetched by sunset${by}`;
+  if (family.run_reason === "stale_run") {
+    item.append(el("span", { class: "stale", text: `${run}, was more than ${rules.stale_after_h} hours old by then: stale, so it is not used.` }));
+    return item;
+  }
   const every = family.step_h === 1 ? "a value every hour" : `a value every ${family.step_h} hours`;
-  item.append(`run ${runLabel(family.run_time)}, its newest fetched by sunset${by}; ${family.level_count} pressure levels; ${every}.`);
+  item.append(`${run}; ${family.level_count} pressure levels; ${every}.`);
   return item;
 }
 
@@ -216,18 +224,19 @@ function statsTable(stats, kind, names) {
     cell("pearson_r", ...estimate(s.pearson_r, three));
     cell("spearman_rho", ...estimate(s.spearman_rho, three));
     cell("persistence_rmse", ...estimate(s.persistence_rmse, three), s.persistence_n ? el("span", { class: "stat-interval", text: `ours ${three(s.rmse_where_persistence.value)}, n ${s.persistence_n}` }) : null);
-    const given = row.intervals !== "n too small for intervals";
+    // the file says how the intervals were made; any other answer is its own words
+    const given = row.intervals === "bootstrap_by_night";
     tr.append(el("td", { class: given ? "intervals" : "intervals none", dataset: { stat: "intervals" }, text: given ? `${Math.round(stats.interval_level * 100)} %, bootstrap by Night` : row.intervals }));
     body.append(tr);
   }
   return el("div", { class: "table-wrap", tabindex: "0", role: "region", "aria-label": kind === "hourly" ? "Statistics over hourly pairs" : "Statistics over nightly medians" }, el("table", { class: "check-stats" }, el("thead", {}, head), body));
 }
 
-function coverageTable(stats, names) {
-  const reasons = Object.keys(REASONS).filter((r) => stats.rows.some((row) => row.unmatched_reasons[r] > 0));
+function coverageTable(stats, names, words) {
+  const reasons = Object.keys(words).filter((r) => stats.rows.some((row) => row.unmatched_reasons[r] > 0));
   const head = el("tr", {}, el("th", { class: "corner", scope: "col", text: "Coverage" }));
   for (const text of ["Counted hours", "ESO measured", "Matched and scored", "Matched, Night not scored"]) head.append(el("th", { scope: "col", text }));
-  for (const r of reasons) head.append(el("th", { scope: "col", title: REASONS[r][1], text: `Not matched: ${REASONS[r][0]}` }));
+  for (const r of reasons) head.append(el("th", { scope: "col", title: words[r][1], text: `Not matched: ${words[r][0]}` }));
   const body = el("tbody");
   for (const row of stats.rows) {
     const tr = el("tr", { dataset: { family: row.family, cn2: row.cn2_model, series: row.series, kind: "coverage" } }, statRowHead(row, names));
@@ -240,30 +249,45 @@ function coverageTable(stats, names) {
 
 // -- the panel ----------------------------------------------------------------------
 
+/** Hide the panel and empty it. */
+export function hideCheck() {
+  const box = document.getElementById("paranal-check");
+  box.hidden = true;
+  box.replaceChildren();
+}
+
+/** When ESO gave the answers the Night is scored from: the later of its tables' fetches. */
+function answeredAt(last) {
+  return Object.values(last.eso)
+    .map((monitor) => monitor.fetched_at)
+    .sort()
+    .at(-1);
+}
+
 /** Draw the panel in the place view, or hide it: `panel` is the set's
  *  paranal-check.json (null when the set has none) and is shown on its own place only.
  *  `setUrl` is the product set's folder, for the report's link. */
 export function renderCheck(panel, place, setUrl) {
-  const box = document.getElementById("paranal-check");
-  const shown = panel !== null && panel.place === place.place.id;
-  box.hidden = !shown;
-  if (!shown) {
-    box.replaceChildren();
+  if (panel === null || panel.place !== place.place.id) {
+    hideCheck();
     return;
   }
+  const box = document.getElementById("paranal-check");
   const tz = place.place.time_zone;
   const last = panel.last_night;
+  const rules = panel.rules;
   const names = rowNames(last);
   const labels = panel.labels;
-  box.dataset.night = last.night;
-  box.dataset.status = last.status;
+  const words = reasonWords(rules);
 
+  const days = `${rules.refetch_after_days} ${rules.refetch_after_days === 1 ? "day" : "days"}`;
+  const answered = answeredAt(last);
   const status =
     last.status === "provisional"
-      ? ["Night of ", nightLabel(last.night), ": ", el("strong", { class: "caution", text: "provisional" }), ", scored from ESO's first answer. ESO is asked once more a few days later, and the Night is then final."]
-      : ["Night of ", nightLabel(last.night), ": final, scored from ESO's second answer."];
+      ? ["Night of ", nightLabel(last.night), ": ", el("strong", { class: "caution", text: "provisional" }), `, scored from ESO's first answer. ESO is asked again ${days} after the first time, and the Night is then final.`]
+      : ["Night of ", nightLabel(last.night), `: final, scored from what ESO answered on ${dayLabel(answered, tz)} (${days} or more after it was first due); it does not change any more.`];
   const flagged = labels.height_difference_flagged ? el("strong", { class: "caution", text: " (flagged: a large difference)" }) : null;
-  const [table, key] = pairsTable(last, tz);
+  const [table, key] = pairsTable(last, tz, words);
   const stats = panel.statistics;
   const children = [
     el("h2", { id: "check-title", text: "Paranal check: the forecast against ESO's measurements" }),
@@ -278,7 +302,7 @@ export function renderCheck(panel, place, setUrl) {
       flagged,
       `. ${panel.note} Only the hours of dark time at ${place.place.name} are counted.`,
     ),
-    el("ul", { class: "runs check-runs" }, ...last.families.map((f) => runLine(f, tz, last.sunset))),
+    el("ul", { class: "runs check-runs" }, ...last.families.map((f) => runLine(f, tz, last.sunset, rules))),
     el("h3", { text: `Last night, hour by hour (${place.place.name} time)` }),
     table,
     key,
@@ -291,12 +315,13 @@ export function renderCheck(panel, place, setUrl) {
     ),
     statsTable(stats, "hourly", names),
     statsTable(stats, "nightly", names),
-    coverageTable(stats, names),
+    coverageTable(stats, names, words),
   ];
   const provisional = panel.nights.filter((n) => n.status === "provisional").length;
   children.push(el("p", { class: "check-nights", id: "check-nights", text: `Recorded so far: ${panel.nights.length} ${panel.nights.length === 1 ? "Night" : "Nights"}, ${provisional} of them provisional.` }));
   if (panel.waiting.length) {
-    children.push(el("p", { class: "check-waiting", id: "check-waiting", text: `Nights without a record: ${panel.waiting.map((w) => `${nightLabel(w.night)} (${w.reason})`).join("; ")}.` }));
+    const earlier = panel.waiting_earlier ? `; and ${panel.waiting_earlier} earlier ${panel.waiting_earlier === 1 ? "Night" : "Nights"}, listed in the report` : "";
+    children.push(el("p", { class: "check-waiting", id: "check-waiting", text: `Nights without a record: ${panel.waiting.map((w) => `${nightLabel(w.night)} (${w.reason})`).join("; ")}${earlier}.` }));
   }
   if (panel.report) {
     children.push(
@@ -304,5 +329,9 @@ export function renderCheck(panel, place, setUrl) {
     );
   }
   children.push(el("p", { class: "credits check-credit", id: "check-credit", text: panel.credit }));
+  // shown only once every part is drawn: an error above leaves the panel as it was
+  box.dataset.night = last.night;
+  box.dataset.status = last.status;
   box.replaceChildren(...children.filter((c) => c !== null));
+  box.hidden = false;
 }

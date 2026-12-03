@@ -9,7 +9,8 @@ import { SOURCES } from "./sources.js";
 import { MAJORITY_WORDS, basisNote, chips, headline, mepsLine, moonLine, seeingLine } from "./verdict.js";
 
 /** Display names of the Cₙ² models by their keys in the place file. */
-const CN2_NAMES = { osborn_sarazin: "Osborn–Sarazin", tatarskii: "Tatarskii + HMNSP99" };
+/** The Cₙ² models' names, as every part of the page writes them. */
+export const CN2_NAMES = { osborn_sarazin: "Osborn–Sarazin", tatarskii: "Tatarskii + HMNSP99" };
 
 const MISSING_REASONS = {
   off_step: "no value: the model has no forecast step at this hour",

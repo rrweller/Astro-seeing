@@ -18,9 +18,9 @@ from pathlib import Path
 
 import pytest
 from paranal_tick_world import ParanalWorld
-from paranal_world import DARK, EVENING, UTC, night_records
+from paranal_world import DARK, EVENING, UTC, night_record, night_records
 
-from astroseeing.forecast.paranal.panel import build_panel
+from astroseeing.forecast.paranal import panel as panel_module
 from astroseeing.forecast.schemas import validate
 from astroseeing.forecast.settings import load_settings
 
@@ -33,6 +33,10 @@ CN2 = ("osborn_sarazin", "tatarskii")
 
 def at(day: int, hour: int, minute: int = 0) -> dt.datetime:
     return dt.datetime(2026, 12, day, hour, minute, tzinfo=UTC)
+
+
+def build_panel(records, **kwargs) -> dict:
+    return panel_module.build_panel(records, cn2_models=CN2, refetch_after_days=3, **kwargs)
 
 
 @pytest.fixture(scope="module")
@@ -137,6 +141,7 @@ def test_the_panel_shows_last_nights_pairs_provisional_and_n_too_small_for_inter
     status = text(b, "#check-status")
     assert "Night of Tue 1 Dec" in status
     assert text(b, "#check-status strong.caution") == "provisional"
+    assert "ESO is asked again 3 days after the first time" in status  # the file's number
 
     # -- the hourly pairs: GFS's values under ESO's, hour by hour, as the file gives them
     gfs = last["families"][0]
@@ -219,11 +224,15 @@ def test_from_20_scored_nights_the_numbers_carry_intervals_and_a_final_night_say
     records = night_records(paranal, ephemeris, 21, spread=0.2, mass_off=2)
     records[-1]["status"] = "final"
     waiting = [{"night": "2026-12-22", "reason": "waiting for ESO's answer"}]
-    case.put_panel(build_panel(records, cn2_models=CN2, waiting=waiting))
+    case.put_panel(build_panel(records, waiting=waiting))
     panel = case.panel()
     b = case.open()
     assert b.eval("document.getElementById('paranal-check').dataset.status") == "final"
-    assert "final" in text(b, "#check-status")
+    # whichever of ESO's answers made it final: the day it was given, as the file says
+    assert panel["last_night"]["eso"]["MASS"]["fetched_at"] == "2026-12-22T17:01:36Z"
+    assert "final, scored from what ESO answered on Tue 22 Dec (3 days or more" in text(
+        b, "#check-status"
+    )
     assert b.eval("document.querySelector('#check-status strong.caution')") is None
     intervals = cells(b, ".check-stats td[data-stat=intervals]")
     assert {c["text"] for c in intervals} == {"90 %, bootstrap by Night"}
@@ -240,6 +249,57 @@ def test_from_20_scored_nights_the_numbers_carry_intervals_and_a_final_night_say
         "Nights without a record: Tue 22 Dec (waiting for ESO's answer)."
     )
     assert b.eval("document.getElementById('check-report')") is None  # no report yet
+
+
+def test_a_stale_run_and_a_missing_run_are_named_as_such(case, ephemeris):
+    """GFS's newest run at sunset was 35 h old and IFS had none: neither is described as
+    a run that was used, and their hours say why they are empty."""
+    paranal = load_settings().places["paranal"]
+    record = night_record(EVENING, paranal, ephemeris, gfs_hours=(-12,), ifs=False)
+    case.put_panel(build_panel([record]))
+    b = case.open()
+    gfs = text(b, "#paranal-check .check-runs li[data-family=gfs]")
+    assert "run 12 UTC 30 Nov, its newest fetched by sunset" in gfs
+    assert "was more than 24 hours old by then: stale, so it is not used" in gfs
+    assert "pressure levels" not in gfs
+    assert b.eval("document.querySelector('.check-runs li[data-family=gfs]').dataset.run") == (
+        "stale_run"
+    )
+    ifs = text(b, "#paranal-check .check-runs li[data-family=ifs]")
+    assert "no run was fetched by sunset" in ifs and "run 1" not in ifs
+    shown = cells(b, "td[data-family=gfs][data-cn2=osborn_sarazin][data-series=free_atmosphere]"
+                     "[data-time]")  # fmt: skip
+    assert {(c["text"], c["reason"]) for c in shown} == {("stale", "stale_run")}
+    assert "more than 24 hours old at sunset" in shown[0]["title"]
+    shown = cells(b, "td[data-family=ifs][data-cn2=osborn_sarazin][data-series=total][data-time]")
+    assert {(c["text"], c["reason"]) for c in shown} == {("no run", "no_run")}
+
+
+def test_nights_without_a_record_beyond_those_listed_are_counted(case, ephemeris):
+    paranal = load_settings().places["paranal"]
+    record = night_record(EVENING, paranal, ephemeris)
+    first = dt.date(2026, 12, 2)
+    waiting = [
+        {"night": (first + dt.timedelta(days=k)).isoformat(), "reason": "waiting for ESO's answer"}
+        for k in range(32)
+    ]
+    case.put_panel(build_panel([record], waiting=waiting))
+    b = case.open()
+    shown = text(b, "#check-waiting")
+    assert shown.startswith("Nights without a record: Fri 4 Dec (waiting for ESO's answer); ")
+    assert shown.endswith("; and 2 earlier Nights, listed in the report.")
+
+
+def test_a_panel_file_the_page_cannot_draw_does_not_take_the_forecast_down(case):
+    panel = case.panel()
+    panel["last_night"]["families"] = None  # not the file the page knows
+    case.panel_path().write_text(json.dumps(panel))
+    b = case.open()
+    assert b.eval("document.body.dataset.state") == "ready"
+    assert b.eval("document.getElementById('paranal-check').hidden") is True
+    assert b.eval("document.getElementById('paranal-check').children.length") == 0
+    assert b.eval("document.querySelectorAll('#hours tbody tr').length") > 0
+    assert b.eval("document.getElementById('verdict').hidden") is False
 
 
 def test_the_panel_shows_only_on_its_own_place_and_not_without_a_file(case):

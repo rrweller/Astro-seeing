@@ -4,7 +4,7 @@
 // more than an hour old. The map can also show one of the last 7 nights' sunset maps
 // (`#night/<date>`, ticket #67); the re-check keeps the night chosen.
 
-import { renderCheck } from "./check.js";
+import { hideCheck, renderCheck } from "./check.js";
 import { clockLabel, nightLabel } from "./format.js";
 import { MapView } from "./mapview.js";
 import { refreshAges, renderAbout, renderCredits, renderHeader, renderRuns, renderSources, renderTable, renderTerrain, renderUpdated, renderVerdict } from "./render.js";
@@ -129,7 +129,14 @@ async function showView() {
     renderTerrain(place);
     renderTable(place);
     renderCredits(place);
-    renderCheck(state.check, place, new URL(latest.set_path, dataBase));
+    try {
+      renderCheck(state.check, place, new URL(latest.set_path, dataBase));
+    } catch (error) {
+      // The check's panel is an extra: a file the page cannot draw never takes the
+      // forecast down.
+      console.warn(`The Paranal check is not shown: ${error.message}`);
+      hideCheck();
+    }
   }
   document.body.dataset.state = "ready";
 }
