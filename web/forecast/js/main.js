@@ -4,6 +4,7 @@
 // more than an hour old. The map can also show one of the last 7 nights' sunset maps
 // (`#night/<date>`, ticket #67); the re-check keeps the night chosen.
 
+import { renderCheck } from "./check.js";
 import { clockLabel, nightLabel } from "./format.js";
 import { MapView } from "./mapview.js";
 import { refreshAges, renderAbout, renderCredits, renderHeader, renderRuns, renderSources, renderTable, renderTerrain, renderUpdated, renderVerdict } from "./render.js";
@@ -15,7 +16,7 @@ const CLOCK_EVERY_MS = 60 * 1000;
 const dataBase = new URL(document.querySelector('meta[name="forecast-data"]').content, location.href);
 const versionUrl = new URL(document.querySelector('meta[name="page-version"]').content, location.href);
 
-const state = { etag: null, latest: null, places: [], place: null, pageCommit: null };
+const state = { etag: null, latest: null, places: [], place: null, check: null, pageCommit: null };
 const mapView = new MapView(dataBase);
 
 async function getJson(url) {
@@ -53,15 +54,27 @@ function route() {
   return { view: "map", night: n ? n[1] : null };
 }
 
-/** Load set `latest`: every saved place's file, the default place's first. */
+/** Load set `latest`: every saved place's file, the default place's first, and the
+ *  Paranal check's file when the set has one. */
 async function show(latest) {
   if (!latest.places.some((p) => p.id === latest.default_place)) {
     throw new Error(`latest.json names no file for ${latest.default_place}`);
   }
   const entries = [...latest.places].sort((a, b) => (b.id === latest.default_place) - (a.id === latest.default_place));
-  const files = await Promise.all(entries.map((e) => getJson(new URL(latest.set_path + e.file, dataBase))));
+  const inSet = (file) => getJson(new URL(latest.set_path + file, dataBase));
+  // The check's panel is an extra: if its file cannot be read, the forecast still shows.
+  const checkFile = (file) =>
+    inSet(file).catch((error) => {
+      console.warn(`The Paranal check is not shown: ${error.message}`);
+      return null;
+    });
+  const [check, ...files] = await Promise.all([
+    latest.paranal_check ? checkFile(latest.paranal_check.file) : null,
+    ...entries.map((e) => inSet(e.file)),
+  ]);
   state.latest = latest;
   state.places = files;
+  state.check = check;
   await showView();
   document.body.dataset.setId = latest.set_id;
 }
@@ -116,6 +129,7 @@ async function showView() {
     renderTerrain(place);
     renderTable(place);
     renderCredits(place);
+    renderCheck(state.check, place, new URL(latest.set_path, dataBase));
   }
   document.body.dataset.state = "ready";
 }

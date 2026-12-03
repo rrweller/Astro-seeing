@@ -1,6 +1,7 @@
 // The Data sources panel: each provider's own wording (D44 item 8, D52 item 6).
-// Each quotation was read from the linked page on 2026-11-26 (D73). Links are shown
-// for the reader to follow; the page itself never requests them.
+// Each quotation was read from the linked page on 2026-11-26 (D73); ESO's on 2026-12-03
+// (ticket #69). Links are shown for the reader to follow; the page itself never requests
+// them.
 
 export const SOURCES = [
   {
@@ -53,6 +54,19 @@ export const SOURCES = [
         "are computed by this site from ECMWF's temperature, wind and height fields.",
     ],
     link: "https://apps.ecmwf.int/datasets/licences/general/",
+  },
+  {
+    id: "eso",
+    provider: "ESO: seeing measured at Paranal (the Paranal check)",
+    paragraphs: [
+      "Seeing measurements from the DIMM and MASS monitors at Paranal: ESO (European " +
+        "Southern Observatory) ambient-conditions database, ESO Science Archive Facility. " +
+        "The hourly medians and quartiles shown are computed by this site from ESO's samples.",
+      "ESO's terms: “All data in the ESO archive retain ESO’s copyright, and are " +
+        "distributed according to the terms of the Creative Commons Attribution 4.0 " +
+        "International license (CC BY 4.0).”",
+    ],
+    link: "https://archive.eso.org/cms/eso-data-access-policy.html",
   },
   {
     id: "glo30",
