@@ -44,9 +44,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C25` · **blocked** · cloud · The W71 ground-layer series for calibration stage 2 · [#135](https://github.com/rrweller/Astro-seeing/issues/135)
 
-- `F1-20` · **review** · cloud · Paranal check end to end: ESO fetch, nights, panel, weekly report · [#69](https://github.com/rrweller/Astro-seeing/issues/69) · PR [#146](https://github.com/rrweller/Astro-seeing/pull/146)
-
-- `F1-21` · **blocked** · CT · CT: install the service and page, live trials, alerts once · [#70](https://github.com/rrweller/Astro-seeing/issues/70)
+- `F1-21` · **ready** · CT · CT: install the service and page, live trials, alerts once · [#70](https://github.com/rrweller/Astro-seeing/issues/70)
 
 - `F1-22` · **blocked** · CT · CT: the 28-night run, size report and reports/f1.md · [#71](https://github.com/rrweller/Astro-seeing/issues/71)
 
@@ -128,7 +126,6 @@ flowchart LR
     C23["C23 · Cloud at a site #134"]
     C24["C24 · Experiment tools #133"]
     C25["C25 · W71 series #135"]
-    F1_20["F1-20 · Paranal check #69"]
   end
   subgraph ct["CT, at home"]
     K1["K1 · ntfy URL, restart watcher"]
@@ -163,7 +160,6 @@ flowchart LR
     F1_21["F1-21 · CT install, live trials #70"]
     F1_22["F1-22 · 28-night run, F1 report #71"]
   end
-  F1_20 --> F1_21
   F1_21 --> F1_22
   K2 --> K4 --> K7
   K6 --> K7
@@ -261,9 +257,7 @@ flowchart LR
   %% ---
   class C25 blocked
   %% ---
-  class F1_20 review
-  %% ---
-  class F1_21 blocked
+  class F1_21 ready
   %% ---
   class F1_22 blocked
   %% ---
@@ -354,7 +348,6 @@ Items in a wave can run at the same time. A later wave usually depends on an ear
 | 5 | C23 | no | `calibration/` site model series (after C16 and C21) |
 | 4 | C24 | no | new experiment tools (pure functions) |
 | 6 | C25 | no | `calibration/` W71 series (after C23) |
-| 8 | F1-20 | no | `forecast/` paranal, column (relocation), tick, `web/forecast/` Paranal panel, `cli.py` |
 
 ### CT order
 
@@ -398,7 +391,7 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K14 | K13, K10a (the point fetch at the Chile sites), C25 (the W71 series) | no |
 | K15 | K14, your ground-layer choice (#124), K9a–K9g (every reproduction landed), K10f (the terrain experiment) | no |
 | K16 | K15 (your merge of its PR is the freeze) | no |
-| F1-21 | F1-20 | no |
+| F1-21 | — | no |
 | F1-22 | F1-21 | no |
 
 ## Reserved D-numbers
@@ -414,7 +407,7 @@ Parallel sessions would otherwise take the same number.
 | D108–D112 | K12 to K16, in order |
 | D113–D119 | C19 to C25, in order |
 | D120–D127 | K10a to K10h, in order |
-| D90–D92 | F1-20 to F1-22, in order (F1-n takes D70+n) |
+| D91–D92 | F1-21 to F1-22, in order (F1-n takes D70+n) |
 
 - D67 is this roadmap process; D70 is deleting finished items; D93 is agents merging into `dev` and the coordinator.
 - When an item is deleted, its row here goes too: its number is then on `dev`.
@@ -642,23 +635,9 @@ You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). W
 Task: work ticket #135. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. The heat-flux sign is an input with no default, and the result records it. Log non-trivial choices as D119 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #135. You may merge it yourself (D93): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #135 with a comment linking the PR, and do the handoff's after-merge steps.
 ```
 
-### F1-20. Paranal check end to end: ESO fetch, nights, panel, weekly report
-
-Ticket [#69](https://github.com/rrweller/Astro-seeing/issues/69). The coordinator (C13) can run this ticket; paste this prompt yourself only when it can't, or you'd rather run it alone.
-
-```text
-/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is F1-20.
-
-Skills: this message starts implement, and ticket #69 is its spec. Build test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before opening the PR, and fix what it finds. Use any other skill the ticket's "Suggested skills:" line names. Implement ends with a commit; this item still ends with the PR and status steps.
-
-You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, the F1 spec #47, and the decisions ticket #69 names. Also read the merged ESO fetcher from roadmap item C8.
-
-Task: work ticket #69. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D90 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #69. You may merge it yourself (D93): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #69 with a comment linking the PR, and do the handoff's after-merge steps.
-```
-
 ### F1-21. CT: install the service and page, live trials, alerts once
 
-Ticket [#70](https://github.com/rrweller/Astro-seeing/issues/70). Depends on F1-20.
+Ticket [#70](https://github.com/rrweller/Astro-seeing/issues/70).
 
 ```text
 Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is F1-21.
