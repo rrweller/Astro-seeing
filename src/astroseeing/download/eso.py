@@ -17,7 +17,7 @@ import math
 import re
 import time
 from collections.abc import Callable, Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -342,7 +342,9 @@ class EsoFetcher:
 
     A caller that must never hang (the forecast tick) takes :meth:`bounded`'s copy: by
     default the raw file's write runs on the calling thread and the fetch lock is waited
-    for without limit, which a NAS that drops after the probe can hold for ever.
+    for without limit, which a NAS that drops after the probe can hold for ever. The
+    bounded copy takes the lock before it asks ESO, so it never sends a request whose
+    answer it could not store.
     """
 
     def __init__(
@@ -373,7 +375,9 @@ class EsoFetcher:
         """This fetcher with every wait on the store bounded: the raw file's write goes
         through ``storage_call(what, fn)`` (``NasGuard.call``: a NAS that hangs after the
         probe gives ``StorageUnresponsive`` after its timeout, with nothing recorded), and
-        the fetch lock is waited for at most ``lock_wait_s`` (then :class:`EsoLockBusy`).
+        the fetch lock is waited for at most ``lock_wait_s`` (then :class:`EsoLockBusy`),
+        and it is taken before ESO is asked: with the lock busy no request is sent, so no
+        answer is thrown away and there is no try to record (D65 item 8).
         Manifest work stays on the calling thread; the client, the pacer and the manifest
         are shared with this fetcher, and what is written is the same."""
         other = copy.copy(self)
@@ -399,36 +403,40 @@ class EsoFetcher:
         self.probe(self.root)  # a dropped NAS hangs instead of failing (AGENTS.md)
         label = label or f"{_stamp(start)}-{_stamp(end)}"
         url = f"{self.settings.base_url}/{tbl.form}/query"
-        resp, tries = self._get(tbl, url, self._params(tbl, start, end), start, end)
-        fetched_at = self.now().astimezone(dt.UTC).replace(microsecond=0)
-        try:
-            rows = parse_csv(tbl, _decode(tbl, resp.body))
-            _check_range(rows, start, end)
-        except EsoFormatError as e:
-            self._failed_try(tbl, start, end, f"try {tries}: {e}")
-            raise
-        self.probe(self.root)  # again: the tries may have taken minutes
-        with self._lock():  # the number and the manifest row are claimed together
-            fetch_no = len(self.history(table_key, start, end)) + 1
-            name = f"{tbl.key}_{label}_fetch{fetch_no}_{_stamp(fetched_at)}.csv"
-            dest = self.root / tbl.key / f"{start.astimezone(dt.UTC):%Y}" / name
-            sha = self._write(dest, resp.body)
-            rec = FetchRecord(
-                table=tbl.key,
-                start=start,
-                end=end,
-                label=label,
-                purpose=purpose,
-                fetch_no=fetch_no,
-                url=url,
-                path=dest,
-                bytes=len(resp.body),
-                sha256=sha,
-                counts=rows.counts(),
-                tries=tries,
-                fetched_at=fetched_at,
-            )
-            self._record(rec)
+        # a bounded fetcher asks ESO only with the lock in hand (see ``bounded``)
+        first = self.lock_wait_s is not None
+        with self._lock() if first else nullcontext():
+            resp, tries = self._get(tbl, url, self._params(tbl, start, end), start, end)
+            fetched_at = self.now().astimezone(dt.UTC).replace(microsecond=0)
+            try:
+                rows = parse_csv(tbl, _decode(tbl, resp.body))
+                _check_range(rows, start, end)
+            except EsoFormatError as e:
+                self._failed_try(tbl, start, end, f"try {tries}: {e}")
+                raise
+            self.probe(self.root)  # again: the tries may have taken minutes
+            # the number and the manifest row are claimed together
+            with nullcontext() if first else self._lock():
+                fetch_no = len(self.history(table_key, start, end)) + 1
+                name = f"{tbl.key}_{label}_fetch{fetch_no}_{_stamp(fetched_at)}.csv"
+                dest = self.root / tbl.key / f"{start.astimezone(dt.UTC):%Y}" / name
+                sha = self._write(dest, resp.body)
+                rec = FetchRecord(
+                    table=tbl.key,
+                    start=start,
+                    end=end,
+                    label=label,
+                    purpose=purpose,
+                    fetch_no=fetch_no,
+                    url=url,
+                    path=dest,
+                    bytes=len(resp.body),
+                    sha256=sha,
+                    counts=rows.counts(),
+                    tries=tries,
+                    fetched_at=fetched_at,
+                )
+                self._record(rec)
         return Fetched(rec, rows)
 
     def fetch_night(self, table_key: str, evening: dt.date, *, purpose: str) -> Fetched:
@@ -453,7 +461,8 @@ class EsoFetcher:
 
     def _take(self, f, path: Path) -> None:
         """Take the fetch lock: waiting as long as it takes, or with ``lock_wait_s`` at
-        most that long (another fetch may be hanging on the NAS with the lock held)."""
+        most that long (another fetch may be hanging on the NAS with the lock held; a
+        bounded fetcher takes the lock before its request, so ESO has not been asked)."""
         if self.lock_wait_s is None:
             fcntl.flock(f, fcntl.LOCK_EX)
             return
@@ -466,7 +475,7 @@ class EsoFetcher:
                 if self.monotonic() >= deadline:
                     raise EsoLockBusy(
                         f"{path}: another ESO fetch has held the lock for "
-                        f"{self.lock_wait_s:g} s; nothing was stored"
+                        f"{self.lock_wait_s:g} s; ESO was not asked"
                     ) from None
                 self.sleep(0.1)
 
@@ -643,8 +652,8 @@ class EsoFetchFailed(RuntimeError):
 
 
 class EsoLockBusy(RuntimeError):
-    """Another ESO fetch held the fetch lock for the whole bounded wait; ESO's answer
-    was not stored (it is asked for again)."""
+    """Another ESO fetch held the fetch lock for the whole bounded wait: ESO was not
+    asked (a later call asks)."""
 
 
 def _transient(e: HttpError) -> bool:

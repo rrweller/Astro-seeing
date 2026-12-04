@@ -1,5 +1,5 @@
 """The Paranal step's own rules (ticket #69; D54 items 8 and 9, D90), at
-``ParanalCheck.run``: when ESO is asked and how often, Nights that wait, Nights given up,
+``ParanalCheck.run``: when ESO is asked and how often, Nights that wait, Nights closed,
 a NAS that does not answer, and the report on demand.
 
 The Night is that of 1 December 2026 at Paranal (over at 16:41:37 UTC on the 2nd); its
@@ -198,11 +198,27 @@ def test_an_answer_the_reader_refuses_is_not_asked_for_again_until_eso_answers_p
     assert out["behind"] == []
 
 
-def test_a_refusal_stands_for_a_provisional_night_too_and_is_lifted_by_its_refetch(world):
+def test_a_refusal_is_lifted_once_the_table_is_stored_whoever_fetched_it(world):
+    """MASS is refused; ESO's layout comes back and a manual fetch stores the Night's
+    MASS. The next tick scores the Night from the stored answers, and the refusal is
+    gone: it is not named two days later."""
+    world.eso.notice("paranal-mass")
+    assert behind(world.at(at(2, 17, 0)))
+    world.eso.notice("paranal-mass", on=False)
+    world.now = at(2, 18, 0)
+    world.fetcher.fetch_night("paranal-mass", EVENING, purpose="adhoc")
+    out = world.at(at(2, 18, 15))
+    assert out["nights"] == PROVISIONAL and out["behind"] == []
+    assert world.manifest.conn.execute("SELECT * FROM forecast_paranal_refused").fetchall() == []
+    assert asked_for(world, "mass_paranal") == 2  # the refused answer and the manual fetch
+    assert world.at(at(4, 18, 0))["behind"] == []
+
+
+def test_a_refusal_stands_for_a_provisional_night_too_until_eso_answers_for_that_table(world):
     """A refusal is behind for as long as its row stands, also while the Night's re-fetch
     is not due (the row F1-21 sets by hand to see the alert once); without the row it is
-    not. Left standing, it is lifted when the re-fetch is due and ESO has answered for
-    that table since, and costs the Night nothing."""
+    not. Left standing, it is lifted by the tick after ESO's next accepted answer for
+    that table (the next Night's first fetch), and costs the Night nothing."""
     assert world.at(at(2, 17, 0))["nights"] == PROVISIONAL
     refuse = (
         "INSERT INTO forecast_paranal_refused (night, table_key, refused_at, error) VALUES "
@@ -219,6 +235,7 @@ def test_a_refusal_stands_for_a_provisional_night_too_and_is_lifted_by_its_refet
     with world.manifest.tx() as c:
         c.execute(refuse)
     assert behind(world.at(at(3, 17, 0)))  # the Night of the 2nd is fetched: MASS answers
+    assert world.at(at(3, 17, 15))["behind"] == []
     out = world.at(at(5, 17, 0))
     assert {"night": "2026-12-01", "outcome": "final"} in out["nights"] and behind(out) == []
     assert world.manifest.conn.execute("SELECT * FROM forecast_paranal_refused").fetchall() == []
@@ -352,7 +369,8 @@ def test_a_nas_that_hangs_while_esos_answer_is_written_ends_the_step(world, monk
 
 def test_a_fetch_lock_held_by_another_fetch_is_waited_for_no_longer_than_the_nas(world):
     """A manual fetch hangs on the NAS with the fetch lock held: the tick's step waits
-    for the lock no longer than the NAS timeout, and tries again next tick."""
+    for the lock no longer than the NAS timeout, asks ESO nothing (an answer it could
+    not store would be thrown away), says so, and tries again next tick."""
     world.guard.timeout_s = 0.3
     with open(world.tmp / "state" / "eso-fetch.lock", "a") as held:
         fcntl.flock(held, fcntl.LOCK_EX)
@@ -365,8 +383,11 @@ def test_a_fetch_lock_held_by_another_fetch_is_waited_for_no_longer_than_the_nas
         finally:
             free.cancel()
             fcntl.flock(held, fcntl.LOCK_UN)
-    assert out["nights"] == [] and "has held the lock for 0.3 s" in out["errors"][0]
-    assert took < 5 and asked(world) == 1  # and ESO is asked nothing more in this tick
+    assert out["nights"] == [] and len(out["errors"]) == 1
+    assert "has held the lock for 0.3 s; ESO was not asked" in out["errors"][0]
+    assert took < 5 and asked(world) == 0  # no request whose answer could not be stored
+    tries = world.manifest.conn.execute("SELECT COUNT(*) FROM eso_fetch_tries").fetchone()[0]
+    assert tries == 0  # nothing was tried, so there is no try to record
     assert world.at(at(2, 17, 15))["nights"] == PROVISIONAL
 
 
@@ -392,6 +413,26 @@ def test_a_provisional_night_lost_from_the_ssd_is_built_again_from_the_stored_fe
     assert world.at(at(2, 17, 15))["nights"] == PROVISIONAL
     assert json.loads(on_ssd.read_text()) == provisional
     assert asked(world) == 2  # from ESO's stored answer: nothing is asked again
+
+
+def test_a_provisional_record_lost_after_its_refetch_time_is_built_again(world):
+    """The SSD loses the Night's record after its re-fetch was due, and the re-fetch
+    keeps failing: the provisional record comes back from ESO's stored first answer,
+    so the panel does not list the Night as waiting and the week's report is written."""
+    assert world.at(at(2, 17, 0))["nights"] == PROVISIONAL
+    world.eso.fail("/", 503)
+    world.at(at(5, 17, 0))  # the re-fetch fails
+    path = world.paths.paranal.nights / "2026-12-01.json"
+    before = json.loads(path.read_text())
+    path.unlink()
+    world.at(at(5, 17, 15))
+    assert json.loads(path.read_text()) == before and before["status"] == "provisional"
+    assert world.state(EVENING) == "provisional"
+    waiting = json.loads(world.paths.paranal.panel.read_text())["waiting"]
+    assert "2026-12-01" not in [w["night"] for w in waiting]
+    out = world.at(at(7, 17, 0))  # a Monday: the week's report is due
+    assert out["report"] == "paranal-check-2026-W50.md"
+    assert not [e for e in out["errors"] if "the weekly report waits" in e]
 
 
 def test_a_night_that_cannot_be_built_does_not_hold_the_other_nights_back(world):

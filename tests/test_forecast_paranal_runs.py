@@ -82,6 +82,26 @@ def test_with_no_complete_run_the_newest_arriving_one_is_scored_on_the_steps_it_
     assert by_hour[at(2, 3)] == ForecastMissing("partial")  # step 9 came after sunset
 
 
+def test_with_no_complete_run_one_with_no_hour_of_the_night_does_not_displace_one_that_has():
+    # 12z lacks step 16 (04:00 UTC) for good: 7 of the 8 counted hours. 18z had steps 0-6
+    # at sunset, none of them on a counted hour (its first is step 7, 01:00 UTC). The
+    # check scores 12z on its 7 hours, not 18z on none.
+    holed = gfs(at(1, 12), 1, at(1, 15, 45), stored=tuple(s for s in range(49) if s != 16))
+    early = {s: at(1, 22, 45) if s <= 6 else at(1, 23, 30) for s in range(49)}
+    p = primary("gfs", 1, [holed, gfs(at(1, 18), 2, early)])
+    assert p.run.run_id == 1 and not p.complete and p.reason is None
+    hours = forecast_hours(check_night(), "osborn_sarazin", p)
+    by_hour = dict(zip(check_night().hours, hours.values, strict=True))
+    assert sum(not isinstance(by_hour[t], ForecastMissing) for t in DARK) == 7
+    # a run with an hour of the Night, but stale, does not come before a fresh one without
+    old = gfs(at(1, 0) - dt.timedelta(hours=2), 1, at(1, 2), stored=tuple(range(40)))
+    p = primary("gfs", 1, [old, gfs(at(1, 18), 2, early)])
+    assert p.run.run_id == 2 and p.reason is None and p.steps == frozenset(range(7))
+    # and when no run has an hour of the Night it is the newest one, as it stood
+    p = primary("gfs", 1, [gfs(at(1, 12), 1, {0: at(1, 15, 45)}), gfs(at(1, 18), 2, early)])
+    assert p.run.run_id == 2 and p.reason is None and p.steps == frozenset(range(7))
+
+
 def test_a_complete_run_over_24_h_old_gives_way_to_a_newer_arriving_one():
     # 22:00 UTC the day before: whole, but 25 h 17 min old at sunset. The 18z run, still
     # arriving, is used with the steps it had; a stale run scores nothing either way.

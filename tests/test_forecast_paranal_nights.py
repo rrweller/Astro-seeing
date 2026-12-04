@@ -265,3 +265,20 @@ def test_a_record_on_the_ssd_that_cannot_be_read_is_set_aside_as_lost(sun, paran
     assert aside.startswith("2026-12-01: its record on the SSD could not be read")
     store.put_provisional(record(sun, paranal))  # built again, as for a lost record
     assert store.read(EVENING) == record(sun, paranal)
+
+
+def test_a_second_unreadable_record_is_kept_beside_the_first(sun, paranal, store):
+    """Each file set aside is kept under a name of its own, and named with its number."""
+    for content in ("first", "second", "third"):
+        store.put_provisional(record(sun, paranal))
+        store.ssd_path(EVENING).write_text(content)
+        assert store.read(EVENING) is None
+    kept = {p.name: p.read_text() for p in store.ssd.iterdir()}
+    assert kept == {
+        "2026-12-01.json.unreadable": "first",
+        "2026-12-01.json.unreadable-2": "second",
+        "2026-12-01.json.unreadable-3": "third",
+    }
+    assert len(store.set_aside) == 3
+    assert store.set_aside[2].endswith("set aside as 2026-12-01.json.unreadable-3 (3 set aside)")
+    assert store.on_ssd() == []

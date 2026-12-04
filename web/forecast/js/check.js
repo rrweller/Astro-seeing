@@ -161,11 +161,12 @@ function pairsTable(last, tz, reasons) {
 }
 
 /** One family's primary run for the Night, as the file gives it: the newest run that
- *  was complete at sunset; or, when none was, the newest one still arriving, with the
- *  steps it had; or why it has none that is used (`run_reason`; a stale run keeps its
- *  time). */
+ *  was complete for the Night at sunset (it had every one of its steps for the Night's
+ *  dark time; later steps may still have been arriving); or, when none was, a run with
+ *  the steps it had; or why it has none that is used (`run_reason`; a stale run keeps
+ *  its time). */
 function runLine(family, tz, sunset, rules) {
-  const used = family.run_complete_at_sunset ? "used" : "arriving";
+  const used = family.run_complete_at_sunset ? "used" : "partial";
   const item = el("li", { dataset: { family: family.family, run: family.run_reason ?? used } }, el("span", { class: "run-model", text: family.name }), ": ");
   const by = sunset ? ` (${clockLabel(sunset, tz)})` : "";
   if (family.run_time === null) {
@@ -179,8 +180,8 @@ function runLine(family, tz, sunset, rules) {
   }
   const steps = `${family.steps_at_sunset} ${family.steps_at_sunset === 1 ? "step" : "steps"}`;
   const run = family.run_complete_at_sunset
-    ? `${label}, its newest complete at sunset${by}`
-    : `${label}, still arriving at sunset${by}: there was no complete run under ${rules.stale_after_h} hours old, so it is scored on the ${steps} it had`;
+    ? `${label}, its newest that had every step for this Night's dark time by sunset${by}`
+    : `${label}, which had ${steps} by sunset${by} but not every one for this Night's dark time: no run under ${rules.stale_after_h} hours old had them all, so it is scored on the steps it had`;
   const every = family.step_h === 1 ? "a value every hour" : `a value every ${family.step_h} hours`;
   item.append(`${run}; ${family.level_count} pressure levels; ${every}.`);
   return item;

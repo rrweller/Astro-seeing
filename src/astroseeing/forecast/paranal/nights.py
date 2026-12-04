@@ -432,8 +432,10 @@ class NightStore:
 
         A file that cannot be read as a record is no record: it is renamed to
         ``<night>.json.unreadable`` (kept to look at; the SSD copy is a working copy,
-        never the only one), logged and listed in ``set_aside``, and the Night is then
-        built again like any record the SSD has lost."""
+        never the only one; a later one of the same Night becomes ``.unreadable-2``, and
+        so on, never replacing an earlier one), logged and listed in ``set_aside`` with
+        how many the Night has, and the Night is then built again like any record the
+        SSD has lost."""
         path = self.ssd_path(night)
         if not path.exists():
             return None
@@ -442,13 +444,30 @@ class NightStore:
             if not isinstance(record, dict) or record.get("schema") != NIGHT_SCHEMA:
                 raise ValueError(f"not a {NIGHT_SCHEMA} record")
         except (OSError, ValueError) as e:  # JSON errors are ValueErrors
-            aside = path.with_name(path.name + ".unreadable")
-            os.replace(path, aside)
-            log.error("%s could not be read (%s): set aside as %s", path, e, aside.name)
+            aside, count = self._set_aside(path)
+            log.error("%s could not be read (%s): set aside as %s (%d set aside for this "
+                      "Night)", path, e, aside.name, count)  # fmt: skip
             self.set_aside.append(f"{night}: its record on the SSD could not be read ({e}); "
-                                  f"set aside as {aside.name}")  # fmt: skip
+                                  f"set aside as {aside.name} ({count} set aside)")  # fmt: skip
             return None
         return record
+
+    @staticmethod
+    def _set_aside(path: Path) -> tuple[Path, int]:
+        """Move a file that is no record out of the way under a name no file has yet;
+        returns the name and how many of this Night's are set aside now. The link fails
+        on a name that exists, so an earlier file is never replaced."""
+        count = 1
+        while True:
+            suffix = ".unreadable" if count == 1 else f".unreadable-{count}"
+            aside = path.with_name(path.name + suffix)
+            try:
+                os.link(path, aside)
+            except FileExistsError:
+                count += 1
+                continue
+            os.unlink(path)
+            return aside, count
 
     def put_provisional(self, record: Mapping) -> None:
         """Keep a provisional record on the SSD. A final record is never replaced by one."""
