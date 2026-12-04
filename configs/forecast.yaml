@@ -158,6 +158,10 @@ run_rules:
 alerts:
   no_complete_run_h: 24
   no_tick_h: 1
+  # "Paranal check behind" (D90 item 15): a Night still without the ESO data of a fetch
+  # this long after that fetch was due; a Night closed or a conflicting store counts
+  # for this long
+  paranal_behind_h: 24
   staging_min_free_gb: 20
   # the page's latest.json as nginx serves it on the CT (D52 items 8 and 10, F1-13):
   # each tick fetches it and compares it with the file it just wrote
@@ -167,6 +171,12 @@ alerts:
 eso:
   fetch_time_utc: "17:00"
   refetch_after_days: 3
+  # A fetch that fails (D90 item 8; Riley, 2026-12-04): for full_retry_days from the
+  # Night's first fetch time, run_rules.file_retries failed tries per table a day; after
+  # that one try per table a day; close_after_days after the first fetch time the Night
+  # is closed.
+  full_retry_days: 6
+  close_after_days: 30
 
 # Per-place daily stores on /data (D51 item 12, D80). A call to the NAS that takes
 # longer than nas_timeout_s counts as hung: it is logged and tried again next tick (a

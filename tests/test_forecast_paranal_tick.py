@@ -176,4 +176,44 @@ def test_the_night_goes_from_provisional_to_a_final_table_written_once(world):
     assert tree(w.tmp / "data") == on_data
     assert tree(w.paths.products / "paranal-check") == on_ssd
     assert w.set_file("paranal-check.json") == panel
-    assert report.paranal == {"nights": [], "errors": [], "panel": False, "report": None}
+    assert report.paranal == {
+        "nights": [], "errors": [], "panel": False, "report": None, "behind": [],
+    }  # fmt: skip
+
+
+def paranal_alerts(world) -> list[tuple[str, str]]:
+    return [(title, priority) for title, priority, _ in world.alerts if "Paranal" in title]
+
+
+def test_the_paranal_check_alerts_once_when_it_is_a_day_behind_and_once_when_it_clears(
+    tmp_path, ephemeris
+):
+    """ESO is down from the afternoon the Night is due. A few hours are silent; a full
+    day later one alert goes to the phone, however many ticks it lasts; when ESO's
+    answer is in, one clear (D90 item 15; the sixth alert, D54 item 11)."""
+    w = ParanalWorld(tmp_path, ephemeris, PUBLISH[:2])
+    try:
+        for when in (at(1, 19, 45), at(1, 21, 45), at(2, 16, 45)):
+            assert w.at(when).skipped is None
+        w.eso.answer(EVENING, **FIRST)
+        w.eso.fail("/", 503)
+        for when in (at(2, 17, 0), at(2, 21, 0), at(3, 16, 45)):
+            assert w.at(when).paranal["behind"] == []
+        assert paranal_alerts(w) == []
+        report = w.at(at(3, 17, 0))
+        assert [b["night"] for b in report.paranal["behind"]] == ["2026-12-01"]
+        w.at(at(3, 17, 15))
+        assert paranal_alerts(w) == [("astro-seeing: Paranal check behind", "high")]
+        message = next(m for title, _, m in w.alerts if "Paranal" in title)
+        assert "Night of 2026-12-01: no ESO data 24 h after its download was due" in message
+        assert "paranal-dimm" in message and "503" in message
+        w.eso.restore()
+        report = w.at(at(3, 17, 30))
+        assert {"night": "2026-12-01", "outcome": "provisional"} in report.paranal["nights"]
+        w.at(at(3, 17, 45))
+        assert paranal_alerts(w) == [
+            ("astro-seeing: Paranal check behind", "high"),
+            ("astro-seeing: Paranal check behind cleared", "default"),
+        ]
+    finally:
+        w.close()

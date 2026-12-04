@@ -23,7 +23,8 @@ Ticket #51 builds steps 1-5 of the spec's order, ticket #59 step 6, ticket #67 s
    fetches that are due, the night records and the weekly report. It also comes after
    publishing, so the Paranal check's file in a product set (``paranal-check.json``,
    listed in ``latest.json`` once there is one) is the one the tick before left on the
-   SSD: a new Night shows on the page one tick after it is recorded.
+   SSD: a new Night shows on the page one tick after it is recorded. What the step
+   finds behind goes to the "Paranal check behind" alert (``alerts``; D90 item 15).
 
 A run's manifest row moves ``seen`` → ``fetching`` → ``fetched`` → ``verified`` →
 ``processed`` (or ``partial`` when some steps are missing, ``failed`` on a format
@@ -390,7 +391,9 @@ def _tick(
         ).run()  # fmt: skip
     except Exception as e:  # logged and reported; the next tick tries again
         log.exception("the Paranal check failed")
-        report.paranal = {"nights": [], "errors": [repr(e)], "panel": False, "report": None}
+        report.paranal = {"nights": [], "errors": [repr(e)], "panel": False, "report": None,
+                          "behind": None}  # fmt: skip
+    alerts.paranal(report.paranal["behind"])  # one alert for the whole check (D90 item 15)
 
     if http is not None:  # 9: is the page served what was just written? (D52 item 10)
         alerts.page(http, paths.latest)

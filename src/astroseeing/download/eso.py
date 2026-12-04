@@ -518,6 +518,14 @@ class EsoFetcher:
         )
         return [_record_from_row(r) for r in cur]
 
+    def last_fetch_at(self, table_key: str) -> dt.datetime | None:
+        """When ESO's newest stored answer for this table, of any range, was fetched:
+        the last time the reader accepted what ESO sent for it. None before the first."""
+        r = self.manifest.conn.execute(
+            "SELECT MAX(fetched_at) AS t FROM eso_fetches WHERE table_key=?", (table_key,)
+        ).fetchone()
+        return None if r["t"] is None else dt.datetime.fromisoformat(r["t"])
+
     def failed_tries(
         self, table_key: str, start: dt.datetime, end: dt.datetime
     ) -> list[tuple[dt.datetime, str]]:

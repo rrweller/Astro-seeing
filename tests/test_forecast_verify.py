@@ -130,6 +130,7 @@ def test_an_old_manifest_gains_the_forecast_tables_and_nothing_else_changes(tmp_
         "eso_fetch_tries",
         "raw_archives",  # the raw GRIB archive (D64)
         "forecast_paranal_nights",  # the Paranal check (D90)
+        "forecast_paranal_refused",
         "forecast_paranal_reports",
     }
     assert {k: after_schema[k] for k in before_schema} == before_schema

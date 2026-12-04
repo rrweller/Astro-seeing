@@ -128,7 +128,9 @@ CREATE TABLE IF NOT EXISTS events (
 #: the heartbeat is the one forecast table the download watcher reads (D82).
 #: ``forecast_place_days`` records each per-place daily store written to ``/data`` (D80).
 #: ``forecast_paranal_nights`` holds each Night of the Paranal check (provisional, final
-#: or closed) and ``forecast_paranal_reports`` each report written to ``/data`` (D90).
+#: or closed), ``forecast_paranal_reports`` each report written to ``/data``, and
+#: ``forecast_paranal_refused`` each ESO answer the reader refused that still stands: that
+#: Night's table is not asked for again until ESO has answered properly (D90).
 FORECAST_SCHEMA = """
 CREATE TABLE IF NOT EXISTS forecast_runs (
     id                 INTEGER PRIMARY KEY,
@@ -216,6 +218,13 @@ CREATE TABLE IF NOT EXISTS forecast_paranal_reports (
     bytes      INTEGER NOT NULL,
     sha256     TEXT NOT NULL,
     written_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS forecast_paranal_refused (
+    night      TEXT NOT NULL,
+    table_key  TEXT NOT NULL,
+    refused_at TEXT NOT NULL,
+    error      TEXT NOT NULL,
+    PRIMARY KEY (night, table_key)
 );
 """
 

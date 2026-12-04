@@ -50,6 +50,12 @@ class EsoArchive(FakeHttpServer):
     def __init__(self, clock):
         super().__init__(clock=clock)
         self.nights: dict[tuple[str, str], bytes] = {}
+        self.notices: set[str] = set()  # forms answered with a page that is not ESO's CSV
+
+    def notice(self, table: str, on: bool = True) -> None:
+        """Answer every query for ``table`` with a web page instead of ESO's CSV (a
+        changed layout, or a service notice sent as a normal answer), or stop doing so."""
+        (self.notices.add if on else self.notices.discard)(ESO_FORMS[table])
 
     def answer(
         self, evening: dt.date, dimm: dict, mass: dict, samples: int = 12, spread: float = 0.0
@@ -64,6 +70,8 @@ class EsoArchive(FakeHttpServer):
         tables = {v: k for k, v in ESO_FORMS.items()}
         if form not in tables:
             return None
+        if form in self.notices:
+            return b"<html><body><h1>ESO Science Archive</h1>Service notice</body></html>\n"
         start = parse_qs(urlsplit(target).query)["start_date"][0]
         return self.nights.get((form, start[:10])) or eso_csv(tables[form], {})
 
@@ -254,6 +262,7 @@ class ParanalWorld:
         self.schedule = publish
         self.done: set[int] = set()
         self.fetcher = eso_fetcher(self)
+        self.alerts: list[tuple[str, str, str]] = []  # (title, priority, message) sent
 
     def clock(self) -> float:
         return self.now.timestamp()
@@ -289,6 +298,7 @@ class ParanalWorld:
             ephemeris=self.ephemeris,
             build=BUILD,
             eso=self.fetcher,
+            notify=lambda message, title, priority: self.alerts.append((title, priority, message)),
         )
 
     def latest(self) -> dict:

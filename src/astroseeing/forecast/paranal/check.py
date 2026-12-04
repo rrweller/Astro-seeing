@@ -11,14 +11,27 @@ Every tick calls :meth:`ParanalCheck.run`; it does something only when something
   again, as the fetcher's next, separately named file. With both tables stored again,
   the Night is scored from them and its **final** record written once to ``/data``; it
   takes the provisional one's place and never changes after that.
-- **A fetch that fails** is tried again on later ticks: at most ``run_rules.file_retries``
-  (5) failed tries per table and Night in a day (counted from the fetch time), at
-  least ``retry_spacing_min`` apart (D51 item 7). The tick's fetcher makes one try per
-  call, so a tick never waits between tries; and once ESO has not answered, the tick
-  asks it nothing more. The Night waits until both tables are stored: it is never
-  scored on one. A Night with no final record ``refetch_after_days`` after its re-fetch
-  was due is **closed**: logged as an error, left as it is (provisional, or with no
-  record) and not fetched again.
+- **A fetch that fails** is tried again on later ticks (Riley, 2026-12-04; D90 item 8).
+  For ``eso.full_retry_days`` (6) from the Night's first fetch time: at most
+  ``run_rules.file_retries`` (5) failed tries per table and Night in a day (counted
+  from the fetch time), at least ``retry_spacing_min`` apart (D51 item 7). After that:
+  one try per table a day. The tick's fetcher makes one try per call, so a tick never
+  waits between tries; and once ESO has not answered, the tick asks it nothing more.
+  The Night waits until both tables are stored: it is never scored on one. A Night
+  with no final record ``eso.close_after_days`` (30) after its first fetch time is
+  **closed**: logged as an error, left as it is (provisional, or with no record) and
+  not fetched again, even if ESO has it later.
+- **An answer the reader refuses** (ESO answered, but not in the layout the reader
+  knows) is not a failed try like the others: that Night's table is not asked for
+  again until ESO has given an answer for that table that the reader accepts (each new
+  Night's first fetch is the daily probe), as a forecast run that fails its checks is
+  not fetched again.
+- **What is behind** (``behind`` in what :meth:`ParanalCheck.run` returns; the tick's
+  "Paranal check behind" alert, D90 item 15): a Night still without the ESO data of a
+  fetch ``alerts.paranal_behind_h`` (24 h) after that fetch was due, whatever the
+  reason; at once, a refused answer and a Night whose record could not be built,
+  written, read back or put back in this tick; and for 24 h, a Night just closed and
+  a final store on ``/data`` that held another record.
 - **The forecast side** is read afresh from the place store both times (the SSD or, for
   days already moved, the daily stores on ``/data``), with each step's fetch time from
   the manifest, so the two records of a Night come from the same stored runs.
@@ -93,6 +106,10 @@ RUN_DAYS_BEFORE = 3
 #: Final Nights put back on the SSD from ``/data`` per tick, after the SSD lost them.
 RESTORE_PER_TICK = 40
 CLOSED = "closed"
+#: A final Night's ``detail`` when the store on ``/data`` held another record.
+CONFLICT_DETAIL = "a store with another record was already there; kept"
+_ERROR_CHARS = 200  # of an error, in a problem's text
+_HOUR = dt.timedelta(hours=1)
 #: Why a Night that is over has no record, as the panel and the report say it.
 WAITING = "waiting for ESO's answer"
 NOT_IN_TIME = "no ESO answer was stored in time"
@@ -203,6 +220,44 @@ class CheckRows:
         ).fetchone()
         return None if r is None else (Path(r["path"]), dt.datetime.fromisoformat(r["written_at"]))
 
+    def recorded_since(self, since: dt.datetime) -> list[tuple[dt.date, str, str | None]]:
+        """The Nights whose row was written after ``since``: (night, state, detail)."""
+        rows = self.manifest.conn.execute(
+            "SELECT night, state, detail, recorded_at FROM forecast_paranal_nights ORDER BY night"
+        )
+        return [
+            (dt.date.fromisoformat(r["night"]), r["state"], r["detail"])
+            for r in rows
+            if dt.datetime.fromisoformat(r["recorded_at"]) > since
+        ]
+
+    def refusals(self) -> dict[tuple[dt.date, str], tuple[dt.datetime, str]]:
+        """The refused ESO answers that stand: (night, table) → (when, the error)."""
+        rows = self.manifest.conn.execute("SELECT * FROM forecast_paranal_refused")
+        return {
+            (dt.date.fromisoformat(r["night"]), r["table_key"]): (
+                dt.datetime.fromisoformat(r["refused_at"]),
+                r["error"],
+            )
+            for r in rows
+        }
+
+    def refuse(self, night: dt.date, table: str, at: dt.datetime, error: str) -> None:
+        with self.manifest.tx() as c:
+            c.execute(
+                "INSERT INTO forecast_paranal_refused (night, table_key, refused_at, error)"
+                " VALUES (?,?,?,?) ON CONFLICT(night, table_key) DO UPDATE SET"
+                " refused_at=excluded.refused_at, error=excluded.error",
+                (night.isoformat(), table, at.isoformat(timespec="seconds"), error),
+            )
+
+    def lift(self, night: dt.date, table: str) -> None:
+        with self.manifest.tx() as c:
+            c.execute(
+                "DELETE FROM forecast_paranal_refused WHERE night=? AND table_key=?",
+                (night.isoformat(), table),
+            )
+
     def add_report(
         self, week: str | None, path: Path, nbytes: int, sha256: str, at: dt.datetime
     ) -> None:
@@ -244,7 +299,8 @@ class NightTimes:
     end: dt.datetime  # the Night is over (the ESO tables' own Night, whole seconds)
     first_due: dt.datetime
     refetch_due: dt.datetime
-    give_up: dt.datetime
+    slow_from: dt.datetime  # from here on, one try per table a day
+    close_at: dt.datetime  # an unfinished Night is closed
 
 
 @dataclass(frozen=True)
@@ -288,14 +344,23 @@ class ParanalCheck:
         self.errors: list[str] = []
         self._eso_silent = False  # ESO did not answer in this tick: ask nothing more
         self._came_back = False  # a record or the report's copy was put back on the SSD
+        #: Nights whose record could not be built, written or put back in this tick
+        self._failed: dict[dt.date, str] = {}
 
     # -- the step ---------------------------------------------------------------------
     def run(self) -> dict:
-        out: dict[str, Any] = {"nights": [], "errors": self.errors, "panel": False, "report": None}
+        out: dict[str, Any] = {
+            "nights": [],
+            "errors": self.errors,
+            "panel": False,
+            "report": None,
+            "behind": None,  # not looked at (no fetcher, or the step could not look)
+        }
         scope = self._scope()
         if scope is None:
             return out  # no Paranal in the settings, or no forecast run seen for it yet
         states = self.rows.states()
+        looked = True  # at every Night and every record: nothing found means nothing wrong
         try:
             night = scope.first
             while night <= scope.last:
@@ -311,12 +376,14 @@ class ParanalCheck:
             log.error("Paranal check: the NAS did not answer, the rest waits for the next "
                       "tick: %s", e)  # fmt: skip
             self.errors.append(str(e))
+            looked = False
         except RecordsMissing as e:  # the report is written by a later tick
             log.warning("Paranal check: the weekly report waits: %s", e)
             self.errors.append(f"the weekly report waits: {e}")
         except Exception as e:  # restoring or reporting: the Nights' outcomes stand
             log.exception("Paranal check: restoring or reporting failed")
             self.errors.append(repr(e))
+            looked = False
         try:
             waiting = self._waiting(states, scope)
             changed = out["nights"] or self._came_back or out["report"]
@@ -326,6 +393,13 @@ class ParanalCheck:
             log.exception("Paranal check: the panel's file was not written")
             self.errors.append(f"the panel's file was not written: {e!r}")
         self.errors += self.nights.set_aside
+        if self.fetcher is not None:
+            try:
+                behind = self._behind(states, scope)
+                out["behind"] = behind if behind or looked else None
+            except Exception as e:  # the alert is left as it was
+                log.exception("Paranal check: what is behind could not be worked out")
+                self.errors.append(f"what is behind could not be worked out: {e!r}")
         return out
 
     def report_now(self, build) -> str | None:
@@ -356,9 +430,14 @@ class ParanalCheck:
     def _times(self, night: dt.date) -> NightTimes:
         end = max(eso.night_span(night, eso.table(t).lon_deg)[1] for t in ESO_TABLES)
         first_due = first_at_or_after(end, fetch_time(self.settings.eso.fetch_time_utc))
-        refetch_due = first_due + self.settings.eso.refetch_after_days * _DAY
-        give_up = refetch_due + self.settings.eso.refetch_after_days * _DAY
-        return NightTimes(end, first_due, refetch_due, give_up)
+        rules = self.settings.eso
+        return NightTimes(
+            end,
+            first_due,
+            refetch_due=first_due + rules.refetch_after_days * _DAY,
+            slow_from=first_due + rules.full_retry_days * _DAY,
+            close_at=first_due + rules.close_after_days * _DAY,
+        )
 
     def _first_night(self, place: Place) -> dt.date | None:
         """The Night that holds the first forecast run seen for the place's area."""
@@ -384,6 +463,7 @@ class ParanalCheck:
         except Exception as e:
             log.exception("Paranal check, Night of %s: failed", night)
             self.errors.append(f"{night}: {e!r}")
+            self._failed[night] = repr(e)
             return None
 
     def _do_due(self, night: dt.date, state: str | None, place: Place) -> str | None:
@@ -392,8 +472,8 @@ class ParanalCheck:
         times = self._times(night)
         if self.now < times.first_due:
             return None
-        if self.now >= times.give_up:
-            detail = (f"no final record by {utc_text(times.give_up)}: ESO's answers were not "
+        if self.now >= times.close_at:
+            detail = (f"no final record by {utc_text(times.close_at)}: ESO's answers were not "
                       f"stored in time; left {state or 'without a record'}")  # fmt: skip
             log.error("Paranal check, Night of %s: closed, %s", night, detail)
             self.rows.set(night, CLOSED, self.now, detail=detail)
@@ -407,7 +487,8 @@ class ParanalCheck:
         for table in ESO_TABLES:
             rec = self._stored(table, night, times.refetch_due if final else None)
             if rec is None:
-                rec = self._fetch(table, night, REFETCH_PURPOSE if final else FIRST_PURPOSE)
+                purpose = REFETCH_PURPOSE if final else FIRST_PURPOSE
+                rec = self._fetch(table, night, purpose, times)
             if rec is not None:
                 fetches[table] = rec
         if len(fetches) < len(ESO_TABLES):
@@ -427,7 +508,7 @@ class ParanalCheck:
             result = self.nights.restore(night)
             if result is None:
                 raise
-            detail = "a store with another record was already there; kept"
+            detail = CONFLICT_DETAIL
         self.rows.set(night, FINAL, self.now, path=result.path, nbytes=result.bytes,
                       sha256=result.content_sha256, detail=detail)  # fmt: skip
         log.info("Paranal check, Night of %s: final record %s (%s)", night, detail, result.path)
@@ -464,16 +545,19 @@ class ParanalCheck:
         fetches = {table: self._stored(table, night, None) for table in ESO_TABLES}
         return None if None in fetches.values() else fetches
 
-    def _fetch(self, table: str, night: dt.date, purpose: str) -> FetchRecord | None:
+    def _fetch(
+        self, table: str, night: dt.date, purpose: str, times: NightTimes
+    ) -> FetchRecord | None:
         """One try to fetch the Night's rows of a table, if the retry rule allows one
         now; None when it does not, or when the try fails (recorded by the fetcher)."""
-        if self._eso_silent:
+        if self._eso_silent or self._refused(table, night):
             return None
         rules = self.settings.run_rules
         window = last_at_or_before(self.now, fetch_time(self.settings.eso.fetch_time_utc))
         failed = [t for t, _ in self.fetcher.failed_tries(table, *self._span(table, night))]
         today = [t for t in failed if t >= window]
-        if len(today) >= rules.file_retries:
+        allowed = rules.file_retries if self.now < times.slow_from else 1
+        if len(today) >= allowed:
             return None
         if today and self.now - today[-1] < dt.timedelta(minutes=rules.retry_spacing_min):
             return None
@@ -484,13 +568,35 @@ class ParanalCheck:
             log.error("Paranal check, Night of %s: %s not fetched: %s", night, table, e)
             self.errors.append(f"{table} {night}: {e}")
             return None
-        except (eso.EsoFetchFailed, eso.EsoFormatError, eso.WriteOnceError) as e:
+        except eso.EsoFormatError as e:  # ESO answered, in a layout the reader refuses
+            self.rows.refuse(night, table, self.fetcher.now(), str(e))
+            log.error("Paranal check, Night of %s: ESO's answer for %s was refused, and is "
+                      "not asked for again until ESO answers properly: %s",
+                      night, table, e)  # fmt: skip
+            self.errors.append(f"{table} {night}: refused: {e}")
+            return None
+        except (eso.EsoFetchFailed, eso.WriteOnceError) as e:
             self._eso_silent = isinstance(e, eso.EsoFetchFailed)
-            left = rules.file_retries - len(today) - 1
+            left = allowed - len(today) - 1
             log.error("Paranal check, Night of %s: fetching %s failed (%d more tries today): "
                       "%s", night, table, left, e)  # fmt: skip
             self.errors.append(f"{table} {night}: {e}")
             return None
+
+    def _refused(self, table: str, night: dt.date) -> bool:
+        """Whether ESO's last answer for this table and Night was refused by the reader
+        and stands: no answer for the table (of any Night) has been accepted since. Once
+        one has, the refusal is lifted and the table is asked for again."""
+        refused = self.rows.refusals().get((night, table))
+        if refused is None:
+            return False
+        accepted = self.fetcher.last_fetch_at(table)
+        if accepted is None or accepted <= refused[0]:
+            return True
+        self.rows.lift(night, table)
+        log.info("Paranal check, Night of %s: ESO answers for %s again; it is asked for again",
+                 night, table)  # fmt: skip
+        return False
 
     # -- one Night's record -----------------------------------------------------------
     def _build(
@@ -543,12 +649,18 @@ class ParanalCheck:
         have = set(self.nights.on_ssd())
         lost = sorted((d for d, s in states.items() if s == FINAL and d not in have), reverse=True)
         for night in lost[:RESTORE_PER_TICK]:
-            if self.nights.restore(night) is not None:
-                self._came_back = True
-            else:
-                log.error("Paranal check, Night of %s: recorded final, but /data has no "
-                          "store for it", night)  # fmt: skip
-                self.errors.append(f"{night}: recorded final, but /data has no store for it")
+            try:
+                if self.nights.restore(night) is not None:
+                    self._came_back = True
+                    continue
+                error = "recorded final, but there is no store on /data for it"
+            except StorageUnresponsive:
+                raise
+            except Exception as e:  # a store that cannot be read: the other Nights go on
+                error = f"its store on /data could not be read: {e!r}"
+            log.error("Paranal check, Night of %s: %s", night, error)
+            self.errors.append(f"{night}: {error}")
+            self._failed[night] = error
 
     def _restore_report_copy(self) -> None:
         """Put the newest report's copy back on the SSD from ``/data`` when it is not
@@ -585,6 +697,59 @@ class ParanalCheck:
                 if s == CLOSED and d not in have and self._first_fetches(d) is not None
             ]
         return sorted(gone)
+
+    # -- what is behind ----------------------------------------------------------------
+    def _behind(self, states: Mapping[dt.date, str], scope: Scope) -> list[dict]:
+        """Each problem the "Paranal check behind" alert stands for, as {night, problem}
+        (the module's text says which count, and from when)."""
+        grace = dt.timedelta(hours=self.settings.alerts.paranal_behind_h)
+        refused = self.rows.refusals()
+        out: list[dict] = []
+
+        def add(night: dt.date, problem: str) -> None:
+            out.append({"night": night.isoformat(), "problem": problem})
+
+        night = scope.first
+        while night <= scope.last:
+            state = states.get(night)
+            if state in (None, PROVISIONAL):  # unfinished: a fetch may be late or refused
+                times = self._times(night)
+                due = times.first_due if state is None else times.refetch_due
+                if self.now >= due + grace:
+                    late = int((self.now - due) / _HOUR)
+                    what = ("no ESO data", "download") if state is None else (
+                        "still provisional", "re-fetch")  # fmt: skip
+                    lacking = self._lacking(night, None if state is None else due)
+                    add(night, f"{what[0]} {late} h after its {what[1]} was due "
+                               f"({utc_text(due)}): {lacking}")  # fmt: skip
+                for table in ESO_TABLES:
+                    if (night, table) in refused:
+                        error = refused[night, table][1][:_ERROR_CHARS]
+                        add(night, f"ESO's answer for {table} is not in the layout the reader "
+                                   "knows, and is not asked for again until ESO answers "
+                                   f"properly: {error}")  # fmt: skip
+            if night in self._failed:
+                add(night, "its record could not be built, written or put back: "
+                           f"{self._failed[night][:_ERROR_CHARS]}")  # fmt: skip
+            night += _DAY
+        for night, state, detail in self.rows.recorded_since(self.now - grace):
+            if state == CLOSED:
+                add(night, f"closed without a final record: {detail}")
+            elif detail == CONFLICT_DETAIL:
+                add(night, "its final store on /data held another record, which was kept")
+        return out
+
+    def _lacking(self, night: dt.date, since: dt.datetime | None) -> str:
+        """Which of the Night's ESO tables have no stored fetch (made at or after
+        ``since``), each with its last failed try."""
+        parts = []
+        for table in ESO_TABLES:
+            if self._stored(table, night, since) is not None:
+                continue
+            tries = self.fetcher.failed_tries(table, *self._span(table, night))
+            last = tries[-1][1][:_ERROR_CHARS] if tries else "no try recorded"
+            parts.append(f"{table}: {last}")
+        return "; ".join(parts) or "both ESO answers are stored, but the record is not written"
 
     # -- the panel and the report --------------------------------------------------------
     def _waiting(self, states: Mapping[dt.date, str], scope: Scope) -> list[dict]:
