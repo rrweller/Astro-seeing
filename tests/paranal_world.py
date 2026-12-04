@@ -178,6 +178,7 @@ def night_record(
     mass_off: int = 0,
     ifs: bool = True,
     gfs_hours: tuple[int, ...] = (18, 24),
+    gfs_arriving: bool = False,
 ) -> dict:
     """The record of the Night of ``evening`` as the Paranal step builds it. GFS's 18z
     run and IFS's 12z run of that evening are in before sunset (the primary runs) and
@@ -185,7 +186,8 @@ def night_record(
     measures ``measured`` at every dark hour but the last ``mass_off``, and DIMM 0.3″
     more. ``ifs=False``: IFS has no run. ``gfs_hours``: GFS's runs, in hours from 00 UTC
     of the evening date, each fetched 3.75 h later (the first has ``forecast``, the
-    others 0.1″ less)."""
+    others 0.1″ less). ``gfs_arriving``: the first of them was still arriving at sunset,
+    with steps 0-8 in and the rest a day later."""
     from astroseeing.forecast.paranal.nights import Family, build_night
     from astroseeing.forecast.tonight.sun import night_start, sun_track
 
@@ -197,7 +199,10 @@ def night_record(
 
     def run(model, hour, k, fetched_h, **kw):
         run_time = day + dt.timedelta(hours=hour)
-        return stored_run(model, run_time, ids + k, day + dt.timedelta(hours=fetched_h), **kw)
+        fetched = day + dt.timedelta(hours=fetched_h)
+        if model == "gfs" and k == 1 and gfs_arriving:
+            fetched = {s: fetched + dt.timedelta(days=1 if s > 8 else 0) for s in range(49)}
+        return stored_run(model, run_time, ids + k, fetched, **kw)
 
     runs = [
         run("gfs", hour, k, hour + 3.75, free=forecast - (0.1 if k > 1 else 0.0))

@@ -160,20 +160,27 @@ function pairsTable(last, tz, reasons) {
   return [el("div", { class: "table-wrap", tabindex: "0", role: "region", "aria-label": "Last night's hourly pairs" }, el("table", { class: "check-pairs" }, el("thead", {}, head), body)), used.size ? key : null];
 }
 
-/** One family's primary run for the Night: the run, or why it has none that is used
- *  (the file's `run_reason`; a stale run keeps its time). */
+/** One family's primary run for the Night, as the file gives it: the newest run that
+ *  was complete at sunset; or, when none was, the newest one still arriving, with the
+ *  steps it had; or why it has none that is used (`run_reason`; a stale run keeps its
+ *  time). */
 function runLine(family, tz, sunset, rules) {
-  const item = el("li", { dataset: { family: family.family, run: family.run_reason ?? "used" } }, el("span", { class: "run-model", text: family.name }), ": ");
+  const used = family.run_complete_at_sunset ? "used" : "arriving";
+  const item = el("li", { dataset: { family: family.family, run: family.run_reason ?? used } }, el("span", { class: "run-model", text: family.name }), ": ");
   const by = sunset ? ` (${clockLabel(sunset, tz)})` : "";
   if (family.run_time === null) {
     item.append(el("span", { class: "stale", text: `no run was fetched by sunset${by}.` }));
     return item;
   }
-  const run = `run ${runLabel(family.run_time)}, its newest fetched by sunset${by}`;
+  const label = `run ${runLabel(family.run_time)}`;
   if (family.run_reason === "stale_run") {
-    item.append(el("span", { class: "stale", text: `${run}, was more than ${rules.stale_after_h} hours old by then: stale, so it is not used.` }));
+    item.append(el("span", { class: "stale", text: `${label}, its newest fetched by sunset${by}, was more than ${rules.stale_after_h} hours old by then: stale, so it is not used.` }));
     return item;
   }
+  const steps = `${family.steps_at_sunset} ${family.steps_at_sunset === 1 ? "step" : "steps"}`;
+  const run = family.run_complete_at_sunset
+    ? `${label}, its newest complete at sunset${by}`
+    : `${label}, still arriving at sunset${by}: there was no complete run under ${rules.stale_after_h} hours old, so it is scored on the ${steps} it had`;
   const every = family.step_h === 1 ? "a value every hour" : `a value every ${family.step_h} hours`;
   item.append(`${run}; ${family.level_count} pressure levels; ${every}.`);
   return item;

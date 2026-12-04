@@ -325,6 +325,7 @@ def _last_night(record: Mapping, cn2_models: Sequence[str]) -> dict:
                 "run_time": primary["run_time"],
                 "run_reason": primary["reason"],
                 "steps_at_sunset": primary["steps_at_sunset"],
+                "run_complete_at_sunset": primary["complete_at_sunset"],
                 "step_h": primary["step_h"],
                 "min_matched_hours": record["matched"][family][cn2_models[0]]["min_matched_hours"],
                 "level_count": None if run is None else run["level_count"],

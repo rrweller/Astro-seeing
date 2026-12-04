@@ -294,12 +294,16 @@ def build_report(
 
 
 def _primary_run(primary: Mapping) -> str:
-    """A Night's primary run as the list of Nights names it: its time, "no run", or its
-    time marked stale (a stale run is named, and gives nothing)."""
+    """A Night's primary run as the list of Nights names it: its time (a run complete
+    at sunset), "no run", its time marked stale (a stale run is named, and gives
+    nothing), or its time with the steps it had (no run was complete at sunset)."""
     if primary["run_time"] is None:
         return "no run by sunset"
     if primary["reason"] == "stale_run":
         return f"{primary['run_time']} (stale at sunset, not used)"
+    if not primary["complete_at_sunset"]:
+        steps = primary["steps_at_sunset"]
+        return f"{primary['run_time']} (not complete at sunset: the {steps} steps it had)"
     return primary["run_time"]
 
 

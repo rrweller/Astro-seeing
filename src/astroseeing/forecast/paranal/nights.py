@@ -124,7 +124,9 @@ def build_night(
     primaries: dict[str, Primary] = {}
     matched: dict[str, dict] = {}
     for family, f in families.items():
-        p = primaries[family] = primary_run(family, f.step_h, runs, sun.sunset, stale_after_h)
+        p = primaries[family] = primary_run(
+            family, f.step_h, runs, night, sun.sunset, stale_after_h
+        )
         matched[family] = {
             cn2: _matched_entry(match(forecast_hours(night, cn2, p), eso_hours.values()), night)
             for cn2 in cn2_models
@@ -256,6 +258,7 @@ def _primary_entry(p: Primary, family: Family) -> dict:
         "run_id": None if p.run is None else p.run.run_id,
         "run_time": None if p.run is None else utc_text(p.run.run_time),
         "steps_at_sunset": len(p.steps),
+        "complete_at_sunset": p.complete,
         "reason": p.reason,
     }
 

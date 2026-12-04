@@ -88,15 +88,16 @@
           "items": {
             "type": "object",
             "required": ["family", "model", "name", "run_time", "run_reason", "steps_at_sunset",
-                         "step_h", "min_matched_hours", "level_count", "model_ground_m", "cn2"],
+                         "run_complete_at_sunset", "step_h", "min_matched_hours", "level_count", "model_ground_m", "cn2"],
             "additionalProperties": false,
             "properties": {
               "family": {"$ref": "#/$defs/id"},
               "model": {"$ref": "#/$defs/id"},
               "name": {"type": "string", "minLength": 1},
-              "run_time": {"description": "The primary run: the family's newest run fetched by Paranal's sunset; null when there is none.", "$ref": "#/$defs/utc_time_or_null"},
+              "run_time": {"description": "The primary run: the family's newest run that was complete for the Night at Paranal's sunset and not stale; when there is none, its newest run with a step fetched by sunset; null when there is no such run either.", "$ref": "#/$defs/utc_time_or_null"},
               "run_reason": {"description": "Why the family has no usable primary run, else null. A stale run keeps its run_time.", "enum": ["no_run", "stale_run", null]},
               "steps_at_sunset": {"description": "The steps of the primary run that were fetched by sunset.", "$ref": "#/$defs/count"},
+              "run_complete_at_sunset": {"description": "Whether the primary run had, by sunset, every one of its steps that falls on a counted hour of the Night. False: no complete run under the stale age was there, and this one is scored on the steps it had.", "type": "boolean"},
               "step_h": {"description": "Hours between the forecast model's steps.", "type": "integer", "minimum": 1},
               "min_matched_hours": {"description": "The matched hours a Night needs to be scored.", "type": "integer", "minimum": 1},
               "level_count": {"type": ["integer", "null"], "minimum": 1},

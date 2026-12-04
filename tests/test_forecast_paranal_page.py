@@ -251,6 +251,26 @@ def test_from_20_scored_nights_the_numbers_carry_intervals_and_a_final_night_say
     assert b.eval("document.getElementById('check-report')") is None  # no report yet
 
 
+def test_the_run_used_is_named_complete_or_still_arriving(case, ephemeris):
+    """GFS's 18z run was complete at sunset in the tick's own file; in a Night where no
+    run was, the newest one is named with the steps it had."""
+    b = case.open()
+    gfs = text(b, "#paranal-check .check-runs li[data-family=gfs]")
+    assert "run 18 UTC 1 Dec, its newest complete at sunset" in gfs
+    assert b.eval("document.querySelector('.check-runs li[data-family=gfs]').dataset.run") == (
+        "used"
+    )
+    paranal = load_settings().places["paranal"]
+    case.put_panel(build_panel([night_record(EVENING, paranal, ephemeris, gfs_arriving=True)]))
+    b = case.open()
+    gfs = text(b, "#paranal-check .check-runs li[data-family=gfs]")
+    assert "run 18 UTC 1 Dec, still arriving at sunset" in gfs
+    assert "no complete run under 24 hours old, so it is scored on the 9 steps it had" in gfs
+    assert b.eval("document.querySelector('.check-runs li[data-family=gfs]').dataset.run") == (
+        "arriving"
+    )
+
+
 def test_a_stale_run_and_a_missing_run_are_named_as_such(case, ephemeris):
     """GFS's newest run at sunset was 35 h old and IFS had none: neither is described as
     a run that was used, and their hours say why they are empty."""

@@ -100,6 +100,7 @@ def test_the_panel_gives_last_nights_pairs_with_esos_quartiles(records):
     # the numbers the page's sentences use come with the file
     assert panel["rules"] == {"min_samples": 10, "stale_after_h": 24.0, "refetch_after_days": 3}
     assert (gfs["run_reason"], gfs["steps_at_sunset"]) == (None, 49)
+    assert gfs["run_complete_at_sunset"] is True
     assert len(newest["provenance"]["manifest_run_ids"]) == 3
     assert last["eso"]["MASS"]["sha256"] == newest["eso"]["paranal-mass"]["sha256"]
 
@@ -181,6 +182,23 @@ def test_the_panel_lists_the_newest_nights_without_a_record_and_counts_the_rest(
     validate(panel, "f1-paranal-check/1")
     assert (panel["waiting"], panel["waiting_earlier"]) == (waiting[4:], 4)
     assert listed_waiting(waiting[:3]) == (waiting[:3], 0)
+
+
+def test_a_primary_run_that_was_still_arriving_is_named_with_the_steps_it_had(paranal, ephemeris):
+    """No run was complete at sunset, so GFS's 18z run is scored on the 9 steps it had:
+    the panel's file and the report's list of Nights say so."""
+    record = night_record(EVENING, paranal, ephemeris, gfs_arriving=True)
+    panel = build_panel([record], cn2_models=CN2)
+    validate(panel, "f1-paranal-check/1")
+    gfs = panel["last_night"]["families"][0]
+    assert (gfs["run_time"], gfs["run_reason"]) == ("2026-12-01T18:00:00Z", None)
+    assert (gfs["run_complete_at_sunset"], gfs["steps_at_sunset"]) == (False, 9)
+    nights = build_report([record], now=NOW, written_by=COMMIT).split("## Nights\n")[1]
+    assert "2026-12-01T18:00:00Z (not complete at sunset: the 9 steps it had): " in nights
+    # a complete run is named by its time alone
+    whole = night_record(EVENING, paranal, ephemeris)
+    nights = build_report([whole], now=NOW, written_by=COMMIT).split("## Nights\n")[1]
+    assert "| 2026-12-01T18:00:00Z: Osborn–Sarazin" in nights
 
 
 def test_a_stale_primary_run_is_named_as_stale(paranal, ephemeris):

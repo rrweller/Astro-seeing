@@ -91,7 +91,8 @@ def test_a_record_pairs_each_familys_primary_run_with_esos_hour_values(sun, para
     ]
     assert r["primary"]["gfs"] == {
         "model": "gfs", "name": "GFS", "step_h": 1, "run": "gfs-20261201T18Z", "run_id": 2,
-        "run_time": "2026-12-01T18:00:00Z", "steps_at_sunset": 49, "reason": None,
+        "run_time": "2026-12-01T18:00:00Z", "steps_at_sunset": 49, "complete_at_sunset": True,
+        "reason": None,
     }  # fmt: skip
     free = r["matched"]["gfs"]["osborn_sarazin"]["series"]["free_atmosphere"]
     k = r["hours"].index("2026-12-02T03:00:00Z")

@@ -4,10 +4,14 @@ scored for a Night, and what it gives for each of the Night's hours.
 - **Stored run** (:class:`StoredRun`): one run's stored values at Paranal (the place
   store's document) with the time each of its steps was fetched (the manifest's step
   tries: the time of the tick that fetched it).
-- **Primary run** (:func:`primary_run`): per forecast family, the newest run with at
-  least one step fetched at or before the Night's sunset at Paranal, and only the steps
-  it had by then: what the page showed at sunset. No such run: every hour is ``no_run``.
-  A primary run older than the stale limit at sunset: every hour is ``stale_run``.
+- **Primary run** (:func:`primary_run`; Riley, 2026-12-04, D90 item 2): per forecast
+  family, the newest run that was complete for the Night at its sunset at Paranal and
+  not older than the stale limit. **Complete for the Night** (:meth:`StoredRun.complete_for`)
+  means every one of the run's steps that falls on a counted hour of the Night was
+  fetched by sunset, so a run still arriving never costs a Night. Only when there is no
+  such run: the newest run with any step fetched by sunset, with only the steps it had
+  by then; older than the stale limit, every hour is ``stale_run``. No run with a step
+  by sunset: every hour is ``no_run``.
 - **Hours** (:func:`forecast_hours`): the run's stored step at each of the Night's 24
   hours, by the place store's own rule (``store.run_step``), or the reason it has none.
   Nothing is filled, interpolated or taken from another run.
@@ -104,34 +108,59 @@ class StoredRun:
             s for s in self.steps if s in self.fetched_at and self.fetched_at[s] <= when
         )
 
+    def complete_for(self, hours: Collection[dt.datetime], when: dt.datetime) -> bool:
+        """Whether, by ``when``, the run had every one of its steps that falls on one of
+        ``hours`` (the Night's counted hours). A step elsewhere may be missing: it could
+        not add an hour to the Night. A run with no step on any of them is not complete."""
+        needed = {s for s in self.doc["steps_expected"] if self.run_time + s * _HOUR in hours}
+        return bool(needed) and needed <= self.steps_by(when)
+
 
 @dataclass(frozen=True)
 class Primary:
     """A family's primary run for one Night: the run (None: there was none), the steps
-    it had at sunset, and why it gives nothing at all (``no_run``, ``stale_run``)."""
+    it had at sunset, whether it was complete for the Night by then, and why it gives
+    nothing at all (``no_run``, ``stale_run``)."""
 
     family: str
     step_h: int
     run: StoredRun | None
     steps: frozenset[int]
     reason: str | None
+    complete: bool = False
 
 
 def primary_run(
     family: str,
     step_h: int,
     runs: Sequence[StoredRun],
+    night: CheckNight,
     sunset: dt.datetime,
     stale_after_h: float,
 ) -> Primary:
-    """The family's primary run for the Night whose sunset is ``sunset``, among ``runs``
+    """The family's primary run for ``night``, whose sunset is ``sunset``, among ``runs``
     (``step_h``: the hours between the family's steps, for a Night without a run)."""
-    had = [(r.run_time, r) for r in runs if r.family == family and r.steps_by(sunset)]
+    had = [r for r in runs if r.family == family and r.steps_by(sunset)]
     if not had:
         return Primary(family, step_h, None, frozenset(), "no_run")
-    run = max(had, key=lambda x: x[0])[1]
-    stale = (sunset - run.run_time) / _HOUR > stale_after_h
-    return Primary(family, step_h, run, run.steps_by(sunset), "stale_run" if stale else None)
+    counted = frozenset(night.counted_hours)
+
+    def stale(run: StoredRun) -> bool:
+        return (sunset - run.run_time) / _HOUR > stale_after_h
+
+    whole = [r for r in had if not stale(r) and r.complete_for(counted, sunset)]
+    if whole:
+        run = max(whole, key=lambda r: r.run_time)
+        return Primary(family, step_h, run, run.steps_by(sunset), None, complete=True)
+    run = max(had, key=lambda r: r.run_time)  # none complete: the newest, as it stood
+    return Primary(
+        family,
+        step_h,
+        run,
+        run.steps_by(sunset),
+        "stale_run" if stale(run) else None,
+        complete=run.complete_for(counted, sunset),
+    )
 
 
 def forecast_hours(night: CheckNight, cn2_model: str, primary: Primary) -> ForecastHours:
