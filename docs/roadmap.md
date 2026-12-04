@@ -18,8 +18,6 @@
 
 Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions edit only the state word and the link, or delete the whole entry once the item is finished, per `docs/agents/session-handoff.md`; the blank lines between entries are deliberate.
 
-- `C13` · **in-progress** · cloud · F1 coordinator, reusable: one run takes up to 5 ready F1 cloud tickets (you answer questions) · waits for: F1-19 needs C8 (ESO fetcher) merged; F1-20 needs F1-19 · ticket: none
-
 - `C14` · **ready** · cloud · Fix the map page's flaky cell-click browser tests · ticket: none yet
 
 - `C15` · **ready** · cloud · Calibration matching: hour values, matched hours, Nights, counts and reasons · [#117](https://github.com/rrweller/Astro-seeing/issues/117)
@@ -113,7 +111,6 @@ Colors show each item's state (legend at the bottom). The arrows show what has t
 ```mermaid
 flowchart LR
   subgraph cloud["Cloud"]
-    C13["C13 · F1 coordinator (reusable)"]
     C14["C14 · Map-page test fix"]
     C15["C15 · Calibration matching #117"]
     C16["C16 · Site model series #118"]
@@ -231,8 +228,6 @@ flowchart LR
   classDef needsyou fill:#fb8f44,stroke:#bc4c00,color:#1f2328
   classDef blocked fill:#ffebe9,stroke:#cf222e,color:#1f2328
   %% Status lines: one per item, each followed by a `%% ---` spacer. Sessions change only the last word.
-  class C13 inprogress
-  %% ---
   class C14 ready
   %% ---
   class C15 ready
@@ -335,7 +330,6 @@ Items in a wave can run at the same time. A later wave usually depends on an ear
 
 | Wave | ID | Needs you? | Touches |
 |---|---|---|---|
-| 4+ | C13 | yes: answer the helpers' questions | runs the ready F1 cloud tickets, up to 5 per run (see their rows) |
 | 1 | C14 | no | `tests/test_forecast_map_page.py`; `web/forecast/` only if the page itself is at fault |
 | 4 | C15 | no | new `calibration/` package: matching |
 | 4 | C16 | no | `calibration/` site model series (reads `repro/` and `physics/`, changes neither) |
@@ -400,7 +394,6 @@ Parallel sessions would otherwise take the same number.
 
 | D-number | Item |
 |---|---|
-| D94 | C13 |
 | D96 | C14 |
 | D97–D103 | K9a to K9g, in order |
 | D104–D107 | C15 to C18, in order |
@@ -419,43 +412,6 @@ Parallel sessions would otherwise take the same number.
 ## Prompts
 
 Every prompt has the same first sentence, which loads the session protocol. Most put a slash command in front of it on the same line, which starts that item's main skill. Copy everything inside the box and send it as one message. If a session ever shows the skill without the rest of the prompt (it shouldn't), send the prompt again without the slash command as the next message.
-
-### C13. F1 coordinator (reusable)
-
-Paste this prompt into a new chat each time C13 is `ready`. One run takes the F1 cloud tickets that are ready, up to 5, each with its own helper agent, and you answer the helpers' questions in that one chat. It merges each PR itself under D93 and keeps the roadmap current. At the end it sets C13 up for the next run (`ready`, naming the tickets), sets it `blocked` with the reason, or deletes it when no F1 cloud tickets are left. Tickets it can't run (the two CT tickets, or one waiting on something outside F1) it names, so you can start them with their own prompts. It has no slash command, because a coordinator can't pass one on (D93); each helper loads the tdd and code-review skills itself.
-
-```text
-Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C13.
-
-Skills: you coordinate and write no feature code yourself. Each helper agent loads mattpocock-skills:tdd and mattpocock-skills:code-review with its own Skill tool (the helper brief below says so). The implement skill can't be loaded by an agent; tdd, then code-review, then commit is the same work.
-
-You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access), coordinating one run of F1 build tickets. Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, docs/roadmap.md, the F1 spec #47, and D93 in docs/decisions.md. If pixi is missing, install it (curl -fsSL https://pixi.sh/install.sh | sh), then run pixi install --locked. Riley allows this session and its helpers to push one new branch per ticket and the handoff's direct commits to dev, whatever branch the session was given.
-
-The run: the frontier is every F1 item with `runs-on:cloud` whose roadmap state is `ready` and whose ticket's Blocked by line has only closed issues (a line naming a roadmap item in words, like F1-19's "roadmap item C8", waits until that item is gone from the roadmap). Take tickets from the frontier in roadmap order, at most 3 helpers at once, up to 5 tickets per run; a merge may add new tickets to the frontier mid-run. Claim C13 at the start (ready → in-progress).
-
-For each ticket you take:
-1. Claim it: the roadmap status commit (<ID> ready → in-progress) and the ticket claim in docs/agents/issue-tracker.md.
-2. Start one helper with the Agent tool: subagent_type general-purpose, run_in_background true, isolation "worktree", with the helper brief below filled in.
-3. A helper that returns a question for Riley: put it to Riley here in plain language (CLAUDE.md, "Asking Riley questions"), naming the ticket, and pass his answer back with SendMessage. Riley answers; you relay.
-4. A helper that returns a PR: status commit <ID> in-progress → review with the PR link, and subscribe to the PR. Merge it yourself (you're authorized under D93) once every condition in docs/agents/session-handoff.md "Merging into dev" holds. A red check or a serious review finding goes back to that helper with SendMessage; once fixed, re-check.
-5. After each merge: close the ticket with a comment linking the PR, delete the item from the roadmap and sweep (the handoff), tell Riley in one line what merged, then fill free helper slots from the frontier until the run has taken 5 tickets.
-
-Helper brief (fill in <ID>, <N>, <D>; F1-n's D-number is D70+n):
-"You implement roadmap item <ID>, ticket #<N>, on rrweller/Astro-seeing, in your own worktree on a new branch from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, ticket #<N> with its comments, the F1 spec #47, and the decisions and research notes the ticket names. First load mattpocock-skills:tdd with your Skill tool and build test-first at the ticket's seams. Run single test files as you go, and pixi run lint and pixi run test at the end. Then load mattpocock-skills:code-review, review your branch against origin/dev, and fix what it finds. Load any other skill the ticket's Suggested skills line names that your Skill tool offers. Log non-trivial choices as <D>. Commit, push the branch, and open a PR into dev: the description says it completes <ID> and closes #<N>, marks each acceptance criterion met or not (with why), and lists the review's findings and what you did about each. Leave docs/roadmap.md, the ticket's state and the merge to the coordinator. A choice that belongs to Riley (an ambiguous rule, an [ASK] in AGENTS.md, anything the ticket says to ask) ends your turn: return the question with the options and your recommendation. Return: the PR number, the lint and test results, review findings fixed and left open, and any question."
-
-Pacing: helpers notify you when they finish, and PR events (the check, reviews) wake you. While a helper runs and nothing else is pending, keep one send_later check-in about every 30 min.
-
-The run is done when its tickets are merged, closed and gone from the roadmap (or a blocker only Riley can clear is stated), and no helper is still running. Then set up the next run with one status commit to dev:
-- F1 cloud tickets are on the frontier now: C13 → ready, with "next run: <IDs>" on its board line;
-- F1 cloud tickets remain, but none is on the frontier: C13 → blocked, with "waits for: <what each needs>" on its board line;
-- no F1 cloud tickets remain: delete C13 per the handoff ("roadmap: remove C13 (finished: F1 cloud tickets merged)").
-Report to Riley here:
-- each PR and what it delivered, and anything left open;
-- screenshots from any page ticket;
-- what the next run will take, or why there's no next run yet;
-- for every F1 ticket a coordinator can't run (runs-on:ct, or waiting on something outside F1), tell Riley to start it in its own chat with its roadmap prompt once its wait is over, naming the ticket and the wait.
-Then clean up the helpers' worktrees.
-```
 
 ### C14. Fix the map page's flaky cell-click browser tests
 
