@@ -24,6 +24,7 @@ from astroseeing.forecast.store import PlaceStore
 from astroseeing.forecast.store.days import DayContent, DayStores, NasGuard, finalise_days
 from astroseeing.forecast.verify import ForecastRecords
 from astroseeing.manifest import Manifest
+from astroseeing.paths import StorageUnresponsive
 
 
 class Build:
@@ -181,6 +182,49 @@ def test_hours_for_gives_the_same_hours_before_and_after_the_days_are_finalised(
     assert store.ssd_days("kongsberg") == []
     assert store.hours_for("kongsberg", models, hours) == before
     assert days.path_for("kongsberg", DAY).exists() and days.path_for("kongsberg", day2).exists()
+
+
+def test_runs_on_gives_a_days_runs_from_the_ssd_and_then_from_data(settings, ct):
+    """What the Paranal check reads (ticket #69): every stored run of the given UTC days,
+    with the relocation series Paranal's runs carry, the same before and after the day
+    has moved to ``/data``."""
+    records, store, days = ct
+    docs = store_day(settings, records, store, "paranal", DAY)
+    cn2 = next(iter(docs.values()))["steps"][0]["cn2"]["osborn_sarazin"]
+    # the model's ground is 60 m below the observer here, so its lowest km is not moved
+    assert cn2["seeing_total_relocated_arcsec"] == pytest.approx(cn2["seeing_total_arcsec"])
+    day2 = DAY + dt.timedelta(days=1)
+
+    def by_run(found):
+        return {(d["model"], d["run_time"]): d for d in found}
+
+    want = {(m, t.strftime("%Y-%m-%dT%H:%M:%SZ")): d for (m, t), d in docs.items()}
+    before = store.runs_on("paranal", [DAY - dt.timedelta(days=1), DAY, day2])
+    assert by_run(before) == want and len(before) == len(docs)  # nothing on the other days
+
+    finalise_days(dt.datetime(2026, 11, 28, 12, tzinfo=dt.UTC), settings, records, store,
+                  Build())  # fmt: skip
+    assert store.ssd_days("paranal") == [] and days.path_for("paranal", DAY).exists()
+    assert by_run(store.runs_on("paranal", [DAY, day2])) == want
+
+
+def test_runs_on_does_not_pass_over_a_nas_that_does_not_answer(settings, tmp_path):
+    manifest = Manifest(tmp_path / "state" / "manifest.sqlite")
+
+    class Hung(DayStores):
+        def read(self, place_id, day):
+            time.sleep(2)
+
+    store = PlaceStore(
+        tmp_path / "staging" / "places",
+        days=Hung(tmp_path / "data" / "forecast" / "places"),
+        guard=NasGuard(0.2),
+    )
+    try:
+        with pytest.raises(StorageUnresponsive, match="no answer from the NAS"):
+            store.runs_on("paranal", [DAY])
+    finally:
+        manifest.close()
 
 
 def test_failed_abandoned_and_never_seen_runs_are_final_and_named_in_the_store(settings, ct):

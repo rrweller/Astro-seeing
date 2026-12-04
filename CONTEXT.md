@@ -114,6 +114,48 @@ _Avoid_: daily map, snapshot (alone), archive map
 The short summary of Tonight at a place: how many counted hours are mostly clear, and the range of seeing across the global forecast models.
 _Avoid_: summary, score, rating
 
+### Paranal check
+
+**Paranal check**:
+The nightly comparison of the forecast's seeing at Paranal with ESO's DIMM and MASS measurements; it scores the forecast and never fits or changes a constant.
+_Avoid_: validation (for this), calibration, verification
+
+**Primary run**:
+The run of a forecast model that the Paranal check scores for a Night: the newest run that was complete for the Night at sunset at Paranal and not stale; only when there is none, the newest one with a step fetched by sunset, with the steps it had by then.
+_Avoid_: latest run (for this), best run
+
+**Complete for a Night**:
+Said of a run that had, by sunset at Paranal, every one of its steps that falls on a counted hour of that Night. A step missing elsewhere does not count against it.
+_Avoid_: whole run, finished run (for this)
+
+**Lead time**:
+The hours from a run's start time to the hour it forecasts.
+_Avoid_: forecast age, horizon
+
+**Night record**:
+What the Paranal check keeps for one Night: ESO's hour values, every stored run's values, and the matched hours with the reason for each counted hour that is not matched.
+_Avoid_: score file, matched table (for the whole record)
+
+**Provisional Night**:
+A Night scored from ESO's first answer, fetched the afternoon after it; shown as provisional until its final Night replaces it.
+_Avoid_: preliminary, draft
+
+**Final Night**:
+A Night scored from an answer ESO gave at least three days after the first was due, normally its second: written once and never changed.
+_Avoid_: confirmed, verified (for this)
+
+**Closed Night**:
+A Night that still has no final record 30 days after its first ESO fetch was due: left as it is, never asked of ESO again, and not reopened.
+_Avoid_: abandoned, expired, given up
+
+**Refused answer**:
+An answer from ESO that is not in the layout the reader knows, so nothing from it is stored: that Night's table is not asked for again until ESO has given an answer for that table that the reader accepts.
+_Avoid_: bad answer, format error (in prose)
+
+**Behind**:
+Said of the Paranal check while a finished Night lacks ESO's data a full day after its download was due, or a Night's record cannot be written: what the "Paranal check behind" alert stands for.
+_Avoid_: late (for the whole check), failing
+
 ### Turbulence
 
 **Cₙ² model**:

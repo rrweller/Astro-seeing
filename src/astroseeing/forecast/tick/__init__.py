@@ -18,7 +18,13 @@ Ticket #51 builds steps 1-5 of the spec's order, ticket #59 step 6, ticket #67 s
 6. finalise days: each saved place's UTC days whose runs are all final go from the SSD
    to one Zarr store each on ``/data``, written once (``store.days``). Every call to
    ``/data`` has a timeout, so a hung NAS is logged and tried again next tick; and it
-   comes after publishing, so it never holds the page back.
+   comes after publishing, so it never holds the page back;
+7. the daily Paranal step (the spec's step 8; ticket #69, ``paranal.check``): the ESO
+   fetches that are due, the night records and the weekly report. It also comes after
+   publishing, so the Paranal check's file in a product set (``paranal-check.json``,
+   listed in ``latest.json`` once there is one) is the one the tick before left on the
+   SSD: a new Night shows on the page one tick after it is recorded. What the step
+   finds behind goes to the "Paranal check behind" alert (``alerts``; D90 item 15).
 
 A run's manifest row moves ``seen`` → ``fetching`` → ``fetched`` → ``verified`` →
 ``processed`` (or ``partial`` when some steps are missing, ``failed`` on a format
@@ -54,9 +60,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import astroseeing
+from astroseeing.download.eso import EsoFetcher
 from astroseeing.forecast.alerts import Notifier, TickAlerts
 from astroseeing.forecast.grid import MapGrid, map_grid
 from astroseeing.forecast.http import HttpClient
+from astroseeing.forecast.paranal.check import CheckPaths, ParanalCheck, files_for_set
+from astroseeing.forecast.paranal.panel import PANEL_FILE
 from astroseeing.forecast.places import PlaceHeightMissing, require_looked_up_heights
 from astroseeing.forecast.publish.layers import MapLayers, build_layers
 from astroseeing.forecast.publish.place_file import build_place_file
@@ -128,6 +137,12 @@ class ForecastPaths:
         return self.data / "places"
 
     @property
+    def paranal(self) -> CheckPaths:
+        """The Paranal check's files: working copies under ``products/paranal-check``
+        (not served), the final tables and reports under ``/data`` (ticket #69)."""
+        return CheckPaths(self.products / "paranal-check", self.data / "paranal-check")
+
+    @property
     def sets(self) -> Path:
         return self.products / "sets"
 
@@ -165,6 +180,7 @@ class TickReport:
     map_seconds: float | None = None  # time to build the map layers (ticket #65)
     map_bytes: int | None = None  # the map layers' size, all files
     sunset: dict | None = None  # the sunset map taken by this tick (ticket #67)
+    paranal: dict | None = None  # what the Paranal step did (ticket #69)
 
     def as_dict(self) -> dict:
         return {
@@ -178,6 +194,7 @@ class TickReport:
             "map_seconds": self.map_seconds,
             "map_bytes": self.map_bytes,
             "sunset": self.sunset,
+            "paranal": self.paranal,
         }
 
 
@@ -223,12 +240,15 @@ def tick(
     http: HttpClient | None = None,
     notify: Notifier | None = None,
     day_stores: DayStores | None = None,
+    eso: EsoFetcher | None = None,
 ) -> TickReport:
     """One tick at ``now`` (UTC). ``ephemeris`` is ``solar.sun.load_ephemeris()``'s
     (eph, ts); ``free_bytes`` measures free space on /staging (default: the real disk);
     ``http`` fetches the served ``latest.json`` (``None``: the served-page check is
     skipped); ``notify`` sends the alerts (``None``: they are logged only);
-    ``day_stores`` are the per-place daily stores (default: under ``paths.place_days``)."""
+    ``day_stores`` are the per-place daily stores (default: under ``paths.place_days``);
+    ``eso`` is the shared ESO fetcher for the Paranal check (``None``: no ESO fetch is
+    made and no Night is recorded)."""
     report = TickReport(now)
     try:
         require_looked_up_heights(settings)  # ticket #54: never at a guessed height
@@ -250,6 +270,7 @@ def tick(
                 http,
                 TickAlerts(manifest, settings, notify, now),
                 day_stores or DayStores(paths.place_days),
+                eso,
                 report,
             )
     except TickLocked:
@@ -276,6 +297,7 @@ def _tick(
     http,
     alerts,
     day_stores,
+    eso,
     report,
 ) -> None:
     records = ForecastRecords(manifest)
@@ -338,6 +360,10 @@ def _tick(
         log.exception("taking the sunset map failed")
     latest = _latest_doc(now, settings, places, records, build, grid, layers)
     latest["sunset_maps"] = sunset_maps(paths.products)
+    check_files = files_for_set(paths.paranal)  # as the last tick's Paranal step left them
+    if check_files:
+        files.update(check_files)
+        latest["paranal_check"] = {"file": PANEL_FILE}
     validate(
         {
             **latest,
@@ -356,6 +382,18 @@ def _tick(
     except Exception as e:  # logged and reported; the next tick tries again
         log.exception("finalising days failed")
         report.days = [{"outcome": "error", "error": repr(e)}]
+
+    # 8: the daily ESO fetch and the Paranal check's Nights (also after publishing)
+    try:
+        report.paranal = ParanalCheck(
+            now, settings, manifest, store, paths.paranal, guard,
+            fetcher=eso, ephemeris=ephemeris, build=build,
+        ).run()  # fmt: skip
+    except Exception as e:  # logged and reported; the next tick tries again
+        log.exception("the Paranal check failed")
+        report.paranal = {"nights": [], "errors": [repr(e)], "panel": False, "report": None,
+                          "behind": None}  # fmt: skip
+    alerts.paranal(report.paranal["behind"])  # one alert for the whole check (D90 item 15)
 
     if http is not None:  # 9: is the page served what was just written? (D52 item 10)
         alerts.page(http, paths.latest)

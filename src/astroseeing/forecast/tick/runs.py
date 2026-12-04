@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING
 
 from astroseeing.forecast.column import column_products
 from astroseeing.forecast.grid import nearest_point
+from astroseeing.forecast.paranal.runs import PLACE_ID as PARANAL
 from astroseeing.forecast.publish.place_file import VERDICT_CN2
 from astroseeing.forecast.settings import Area, ForecastSettings, Model, Place
 from astroseeing.forecast.sources.interface import (
@@ -274,7 +275,9 @@ class RunWork:
         file does not read back as written."""
         i, j = nearest_point(fields.lat, fields.lon, place.lat, place.lon)
         at = _at_point(fields, i, j)
-        products = column_products(at, observer_height_m=place.height.metres)
+        products = column_products(
+            at, observer_height_m=place.height.metres, relocation=place.id == PARANAL
+        )
         provenance = self._provenance(run_id)
         doc = run_document(
             place,

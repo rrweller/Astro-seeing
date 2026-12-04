@@ -35,7 +35,7 @@ def place():
 
 
 def test_schema_files_are_plain_json_any_test_can_read():
-    assert set(SCHEMA_FILES) == {"f1-latest/1", "f1-place/1"}
+    assert set(SCHEMA_FILES) == {"f1-latest/1", "f1-place/1", "f1-paranal-check/1"}
     for name in SCHEMA_FILES:
         doc = json.loads(schema_path(name).read_text())
         assert doc["$schema"] == "https://json-schema.org/draft/2020-12/schema"

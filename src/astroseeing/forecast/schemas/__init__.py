@@ -4,7 +4,9 @@ The schemas are JSON Schema (draft 2020-12) files beside this module, so Python
 tests, the publisher and the page's own tests all read the same files:
 
 - ``f1-latest-1.schema.json``: ``latest.json`` (``"schema": "f1-latest/1"``);
-- ``f1-place-1.schema.json``: the per-place file (``"schema": "f1-place/1"``).
+- ``f1-place-1.schema.json``: the per-place file (``"schema": "f1-place/1"``);
+- ``f1-paranal-check-1.schema.json``: the Paranal check panel's file,
+  ``paranal-check.json`` (``"schema": "f1-paranal-check/1"``).
 
 :func:`validate` checks a document with a small built-in validator for the subset
 of keywords these schemas use (D71: no new dependency). Any other keyword is refused
@@ -28,6 +30,7 @@ SCHEMA_DIR = Path(__file__).resolve().parent
 SCHEMA_FILES = {
     "f1-latest/1": "f1-latest-1.schema.json",
     "f1-place/1": "f1-place-1.schema.json",
+    "f1-paranal-check/1": "f1-paranal-check-1.schema.json",
 }
 
 _ANNOTATIONS = {"$schema", "$id", "$comment", "title", "description", "$defs"}

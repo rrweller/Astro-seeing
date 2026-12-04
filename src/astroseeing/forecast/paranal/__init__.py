@@ -20,6 +20,22 @@ Every median of seeing, hourly and nightly, on both sides, is taken in J
 (``median_in_j``, ``quartiles_in_j``). A Night needs 4 matched hours from a forecast
 model with a value every hour and 2 from one with a value every 3 hours
 (``min_matched_hours``). Both are Riley's decisions of 2026-12-03 (D54 as amended, D89).
+
+Around them, the daily step of the forecast tick (ticket #69, D90), in modules that are
+imported by name and not re-exported here:
+
+- ``runs``: the forecast side. A family's primary run for a Night (the newest that was
+  complete for the Night at Paranal's sunset and under 24 h old; with none, the newest
+  with a step fetched by then), its value at each hour or the reason it has none, and
+  the lead-time bins;
+- ``nights``: the night record (ESO's hour values, every stored run, the matched
+  table, provenance), kept on the SSD while provisional and written once to ``/data``
+  as a Zarr store when final;
+- ``check``: ``ParanalCheck``, the tick's step. The ESO fetch at 17:00 UTC and the
+  re-fetch 3 days later through the shared fetcher, the retries (a Night is kept open
+  for 30 days), provisional → final, and what is behind, for the tick's alert;
+- ``panel``: the panel's file in each product set (``f1-paranal-check/1``);
+- ``report``: the weekly Markdown report, written once to ``/data``.
 """
 
 from astroseeing.forecast.paranal.hours import (

@@ -74,6 +74,22 @@ class StoredFile:
     sha256: str
 
 
+def _cn2_values(c, k: int, i: int, j: int) -> dict:
+    """One Cn2 model's stored values at a step; the relocation series only where it was
+    computed (the Paranal check, D54 item 5)."""
+    values = {
+        "j_total": _num(c.j_total[k, i, j]),
+        "j_free": _num(c.j_free[k, i, j]),
+        "hbar_m": _num(c.hbar_m[k, i, j]),
+        "seeing_total_arcsec": _num(c.seeing_total_arcsec[k, i, j]),
+        "seeing_free_arcsec": _num(c.seeing_free_arcsec[k, i, j]),
+    }
+    if c.relocation is not None:
+        values["j_total_relocated"] = _num(c.j_total_relocated[k, i, j])
+        values["seeing_total_relocated_arcsec"] = _num(c.seeing_total_relocated_arcsec[k, i, j])
+    return values
+
+
 def run_document(
     place: Place,
     fields: RunFields,
@@ -104,16 +120,7 @@ def run_document(
                     key: float(getattr(fields, name)[k, i, j]) for key, name in _CLOUD.items()
                 },
                 "cloud_class": cloud_class(total, cloud_classes),
-                "cn2": {
-                    name: {
-                        "j_total": _num(c.j_total[k, i, j]),
-                        "j_free": _num(c.j_free[k, i, j]),
-                        "hbar_m": _num(c.hbar_m[k, i, j]),
-                        "seeing_total_arcsec": _num(c.seeing_total_arcsec[k, i, j]),
-                        "seeing_free_arcsec": _num(c.seeing_free_arcsec[k, i, j]),
-                    }
-                    for name, c in products.models.items()
-                },
+                "cn2": {name: _cn2_values(c, k, i, j) for name, c in products.models.items()},
                 "wind_200hpa_ms": float(products.wind_200hpa_ms[k, i, j]),
                 "fog": {
                     name: "absent" if v is None else float(v[k, i, j])
@@ -124,6 +131,9 @@ def run_document(
             }
         )
     model = fields.model
+    relocation = {
+        name: c.relocation for name, c in products.models.items() if c.relocation is not None
+    }
     return {
         "schema": STORE_SCHEMA,
         "place": place.id,
@@ -141,6 +151,7 @@ def run_document(
             "model_ground_m": float(products.model_ground_m[i, j]),
             "observer_height_m": float(products.observer_height_m[i, j]),
             "raise_m": float(products.raise_m[i, j]),
+            **({"relocation": relocation} if relocation else {}),
         },
         "steps_expected": list(model.steps_h),
         "missing_steps": {str(s): why for s, why in sorted(missing_steps.items())},
@@ -241,6 +252,22 @@ class PlaceStore:
         except OSError:
             log.warning("%s left in place: it holds other files", folder)
         return len(files)
+
+    def runs_on(self, place_id: str, days: Sequence[dt.date]) -> list[dict]:
+        """Every stored run of the given UTC days: from the SSD or, for a day no longer
+        there, from its store on ``/data``. Unlike :meth:`hours_for`, a NAS that does not
+        answer is not passed over: ``StorageUnresponsive`` is raised, because the caller
+        (the Paranal check) needs every run or none."""
+        on_ssd = set(self.ssd_days(place_id))
+        docs: list[dict] = []
+        for day in days:
+            if day in on_ssd:
+                docs += self.day_docs(place_id, day)
+            elif self.days is not None:
+                what = f"read day store {place_id} {day}"
+                content = self.guard.call(what, lambda day=day: self.days.read(place_id, day))
+                docs += [] if content is None else list(content.runs)
+        return docs
 
     # -- reading ----------------------------------------------------------------------
     def hours_for(
@@ -361,6 +388,44 @@ def write_atomic(path: Path, data: bytes, mode: int = 0o644) -> None:
     fsync_dir(path.parent)
 
 
+class WriteOnceError(FileExistsError):
+    """The destination already exists; a file written once is never overwritten."""
+
+
+def write_once(dest: Path, data: bytes, what: str = "files written once") -> str:
+    """Write ``data`` to ``dest`` atomically, refusing to replace anything, and return
+    its SHA-256 (``what``: the kind of file, for the refusal's message).
+
+    The bytes go to a temp file in the same folder (fsync, mode 0644 so no reader
+    depends on its owner), are read back and checked, and the temp file is then
+    hard-linked to ``dest``: ``link`` fails if ``dest`` exists, so even a race can't
+    overwrite a file. The folder is fsynced so the new name is durable.
+    """
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.exists():
+        raise WriteOnceError(f"{dest} already exists; {what} are never overwritten")
+    want = hashlib.sha256(data).hexdigest()
+    fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=f".{dest.name}.", suffix=".part")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, 0o644)
+        got = hashlib.sha256(Path(tmp).read_bytes()).hexdigest()
+        if got != want:
+            raise OSError(f"{tmp}: read back SHA-256 {got}, wrote {want}")
+        try:
+            os.link(tmp, dest)
+        except FileExistsError as e:
+            raise WriteOnceError(f"{dest} already exists; {what} are never overwritten") from e
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+    fsync_dir(dest.parent)
+    return want
+
+
 def fsync_dir(path: Path) -> None:
     fd = os.open(path, os.O_RDONLY)
     try:
@@ -373,9 +438,11 @@ __all__ = [
     "PlaceHours",
     "PlaceStore",
     "StoredFile",
+    "WriteOnceError",
     "reaches",
     "run_document",
     "run_step",
     "utc_text",
     "write_atomic",
+    "write_once",
 ]

@@ -1,7 +1,7 @@
 """Alerts (F1 spec Module 8; D51 item 9, D52 item 10, D82): each condition alerts once
 when it starts and once when it clears, through ``astro-notify``, never every tick.
 
-The tick checks four conditions with :class:`TickAlerts`:
+The tick checks five conditions with :class:`TickAlerts`:
 
 * **stale model**: a model has no complete (``processed``) run newer than 24 h in an
   area the tick works (counted from the forecast's first tick, so a new install is not
@@ -12,9 +12,14 @@ The tick checks four conditions with :class:`TickAlerts`:
   the run's error, which holds the difference);
 * **disk low**: ``/staging`` has less than 20 GB free (the tick then skips fetching);
 * **page not served**: the served ``latest.json``, fetched over HTTP, fails or differs
-  from the one the tick just wrote.
+  from the one the tick just wrote;
+* **Paranal check behind** (Riley, 2026-12-04; D90 item 15): one alert for the whole
+  check, while the tick's Paranal step lists anything as behind: a finished Night still
+  without ESO's data a full day after its download was due, a Night's record that
+  cannot be written, an ESO answer the reader refuses, a Night just closed. A tick whose
+  step could not look leaves it as it was.
 
-The fifth, **no tick for 1 h**, is the download watcher's (``notify.check_once``): every
+The sixth, **no tick for 1 h**, is the download watcher's (``notify.check_once``): every
 finished tick writes a heartbeat (:func:`write_heartbeat`) with the threshold and the
 health summary for the 06:00 daily line, and the watcher reads it
 (:func:`read_heartbeat`, :func:`daily_line`), so it never reads the forecast's run
@@ -31,7 +36,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import logging
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -48,6 +53,7 @@ Notifier = Callable[[str, str, str], None]
 GB = 1e9  # bytes in the settings' gigabytes
 PAGE_CHECK_TIMEOUT_S = 10.0
 _ERROR_CHARS = 300  # of a run's error, in the alert
+_PARANAL_NAMED = 4  # problems of the Paranal check named in its alert; the rest counted
 
 
 @dataclass(frozen=True)
@@ -185,6 +191,28 @@ def page_condition(url: str, written: bytes, served: bytes | None, error: str | 
     )
 
 
+def paranal_condition(behind: Sequence[Mapping[str, str]]) -> Condition:
+    """Active while the Paranal check is behind: ``behind`` is what the tick's Paranal
+    step found, each entry a Night and what is wrong with it (``paranal.check``)."""
+    named = "; ".join(
+        f"Night of {b['night']}: {b['problem'][:_ERROR_CHARS]}" for b in behind[:_PARANAL_NAMED]
+    )
+    more = len(behind) - _PARANAL_NAMED
+    if more > 0:
+        named += f"; and {more} more"
+    return Condition(
+        key="paranal_check_behind",
+        title="Paranal check behind",
+        active=bool(behind),
+        start=f"Problem: the Paranal check is behind. {named}. ESO is asked again by the "
+        "tick itself; a record that cannot be written needs a look. Next: the `paranal` "
+        "part of logs/forecast_tick.log on the CT.",
+        clear="Cleared: no finished Night at Paranal waits for ESO's data or for its record "
+        "any more. A Night that was closed stays closed, and a store that was kept stands: "
+        "the panel lists the Nights without a record.",
+    )
+
+
 class TickAlerts:
     """The alerts one tick checks, sent through ``notify`` (``None``: log only)."""
 
@@ -213,6 +241,11 @@ class TickAlerts:
         except HttpError as e:
             error = str(e)
         return self._send(page_condition(url, latest.read_bytes(), served, error))
+
+    def paranal(self, behind: Sequence[Mapping[str, str]] | None) -> list[str]:
+        """The Paranal check's alert from what its step found (``None``: the step could
+        not look this tick, so the alert stays as it is)."""
+        return [] if behind is None else self._send(paranal_condition(behind))
 
     def models(self, worked: Iterable[tuple[Model, str]]) -> list[str]:
         """The stale and failed-run alerts of each (model, area) the tick works."""

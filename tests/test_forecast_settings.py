@@ -57,6 +57,10 @@ def test_committed_settings_hold_the_decided_values():
     assert s.alerts.no_tick_h == 1
     assert s.eso.fetch_time_utc == "17:00"  # D54 item 8
     assert s.eso.refetch_after_days == 3
+    # Riley, 2026-12-04 (D90 items 8 and 15): full retries for 6 days, then one try a
+    # day until the Night is closed after 30; the alert after a full day
+    assert (s.eso.full_retry_days, s.eso.close_after_days) == (6, 30)
+    assert s.alerts.paranal_behind_h == 24
 
 
 def _write(tmp_path, data, name="forecast.yaml"):
@@ -135,6 +139,8 @@ def test_a_missing_required_value_is_refused_by_name(tmp_path, raw, path):
          r"not an IANA time zone"),
         (lambda r: r["cloud_classes"].update(clear_max_pct=60), r"clear_max_pct < some_cloud"),
         (lambda r: r["eso"].update(fetch_time_utc="5pm"), r"HH:MM"),
+        (lambda r: r["eso"].update(full_retry_days=2), r"full_retry_days .* refetch_after_days"),
+        (lambda r: r["eso"].update(close_after_days=6), r"close_after_days .* full_retry_days"),
         (lambda r: r["run_rules"].update(file_retries="five"), r"must be an integer"),
         (lambda r: r["models"]["gfs"].update(regional="no"), r"must be true/false"),
         (lambda r: r["places"]["kongsberg"]["height"].update(tile=None),

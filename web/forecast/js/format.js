@@ -77,6 +77,14 @@ export function fixed(value, digits) {
   return value.toFixed(digits);
 }
 
+/** A difference to `digits` decimals with its sign and a true minus: "+0.12", "−0.08";
+ *  blank for null, and zero without a sign. */
+export function signed(value, digits) {
+  if (value === null || value === undefined) return "";
+  const text = fixed(Math.abs(value), digits);
+  return value > 0 ? `+${text}` : value < 0 ? `−${text}` : text;
+}
+
 /** A cloud percentage to 0.1 %, without a trailing ".0": "0", "0.3", "91.2", "100".
  *  A trace of cloud is never shown as 0, and a nearly full sky never as 100. */
 export function percent(value) {

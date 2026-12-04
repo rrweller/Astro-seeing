@@ -17,6 +17,12 @@ Rules (D47 items 1, 2, 4 and 6):
   the observer up (D47 item 4). Undefined where the column has no turbulence: NaN,
   counted (``hbar_undefined_no_turbulence``).
 - **Seeing:** ``physics.optics.seeing_arcsec`` (exact 5.307 form, 500 nm, zenith) of J.
+- **Relocation series** (``relocation=True``; Paranal only, D47 item 3, D54 item 2): a
+  second total with O&S 2018's relocation of the model's lowest kilometre to the
+  observatory, J(h) = I(max(h, z_g + 1 km)) + [I(z_g) - I(z_g + 1 km)] with I(x) the
+  integral of Cₙ² above x and z_g the model ground (``physics.groundlayer``, D7), for
+  both Cₙ² models. It is the paper's own for O&S's Cₙ² model and our extension for
+  Tatarskii + HMNSP99, and each column says which (:data:`RELOCATION_LABELS`).
 - **Cloud class** (:func:`cloud_class`): D48 item 6 on the unrounded total cloud.
 - Unstable layers are zeroed and the WMO lapse-rate tropopause is used, as in the
   historical track (D5, D47 item 6): both come with the engine's Cₙ² models.
@@ -34,6 +40,7 @@ import numpy as np
 from astroseeing.constants import OS_SPLIT_HEIGHT
 from astroseeing.forecast.settings import CloudClasses
 from astroseeing.forecast.sources.interface import RunFields
+from astroseeing.physics.groundlayer import relocated_integral_above
 from astroseeing.physics.integrate import weighted_moment_above
 from astroseeing.physics.optics import seeing_arcsec
 from astroseeing.physics.profile import BI2023_MODEL, OS2018_MODEL, Cn2Model, compute_profile
@@ -44,6 +51,13 @@ from astroseeing.qc import QCCounts
 #: RESEARCH §4.4 (79×10⁻⁶ K hPa⁻¹, γ = 9.8×10⁻³ K m⁻¹; Bi et al.'s preset). D72.
 CN2_MODELS: Mapping[str, Cn2Model] = MappingProxyType(
     {"osborn_sarazin": OS2018_MODEL, "tatarskii": BI2023_MODEL}
+)
+
+#: Whose method the relocation series is, by the Cₙ² model's kind (D54 item 2): O&S 2018
+#: relocated their own model's lowest kilometre; doing the same to Tatarskii + HMNSP99
+#: is our extension of their paper.
+RELOCATION_LABELS: Mapping[str, str] = MappingProxyType(
+    {"osborn_sarazin": "os2018", "tatarskii": "our_extension"}
 )
 
 
@@ -57,6 +71,11 @@ class Cn2Column:
     seeing_total_arcsec: np.ndarray
     seeing_free_arcsec: np.ndarray
     qc: QCCounts
+    # The relocation series (only with ``relocation=True``): the total with the model's
+    # lowest kilometre relocated to the observatory, and whose method that is.
+    j_total_relocated: np.ndarray | None = None
+    seeing_total_relocated_arcsec: np.ndarray | None = None
+    relocation: str | None = None
 
 
 @dataclass(frozen=True)
@@ -81,11 +100,13 @@ def column_products(
     fields: RunFields,
     observer_height_m: float | np.ndarray,
     cn2_models: Mapping[str, Cn2Model] = CN2_MODELS,
+    relocation: bool = False,
 ) -> ColumnProducts:
     """Column products for every step and grid point of ``fields``.
 
     ``observer_height_m`` is a scalar (a saved place's height) or an array of the grid's
-    shape (e.g. the model ground, for map cells).
+    shape (e.g. the model ground, for map cells). ``relocation`` adds the O&S relocation
+    series to each Cₙ² model's products (Paranal only).
     """
     ground = np.asarray(fields.model_ground_m, dtype=np.float64)
     wanted = np.broadcast_to(np.asarray(observer_height_m, dtype=np.float64), ground.shape)
@@ -128,8 +149,25 @@ def column_products(
         prof.qc.add_mask("hbar_undefined_no_turbulence", calm)
         with np.errstate(divide="ignore", invalid="ignore"):
             hbar = np.where(calm | none, np.nan, (moment / j_total) ** 0.6)
+        relocated = {}
+        if relocation:
+            above, lowest_km = relocated_integral_above(
+                obs[..., None], prof.cn2, s.z_bot, s.z_top, ground_s, valid=s.valid
+            )
+            j_relocated = np.where(none, np.nan, above[..., 0] + lowest_km)
+            relocated = {
+                "j_total_relocated": j_relocated,
+                "seeing_total_relocated_arcsec": seeing_arcsec(j_relocated),
+                "relocation": RELOCATION_LABELS[model.kind],
+            }
         models[name] = Cn2Column(
-            j_total, j_free, hbar, seeing_arcsec(j_total), seeing_arcsec(j_free), prof.qc
+            j_total,
+            j_free,
+            hbar,
+            seeing_arcsec(j_total),
+            seeing_arcsec(j_free),
+            prof.qc,
+            **relocated,
         )
 
     below_obs = level_valid & (z <= obs[..., None])

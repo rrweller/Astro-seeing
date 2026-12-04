@@ -14,8 +14,11 @@ import json
 
 import pytest
 
+from astroseeing.forecast.alerts import TickAlerts, paranal_condition
 from astroseeing.forecast.http import HttpClient
+from astroseeing.forecast.settings import load_settings
 from astroseeing.forecast.sources import RunRef
+from astroseeing.manifest import Manifest
 
 from fake_http import FakeHttpServer
 from forecast_samples import SAMPLE_RUN, SAMPLES, drop_messages, retime_samples
@@ -259,3 +262,53 @@ def test_an_alert_whose_send_fails_is_sent_at_the_next_tick(world):
     ticks(world, DAY + dt.timedelta(hours=8), DAY + dt.timedelta(hours=9))
     assert world.phone.titles() == ["astro-seeing: forecast disk low"]
     assert calls["n"] == 2
+
+
+# -- the sixth alert: "Paranal check behind" (D90 item 15) -----------------------------------
+# Driven through the tick in ``test_forecast_paranal_tick.py``; here, what the tick's
+# Paranal step hands over (``behind``) against the alert's own state.
+
+LATE = {"night": "2026-12-01", "problem": "no ESO data 24 h after its download was due"}
+
+
+def test_the_paranal_alert_names_the_nights_and_what_is_wrong():
+    refused = {"night": "2026-12-02", "problem": "ESO's answer for paranal-mass was refused"}
+    c = paranal_condition([LATE, refused])
+    assert c.active and c.key == "paranal_check_behind" and c.title == "Paranal check behind"
+    assert "Night of 2026-12-01: no ESO data 24 h after its download was due" in c.start
+    assert "Night of 2026-12-02: ESO's answer for paranal-mass was refused" in c.start
+    many = [{"night": f"2026-12-{d:02d}", "problem": "late"} for d in range(1, 10)]
+    start = paranal_condition(many).start
+    assert "Night of 2026-12-04: late" in start and "2026-12-05" not in start
+    assert "and 5 more" in start
+    assert not paranal_condition([]).active and paranal_condition([]).clear.startswith("Cleared")
+
+
+def test_the_paranal_alert_is_one_for_the_whole_check_and_waits_when_the_step_could_not_look(
+    tmp_path,
+):
+    manifest = Manifest(tmp_path / "manifest.sqlite")
+    try:
+        phone = Phone()
+        now = dt.datetime(2026, 12, 3, 17, tzinfo=dt.UTC)
+        alerts = TickAlerts(manifest, load_settings(), phone, now)
+        assert alerts.paranal([]) == [] and phone.sent == []
+        assert alerts.paranal([LATE]) == ["astro-seeing: Paranal check behind"]
+        # another Night joins, and the step cannot look for a tick: nothing more is sent
+        assert alerts.paranal([LATE, {"night": "2026-12-02", "problem": "late"}]) == []
+        assert alerts.paranal(None) == []
+        assert alerts.paranal([]) == ["astro-seeing: Paranal check behind cleared"]
+        assert alerts.paranal(None) == [] and alerts.paranal([]) == []
+        assert [(t, p) for t, p, _ in phone.sent] == [
+            ("astro-seeing: Paranal check behind", "high"),
+            ("astro-seeing: Paranal check behind cleared", "default"),
+        ]
+
+        def down(message, title, priority):
+            raise ConnectionError("ntfy.sh unreachable")
+
+        failing = TickAlerts(manifest, load_settings(), down, now)
+        assert failing.paranal([LATE]) == []  # not sent, not recorded: tried again
+        assert alerts.paranal([LATE]) == ["astro-seeing: Paranal check behind"]
+    finally:
+        manifest.close()

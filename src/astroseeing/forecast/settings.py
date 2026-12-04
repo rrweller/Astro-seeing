@@ -164,14 +164,22 @@ class RunRules:
 class Alerts:
     no_complete_run_h: float
     no_tick_h: float
+    paranal_behind_h: float  # "Paranal check behind" (D90 item 15)
     staging_min_free_gb: float
     served_latest_url: str  # the page's latest.json as served (D52 item 10)
 
 
 @dataclass(frozen=True)
 class Eso:
+    """When ESO is asked for a Night of the Paranal check (D54 item 8, D90 items 7-8):
+    the daily fetch time, the days to the re-fetch, the days of full retries from the
+    first fetch time (one try a day after them), and the days after which a Night with
+    no final record is closed."""
+
     fetch_time_utc: str
     refetch_after_days: int
+    full_retry_days: int
+    close_after_days: int
 
 
 @dataclass(frozen=True)
@@ -247,6 +255,7 @@ def _parse_settings(raw: Any, source: str) -> ForecastSettings:
     alerts = Alerts(
         no_complete_run_h=al.number("no_complete_run_h", positive=True),
         no_tick_h=al.number("no_tick_h", positive=True),
+        paranal_behind_h=al.number("paranal_behind_h", positive=True),
         staging_min_free_gb=al.number("staging_min_free_gb", positive=True),
         served_latest_url=al.text("served_latest_url"),
     )
@@ -256,9 +265,24 @@ def _parse_settings(raw: Any, source: str) -> ForecastSettings:
         )
     al.done()
     es = root.node("eso")
-    eso = Eso(es.text("fetch_time_utc"), es.integer("refetch_after_days", minimum=1))
+    eso = Eso(
+        fetch_time_utc=es.text("fetch_time_utc"),
+        refetch_after_days=es.integer("refetch_after_days", minimum=1),
+        full_retry_days=es.integer("full_retry_days", minimum=1),
+        close_after_days=es.integer("close_after_days", minimum=1),
+    )
     if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", eso.fetch_time_utc):
         raise es.error(f"fetch_time_utc must be HH:MM (UTC), got {eso.fetch_time_utc!r}")
+    if eso.full_retry_days <= eso.refetch_after_days:
+        raise es.error(
+            f"full_retry_days ({eso.full_retry_days}) must be more than refetch_after_days "
+            f"({eso.refetch_after_days}): the re-fetch gets full retries too"
+        )
+    if eso.close_after_days <= eso.full_retry_days:
+        raise es.error(
+            f"close_after_days ({eso.close_after_days}) must be more than full_retry_days "
+            f"({eso.full_retry_days})"
+        )
     es.done()
     ps = root.node("place_stores")
     place_stores = PlaceStores(

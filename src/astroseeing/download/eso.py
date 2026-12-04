@@ -6,6 +6,7 @@ the historical calibration's 2021–2025 bulk fetch (roadmap K8).
 
 from __future__ import annotations
 
+import copy
 import csv
 import datetime as dt
 import fcntl
@@ -13,9 +14,7 @@ import hashlib
 import json
 import logging
 import math
-import os
 import re
-import tempfile
 import time
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
@@ -28,13 +27,18 @@ import numpy as np
 
 from astroseeing.config import load_config
 from astroseeing.forecast.http import HttpError, HttpUnavailable, RatePacer
-from astroseeing.forecast.store import fsync_dir
+from astroseeing.forecast.store import (
+    WriteOnceError as WriteOnceError,  # this module's own name for it
+)
+from astroseeing.forecast.store import write_once
 from astroseeing.manifest import Manifest
-from astroseeing.paths import probe_store
+from astroseeing.paths import StorageUnresponsive, probe_store
 
 log = logging.getLogger(__name__)
 
 TIME_HEADER = "Date time"
+#: What a refused overwrite calls the files this module writes.
+RAW_FILES = "raw ESO files"
 _CUT = re.compile(r"^# A maximum of (\d+) records were found")
 _TOTAL = re.compile(r"^# A total of (\d+) records were found")
 
@@ -335,6 +339,10 @@ class EsoFetcher:
 
     ``client`` is a ``forecast.http.HttpClient`` (generic User-Agent, one attempt per
     call); ``now``, ``sleep`` and ``monotonic`` are injectable for tests.
+
+    A caller that must never hang (the forecast tick) takes :meth:`bounded`'s copy: by
+    default the raw file's write runs on the calling thread and the fetch lock is waited
+    for without limit, which a NAS that drops after the probe can hold for ever.
     """
 
     def __init__(
@@ -356,6 +364,21 @@ class EsoFetcher:
         self.now, self.sleep, self.monotonic = now, sleep, monotonic
         self.probe = probe or probe_store
         self.pacer = RatePacer(1.0 / self.settings.min_interval_s, monotonic, sleep)
+        self.storage_call: Callable[[str, Callable[[], Any]], Any] | None = None
+        self.lock_wait_s: float | None = None
+
+    def bounded(
+        self, storage_call: Callable[[str, Callable[[], Any]], Any], lock_wait_s: float
+    ) -> EsoFetcher:
+        """This fetcher with every wait on the store bounded: the raw file's write goes
+        through ``storage_call(what, fn)`` (``NasGuard.call``: a NAS that hangs after the
+        probe gives ``StorageUnresponsive`` after its timeout, with nothing recorded), and
+        the fetch lock is waited for at most ``lock_wait_s`` (then :class:`EsoLockBusy`).
+        Manifest work stays on the calling thread; the client, the pacer and the manifest
+        are shared with this fetcher, and what is written is the same."""
+        other = copy.copy(self)
+        other.storage_call, other.lock_wait_s = storage_call, lock_wait_s
+        return other
 
     def fetch(
         self,
@@ -389,7 +412,7 @@ class EsoFetcher:
             fetch_no = len(self.history(table_key, start, end)) + 1
             name = f"{tbl.key}_{label}_fetch{fetch_no}_{_stamp(fetched_at)}.csv"
             dest = self.root / tbl.key / f"{start.astimezone(dt.UTC):%Y}" / name
-            sha = write_once(dest, resp.body)
+            sha = self._write(dest, resp.body)
             rec = FetchRecord(
                 table=tbl.key,
                 start=start,
@@ -422,11 +445,44 @@ class EsoFetcher:
         command) can't take the same number."""
         path = Path(self.manifest.path).parent / "eso-fetch.lock"
         with open(path, "a") as f:
-            fcntl.flock(f, fcntl.LOCK_EX)
+            self._take(f, path)
             try:
                 yield
             finally:
                 fcntl.flock(f, fcntl.LOCK_UN)
+
+    def _take(self, f, path: Path) -> None:
+        """Take the fetch lock: waiting as long as it takes, or with ``lock_wait_s`` at
+        most that long (another fetch may be hanging on the NAS with the lock held)."""
+        if self.lock_wait_s is None:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            return
+        deadline = self.monotonic() + self.lock_wait_s
+        while True:
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return
+            except BlockingIOError:
+                if self.monotonic() >= deadline:
+                    raise EsoLockBusy(
+                        f"{path}: another ESO fetch has held the lock for "
+                        f"{self.lock_wait_s:g} s; nothing was stored"
+                    ) from None
+                self.sleep(0.1)
+
+    def _write(self, dest: Path, body: bytes) -> str:
+        """Write the raw file once; through ``storage_call`` when the fetcher is bounded."""
+        if self.storage_call is None:
+            return write_once(dest, body, RAW_FILES)
+        try:
+            return self.storage_call(
+                f"write {dest.name}", lambda: write_once(dest, body, RAW_FILES)
+            )
+        except StorageUnresponsive:
+            # the write is left to end on its own: if it does, the file has no manifest
+            # row, is never read, and the next fetch takes a new name (its own time)
+            log.error("%s: the NAS did not answer the write; the fetch is not recorded", dest)
+            raise
 
     def bulk(self, table_keys: list[str], first: str, last: str) -> BulkResult:
         """Fetch every table for each UTC calendar month from ``first`` to ``last``
@@ -461,6 +517,14 @@ class EsoFetcher:
             (table_key, _iso(start), _iso(end)),
         )
         return [_record_from_row(r) for r in cur]
+
+    def last_fetch_at(self, table_key: str) -> dt.datetime | None:
+        """When ESO's newest stored answer for this table, of any range, was fetched:
+        the last time the reader accepted what ESO sent for it. None before the first."""
+        r = self.manifest.conn.execute(
+            "SELECT MAX(fetched_at) AS t FROM eso_fetches WHERE table_key=?", (table_key,)
+        ).fetchone()
+        return None if r["t"] is None else dt.datetime.fromisoformat(r["t"])
 
     def failed_tries(
         self, table_key: str, start: dt.datetime, end: dt.datetime
@@ -578,6 +642,11 @@ class EsoFetchFailed(RuntimeError):
     """ESO did not answer usefully within the allowed tries; nothing was stored."""
 
 
+class EsoLockBusy(RuntimeError):
+    """Another ESO fetch held the fetch lock for the whole bounded wait; ESO's answer
+    was not stored (it is asked for again)."""
+
+
 def _transient(e: HttpError) -> bool:
     return isinstance(e, HttpUnavailable) or e.status == 429 or (e.status or 0) >= 500
 
@@ -613,43 +682,3 @@ def read_stored(rec: FetchRecord) -> EsoRows:
         raise StoredFileChanged(f"{rec.path}: SHA-256 {sha} differs from the recorded {rec.sha256}")
     tbl = table(rec.table)
     return parse_csv(tbl, _decode(tbl, data))
-
-
-class WriteOnceError(FileExistsError):
-    """The destination already exists; raw files are never overwritten."""
-
-
-def write_once(dest: Path, data: bytes) -> str:
-    """Write ``data`` to ``dest`` atomically, refusing to replace anything, and return
-    its SHA-256.
-
-    The bytes go to a temp file in the same folder (fsync, mode 0644 so no reader
-    depends on its owner), are read back and checked, and the temp file is then
-    hard-linked to ``dest``: ``link`` fails if ``dest`` exists, so even a race can't
-    overwrite a file. The folder is fsynced so the new name is durable.
-    """
-    dest = Path(dest)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.exists():
-        raise WriteOnceError(f"{dest} already exists; raw ESO files are never overwritten")
-    want = hashlib.sha256(data).hexdigest()
-    fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=f".{dest.name}.", suffix=".part")
-    try:
-        with os.fdopen(fd, "wb") as f:
-            f.write(data)
-            f.flush()
-            os.fsync(f.fileno())
-        os.chmod(tmp, 0o644)
-        got = hashlib.sha256(Path(tmp).read_bytes()).hexdigest()
-        if got != want:
-            raise OSError(f"{tmp}: read back SHA-256 {got}, wrote {want}")
-        try:
-            os.link(tmp, dest)
-        except FileExistsError as e:
-            raise WriteOnceError(
-                f"{dest} already exists; raw ESO files are never overwritten"
-            ) from e
-    finally:
-        Path(tmp).unlink(missing_ok=True)
-    fsync_dir(dest.parent)
-    return want
