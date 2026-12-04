@@ -26,8 +26,9 @@ imported by name and not re-exported here:
 
 - ``runs``: the forecast side. A family's primary run for a Night (the newest that was
   complete for the Night at Paranal's sunset and under 24 h old; with none, the newest
-  under 24 h old with a step on one of the Night's counted hours by then), its value at
-  each hour or the reason it has none, and the lead-time bins;
+  under 24 h old with a step on one of the Night's counted hours by then; failing that,
+  the newest with any step by then, which may be stale), its value at each hour or the
+  reason it has none, and the lead-time bins;
 - ``nights``: the night record (ESO's hour values, every stored run, the matched
   table, provenance), kept on the SSD while provisional and written once to ``/data``
   as a Zarr store when final;

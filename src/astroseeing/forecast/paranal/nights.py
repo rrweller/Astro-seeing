@@ -410,6 +410,10 @@ class NightStore:
         self.ssd, self.data, self.guard = Path(ssd), Path(data), guard
         #: Records on the SSD that could not be read and were set aside (see ``read``).
         self.set_aside: list[str] = []
+        #: Nights whose unreadable record could not be set aside either, and why: the
+        #: file is left where it is, and the Night has no record until someone takes
+        #: it away or the Night's next record is written in its place.
+        self.stuck: dict[dt.date, str] = {}
 
     def ssd_path(self, night: dt.date) -> Path:
         return self.ssd / f"{night.isoformat()}.json"
@@ -435,7 +439,9 @@ class NightStore:
         never the only one; a later one of the same Night becomes ``.unreadable-2``, and
         so on, never replacing an earlier one), logged and listed in ``set_aside`` with
         how many the Night has, and the Night is then built again like any record the
-        SSD has lost."""
+        SSD has lost. If it cannot be set aside (no hard links on this disk, say), it
+        is left where it is and the Night is named in ``stuck`` for the step to report;
+        it is never moved onto a name that is taken."""
         path = self.ssd_path(night)
         if not path.exists():
             return None
@@ -444,7 +450,15 @@ class NightStore:
             if not isinstance(record, dict) or record.get("schema") != NIGHT_SCHEMA:
                 raise ValueError(f"not a {NIGHT_SCHEMA} record")
         except (OSError, ValueError) as e:  # JSON errors are ValueErrors
-            aside, count = self._set_aside(path)
+            try:
+                aside, count = self._set_aside(path)
+            except OSError as failed:
+                if night not in self.stuck:
+                    log.error("%s could not be read (%s) and could not be set aside (%r): "
+                              "left in place", path, e, failed)  # fmt: skip
+                self.stuck[night] = ("its record on the SSD could not be read and could not "
+                                     f"be set aside: {e}; {failed!r}")  # fmt: skip
+                return None
             log.error("%s could not be read (%s): set aside as %s (%d set aside for this "
                       "Night)", path, e, aside.name, count)  # fmt: skip
             self.set_aside.append(f"{night}: its record on the SSD could not be read ({e}); "

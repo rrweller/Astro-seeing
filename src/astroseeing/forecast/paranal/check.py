@@ -398,6 +398,9 @@ class ParanalCheck:
             log.exception("Paranal check: the panel's file was not written")
             self.errors.append(f"the panel's file was not written: {e!r}")
         self.errors += self.nights.set_aside
+        for night, error in self.nights.stuck.items():  # reported, and behind (item 15)
+            self.errors.append(f"{night}: {error}")
+            self._failed.setdefault(night, error)
         if self.fetcher is not None:
             try:
                 behind = self._behind(states, scope)
@@ -599,13 +602,27 @@ class ParanalCheck:
     def _lift_answered(self) -> None:
         """Lift every refusal ESO has answered properly since: an answer for that table,
         of any Night and whoever fetched it, was stored after it. The table is then
-        asked for again, and the refusal is no longer behind."""
-        for (night, table), (refused_at, _) in self.rows.refusals().items():
-            accepted = self.fetcher.last_fetch_at(table)
-            if accepted is not None and accepted > refused_at:
-                self.rows.lift(night, table)
-                log.info("Paranal check, Night of %s: ESO answers for %s again; its refused "
-                         "answer no longer stands", night, table)  # fmt: skip
+        asked for again, and the refusal is no longer behind. A row that cannot be
+        checked (a time set by hand without a time zone cannot be compared) is logged
+        and listed and stands as it is; the other rows and the Nights go on."""
+        try:
+            standing = self.rows.refusals()
+        except Exception as e:
+            log.exception("Paranal check: the refused answers could not be read")
+            self.errors.append(f"the refused answers could not be read: {e!r}")
+            return
+        for (night, table), (refused_at, _) in standing.items():
+            try:
+                accepted = self.fetcher.last_fetch_at(table)
+                if accepted is not None and accepted > refused_at:
+                    self.rows.lift(night, table)
+                    log.info("Paranal check, Night of %s: ESO answers for %s again; its "
+                             "refused answer no longer stands", night, table)  # fmt: skip
+            except Exception as e:  # nothing is guessed about the row: it stands
+                log.exception("Paranal check, Night of %s: the refused answer for %s could "
+                              "not be checked; it stands", night, table)  # fmt: skip
+                self.errors.append(f"{table} {night}: its refused answer could not be checked "
+                                   f"against ESO's fetch times, and stands: {e!r}")  # fmt: skip
 
     # -- one Night's record -----------------------------------------------------------
     def _build(
@@ -829,7 +846,8 @@ class ParanalCheck:
     ) -> str | None:
         """Write a report from every recorded Night once to ``/data`` under ``name``,
         keep its copy for the product sets, and only then record it; None when there is
-        no record yet. :class:`RecordsMissing` while a recorded Night is not on the SSD."""
+        no record yet. :class:`RecordsMissing` while a recorded Night is not on the SSD,
+        or has a file there that is no record and could not be set aside."""
         records = self._loaded()
         if not records:
             return None
@@ -839,6 +857,12 @@ class ParanalCheck:
                 f"{len(missing)} recorded Night(s), {missing[0]} to {missing[-1]}, have no "
                 f"record on the SSD yet; the tick puts them back ({RESTORE_PER_TICK} final "
                 "ones a tick), and a report is never replaced"
+            )
+        if self.nights.stuck:  # (found by ``_loaded``) on the SSD, but no record
+            stuck = sorted(self.nights.stuck)
+            raise RecordsMissing(
+                f"the record on the SSD of {len(stuck)} Night(s), {stuck[0]} to {stuck[-1]}, "
+                "can neither be read nor set aside, and a report is never replaced"
             )
         text = build_report(
             records,

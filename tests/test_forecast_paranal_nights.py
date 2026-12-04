@@ -5,6 +5,7 @@ SSD, final once on ``/data``, which is a temp folder here)."""
 from __future__ import annotations
 
 import datetime as dt
+import os
 
 import pytest
 from paranal_world import DARK, EVENING, UTC, eso_fetched, stored_run
@@ -282,3 +283,25 @@ def test_a_second_unreadable_record_is_kept_beside_the_first(sun, paranal, store
     assert len(store.set_aside) == 3
     assert store.set_aside[2].endswith("set aside as 2026-12-01.json.unreadable-3 (3 set aside)")
     assert store.on_ssd() == []
+
+
+def test_a_file_that_cannot_be_set_aside_is_left_in_place_and_named(
+    sun, paranal, store, monkeypatch
+):
+    """Setting aside fails for another reason than a taken name: the file is no record,
+    stays where it is, and the store says which Night is stuck and why."""
+    store.put_provisional(record(sun, paranal))
+    store.ssd_path(EVENING).write_text("cut off")
+
+    def no_links(src, dst, **kw):
+        raise PermissionError(1, "Operation not permitted", str(src))
+
+    monkeypatch.setattr(os, "link", no_links)
+    assert store.read(EVENING) is None
+    assert store.read(EVENING) is None  # asked twice: still one entry
+    assert [p.name for p in store.ssd.iterdir()] == ["2026-12-01.json"]
+    assert store.ssd_path(EVENING).read_text() == "cut off"
+    assert store.set_aside == []
+    (stuck,) = store.stuck.items()
+    assert stuck[0] == EVENING and "could not be set aside" in stuck[1]
+    assert "Operation not permitted" in stuck[1]
