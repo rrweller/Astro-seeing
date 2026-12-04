@@ -221,8 +221,9 @@ def build_panel(
     """The panel's file from the night records on the SSD (at least one).
 
     ``waiting`` lists every Night that is over but has no record, oldest first, each
-    with the reason (ESO not fetched yet, or given up); ``report`` names the newest
-    weekly report's copy in the product set, or None before the first one;
+    with the reason (ESO's answer still waited for, or the Night closed without one);
+    ``report`` names the newest weekly report's copy in the product set, or None before
+    the first one;
     ``refetch_after_days`` is the days from a Night's first ESO fetch to its re-fetch.
     """
     scorer = Scorer(records)

@@ -8,10 +8,13 @@ scored for a Night, and what it gives for each of the Night's hours.
   family, the newest run that was complete for the Night at its sunset at Paranal and
   not older than the stale limit. **Complete for the Night** (:meth:`StoredRun.complete_for`)
   means every one of the run's steps that falls on a counted hour of the Night was
-  fetched by sunset, so a run still arriving never costs a Night. Only when there is no
-  such run: the newest run with any step fetched by sunset, with only the steps it had
-  by then; older than the stale limit, every hour is ``stale_run``. No run with a step
-  by sunset: every hour is ``no_run``.
+  fetched by sunset (the run's later steps may still have been arriving), so a run still
+  arriving never costs a Night. Only when there is no such run: the newest run, not
+  older than the stale limit, that had at least one step on a counted hour by sunset,
+  with only the steps it had by then (D90 item 2: a run with no hour of the Night has
+  none to score). When no run has one either: the newest run with any step fetched by
+  sunset; older than the stale limit, every hour is ``stale_run``. No run with a step by
+  sunset: every hour is ``no_run``.
 - **Hours** (:func:`forecast_hours`): the run's stored step at each of the Night's 24
   hours, by the place store's own rule (``store.run_step``), or the reason it has none.
   Nothing is filled, interpolated or taken from another run.
@@ -108,6 +111,10 @@ class StoredRun:
             s for s in self.steps if s in self.fetched_at and self.fetched_at[s] <= when
         )
 
+    def steps_on(self, hours: Collection[dt.datetime], when: dt.datetime) -> frozenset[int]:
+        """The steps fetched at or before ``when`` that fall on one of ``hours``."""
+        return frozenset(s for s in self.steps_by(when) if self.run_time + s * _HOUR in hours)
+
     def complete_for(self, hours: Collection[dt.datetime], when: dt.datetime) -> bool:
         """Whether, by ``when``, the run had every one of its steps that falls on one of
         ``hours`` (the Night's counted hours). A step elsewhere may be missing: it could
@@ -152,7 +159,10 @@ def primary_run(
     if whole:
         run = max(whole, key=lambda r: r.run_time)
         return Primary(family, step_h, run, run.steps_by(sunset), None, complete=True)
-    run = max(had, key=lambda r: r.run_time)  # none complete: the newest, as it stood
+    # none complete: the newest fresh run with an hour of the Night; failing that, the
+    # newest run as it stood
+    some = [r for r in had if not stale(r) and r.steps_on(counted, sunset)]
+    run = max(some or had, key=lambda r: r.run_time)
     return Primary(
         family,
         step_h,

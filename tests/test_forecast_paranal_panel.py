@@ -194,7 +194,10 @@ def test_a_primary_run_that_was_still_arriving_is_named_with_the_steps_it_had(pa
     assert (gfs["run_time"], gfs["run_reason"]) == ("2026-12-01T18:00:00Z", None)
     assert (gfs["run_complete_at_sunset"], gfs["steps_at_sunset"]) == (False, 9)
     nights = build_report([record], now=NOW, written_by=COMMIT).split("## Nights\n")[1]
-    assert "2026-12-01T18:00:00Z (not complete at sunset: the 9 steps it had): " in nights
+    assert (
+        "2026-12-01T18:00:00Z (not complete for the Night at sunset: the 9 steps it had): "
+        in nights
+    )
     # a complete run is named by its time alone
     whole = night_record(EVENING, paranal, ephemeris)
     nights = build_report([whole], now=NOW, written_by=COMMIT).split("## Nights\n")[1]

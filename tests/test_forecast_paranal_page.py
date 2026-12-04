@@ -256,7 +256,8 @@ def test_the_run_used_is_named_complete_or_still_arriving(case, ephemeris):
     run was, the newest one is named with the steps it had."""
     b = case.open()
     gfs = text(b, "#paranal-check .check-runs li[data-family=gfs]")
-    assert "run 18 UTC 1 Dec, its newest complete at sunset" in gfs
+    assert "run 18 UTC 1 Dec, its newest that had every step for this Night's dark time by " in gfs
+    assert "complete at sunset" not in gfs  # the run itself may still have been arriving
     assert b.eval("document.querySelector('.check-runs li[data-family=gfs]').dataset.run") == (
         "used"
     )
@@ -264,10 +265,11 @@ def test_the_run_used_is_named_complete_or_still_arriving(case, ephemeris):
     case.put_panel(build_panel([night_record(EVENING, paranal, ephemeris, gfs_arriving=True)]))
     b = case.open()
     gfs = text(b, "#paranal-check .check-runs li[data-family=gfs]")
-    assert "run 18 UTC 1 Dec, still arriving at sunset" in gfs
-    assert "no complete run under 24 hours old, so it is scored on the 9 steps it had" in gfs
+    assert "run 18 UTC 1 Dec, which had 9 steps by sunset" in gfs
+    assert "but not every one for this Night's dark time" in gfs
+    assert "no run under 24 hours old had them all, so it is scored on the steps it had" in gfs
     assert b.eval("document.querySelector('.check-runs li[data-family=gfs]').dataset.run") == (
-        "arriving"
+        "partial"
     )
 
 

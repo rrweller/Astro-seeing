@@ -24,8 +24,10 @@ Every tick calls :meth:`ParanalCheck.run`; it does something only when something
 - **An answer the reader refuses** (ESO answered, but not in the layout the reader
   knows) is not a failed try like the others: that Night's table is not asked for
   again until ESO has given an answer for that table that the reader accepts (each new
-  Night's first fetch is the daily probe), as a forecast run that fails its checks is
-  not fetched again.
+  Night's first fetch is the daily probe; a manual fetch counts too), as a forecast run
+  that fails its checks is not fetched again.
+- **A fetch lock held by another fetch** (a manual or a bulk one) for the NAS timeout:
+  ESO is asked nothing in this tick, since the answer could not be stored.
 - **What is behind** (``behind`` in what :meth:`ParanalCheck.run` returns; the tick's
   "Paranal check behind" alert, D90 item 15): a Night still without the ESO data of a
   fetch ``alerts.paranal_behind_h`` (24 h) after that fetch was due, whatever the
@@ -38,8 +40,9 @@ Every tick calls :meth:`ParanalCheck.run`; it does something only when something
 - **Nights taken up:** from the Night that holds the first forecast run ever seen for
   Paranal's area on; none before the service saw a run.
 - **Records the SSD has lost** (or that can no longer be read there) come back: a final
-  one from its store on ``/data``, a provisional one (of a closed Night too) built again
-  from the stored first fetch, with no request to ESO.
+  one from its store on ``/data``, a provisional one (of a closed Night, and of a Night
+  whose re-fetch is due but not in, too) built again from the stored first fetch, with
+  no request to ESO.
 - **The panel's file** is rebuilt when a record, the report or the list of Nights
   without a record changes, and kept on the SSD; the tick puts it in each product set.
   **The weekly report** is written once to ``/data`` by the first tick at or after
@@ -360,6 +363,8 @@ class ParanalCheck:
         if scope is None:
             return out  # no Paranal in the settings, or no forecast run seen for it yet
         states = self.rows.states()
+        if self.fetcher is not None:
+            self._lift_answered()
         looked = True  # at every Night and every record: nothing found means nothing wrong
         try:
             night = scope.first
@@ -393,6 +398,9 @@ class ParanalCheck:
             log.exception("Paranal check: the panel's file was not written")
             self.errors.append(f"the panel's file was not written: {e!r}")
         self.errors += self.nights.set_aside
+        for night, error in self.nights.stuck.items():  # reported, and behind (item 15)
+            self.errors.append(f"{night}: {error}")
+            self._failed.setdefault(night, error)
         if self.fetcher is not None:
             try:
                 behind = self._behind(states, scope)
@@ -456,7 +464,7 @@ class ParanalCheck:
             return None
         try:
             if state == CLOSED:
-                return _REBUILT if self._rebuild_closed(night, place) else None
+                return _REBUILT if self._rebuild_lost(night, place) else None
             return self._do_due(night, state, place)
         except StorageUnresponsive:
             raise
@@ -492,6 +500,8 @@ class ParanalCheck:
             if rec is not None:
                 fetches[table] = rec
         if len(fetches) < len(ESO_TABLES):
+            if final and state == PROVISIONAL:  # the re-fetch is not in: the report and
+                self._rebuild_lost(night, place)  # the panel go on with the first answer
             return None  # the Night waits for both tables
         record = self._build(night, place, fetches, FINAL if final else PROVISIONAL)
         if not final:
@@ -514,10 +524,11 @@ class ParanalCheck:
         log.info("Paranal check, Night of %s: final record %s (%s)", night, detail, result.path)
         return FINAL
 
-    def _rebuild_closed(self, night: dt.date, place: Place) -> bool:
-        """Build a closed Night's provisional record again from the stored first fetches
-        when the SSD no longer has it (a closed Night has no copy on ``/data``); False
-        when it has one, or when ESO's answers were never both stored."""
+    def _rebuild_lost(self, night: dt.date, place: Place) -> bool:
+        """Build a provisional record again from the stored first fetches when the SSD
+        no longer has it: a closed Night's (it has no copy on ``/data``), or that of a
+        Night whose re-fetch is due but not in. False when the SSD has one, or when
+        ESO's first answers were never both stored."""
         if self.fetcher is None or self.nights.ssd_path(night).exists():
             return False
         fetches = self._first_fetches(night)
@@ -525,8 +536,8 @@ class ParanalCheck:
             return False
         self.nights.put_provisional(self._build(night, place, fetches, PROVISIONAL))
         self._came_back = True
-        log.warning("Paranal check, Night of %s (closed): its provisional record was not on "
-                    "the SSD; built again from the stored first fetch", night)  # fmt: skip
+        log.warning("Paranal check, Night of %s: its provisional record was not on the SSD; "
+                    "built again from the stored first fetch", night)  # fmt: skip
         return True
 
     # -- ESO --------------------------------------------------------------------------
@@ -563,7 +574,7 @@ class ParanalCheck:
             return None
         try:
             return self.fetcher.fetch_night(table, night, purpose=purpose).record
-        except eso.EsoLockBusy as e:  # another fetch (a manual one) holds the lock
+        except eso.EsoLockBusy as e:  # another fetch holds the lock: ESO was not asked
             self._eso_silent = True
             log.error("Paranal check, Night of %s: %s not fetched: %s", night, table, e)
             self.errors.append(f"{table} {night}: {e}")
@@ -585,18 +596,33 @@ class ParanalCheck:
 
     def _refused(self, table: str, night: dt.date) -> bool:
         """Whether ESO's last answer for this table and Night was refused by the reader
-        and stands: no answer for the table (of any Night) has been accepted since. Once
-        one has, the refusal is lifted and the table is asked for again."""
-        refused = self.rows.refusals().get((night, table))
-        if refused is None:
-            return False
-        accepted = self.fetcher.last_fetch_at(table)
-        if accepted is None or accepted <= refused[0]:
-            return True
-        self.rows.lift(night, table)
-        log.info("Paranal check, Night of %s: ESO answers for %s again; it is asked for again",
-                 night, table)  # fmt: skip
-        return False
+        and still stands (``_lift_answered`` takes it away)."""
+        return (night, table) in self.rows.refusals()
+
+    def _lift_answered(self) -> None:
+        """Lift every refusal ESO has answered properly since: an answer for that table,
+        of any Night and whoever fetched it, was stored after it. The table is then
+        asked for again, and the refusal is no longer behind. A row that cannot be
+        checked (a time set by hand without a time zone cannot be compared) is logged
+        and listed and stands as it is; the other rows and the Nights go on."""
+        try:
+            standing = self.rows.refusals()
+        except Exception as e:
+            log.exception("Paranal check: the refused answers could not be read")
+            self.errors.append(f"the refused answers could not be read: {e!r}")
+            return
+        for (night, table), (refused_at, _) in standing.items():
+            try:
+                accepted = self.fetcher.last_fetch_at(table)
+                if accepted is not None and accepted > refused_at:
+                    self.rows.lift(night, table)
+                    log.info("Paranal check, Night of %s: ESO answers for %s again; its "
+                             "refused answer no longer stands", night, table)  # fmt: skip
+            except Exception as e:  # nothing is guessed about the row: it stands
+                log.exception("Paranal check, Night of %s: the refused answer for %s could "
+                              "not be checked; it stands", night, table)  # fmt: skip
+                self.errors.append(f"{table} {night}: its refused answer could not be checked "
+                                   f"against ESO's fetch times, and stands: {e!r}")  # fmt: skip
 
     # -- one Night's record -----------------------------------------------------------
     def _build(
@@ -820,7 +846,8 @@ class ParanalCheck:
     ) -> str | None:
         """Write a report from every recorded Night once to ``/data`` under ``name``,
         keep its copy for the product sets, and only then record it; None when there is
-        no record yet. :class:`RecordsMissing` while a recorded Night is not on the SSD."""
+        no record yet. :class:`RecordsMissing` while a recorded Night is not on the SSD,
+        or has a file there that is no record and could not be set aside."""
         records = self._loaded()
         if not records:
             return None
@@ -830,6 +857,12 @@ class ParanalCheck:
                 f"{len(missing)} recorded Night(s), {missing[0]} to {missing[-1]}, have no "
                 f"record on the SSD yet; the tick puts them back ({RESTORE_PER_TICK} final "
                 "ones a tick), and a report is never replaced"
+            )
+        if self.nights.stuck:  # (found by ``_loaded``) on the SSD, but no record
+            stuck = sorted(self.nights.stuck)
+            raise RecordsMissing(
+                f"the record on the SSD of {len(stuck)} Night(s), {stuck[0]} to {stuck[-1]}, "
+                "can neither be read nor set aside, and a report is never replaced"
             )
         text = build_report(
             records,

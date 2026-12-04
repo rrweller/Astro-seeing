@@ -121,11 +121,11 @@ The nightly comparison of the forecast's seeing at Paranal with ESO's DIMM and M
 _Avoid_: validation (for this), calibration, verification
 
 **Primary run**:
-The run of a forecast model that the Paranal check scores for a Night: the newest run that was complete for the Night at sunset at Paranal and not stale; only when there is none, the newest one with a step fetched by sunset, with the steps it had by then.
+The run of a forecast model that the Paranal check scores for a Night: the newest run that was complete for the Night at sunset at Paranal and not stale; only when there is none, the newest one, not stale, with a step on a counted hour of the Night fetched by sunset, with the steps it had by then; failing that, the newest one with any step fetched by sunset, as it stood, which may be stale and then scores nothing.
 _Avoid_: latest run (for this), best run
 
 **Complete for a Night**:
-Said of a run that had, by sunset at Paranal, every one of its steps that falls on a counted hour of that Night. A step missing elsewhere does not count against it.
+Said of a run that had, by sunset at Paranal, every one of its steps that falls on a counted hour of that Night. A step missing elsewhere does not count against it, and the run's later steps may still have been arriving: it is not said of a run as a whole.
 _Avoid_: whole run, finished run (for this)
 
 **Lead time**:
