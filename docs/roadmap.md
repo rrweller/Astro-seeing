@@ -44,7 +44,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C26` · **ready** · cloud · Model-level (ERA5 complete) requests: `plan-measure --kind ml`, field counts and verify · [#149](https://github.com/rrweller/Astro-seeing/issues/149)
 
-- `F1-21` · **in-progress** · CT · CT: install the service and page, live trials, alerts once · [#70](https://github.com/rrweller/Astro-seeing/issues/70)
+- `F1-21` · **needs-you** · CT · CT: install the service and page, live trials, alerts once (needs you: the Nginx Proxy Manager host; run `bash /root/astro-npm-wizard.sh` on the CT) · [#70](https://github.com/rrweller/Astro-seeing/issues/70)
 
 - `F1-22` · **blocked** · CT · CT: the 28-night run, size report and reports/f1.md · [#71](https://github.com/rrweller/Astro-seeing/issues/71)
 
@@ -247,7 +247,7 @@ flowchart LR
   %% ---
   class C26 ready
   %% ---
-  class F1_21 inprogress
+  class F1_21 needsyou
   %% ---
   class F1_22 blocked
   %% ---
