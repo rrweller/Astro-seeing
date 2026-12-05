@@ -42,11 +42,11 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C25` · **blocked** · cloud · The W71 ground-layer series for calibration stage 2 · [#135](https://github.com/rrweller/Astro-seeing/issues/135)
 
+- `C26` · **ready** · cloud · Model-level (ERA5 complete) requests: `plan-measure --kind ml`, field counts and verify · [#149](https://github.com/rrweller/Astro-seeing/issues/149)
+
 - `F1-21` · **ready** · CT · CT: install the service and page, live trials, alerts once · [#70](https://github.com/rrweller/Astro-seeing/issues/70)
 
 - `F1-22` · **blocked** · CT · CT: the 28-night run, size report and reports/f1.md · [#71](https://github.com/rrweller/Astro-seeing/issues/71)
-
-- `K2` · **in-progress** · CT · TMT ERA5 download finishing (~28–29 Nov), then survey the stores · download running
 
 - `K3` · **needs-you** · CT · TMT login · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
@@ -121,9 +121,9 @@ flowchart LR
     C23["C23 · Cloud at a site #134"]
     C24["C24 · Experiment tools #133"]
     C25["C25 · W71 series #135"]
+    C26["C26 · Model-level requests #149"]
   end
   subgraph ct["CT, at home"]
-    K2["K2 · TMT download, survey"]
     K3["K3 · TMT login #14"]
     K4["K4 · Model-level test #16"]
     K5["K5 · Fetch surface pressure"]
@@ -155,12 +155,11 @@ flowchart LR
     F1_22["F1-22 · 28-night run, F1 report #71"]
   end
   F1_21 --> F1_22
-  K2 --> K4 --> K7
+  C26 --> K4 --> K7
   K6 --> K7
   K9a --> K9b --> K9c --> K9d
   K5 --> K9e
   K9a --> K9f
-  K2 --> K9f
   K9a --> K9g
   K9e --> K9g
   K9f --> K9g
@@ -172,11 +171,9 @@ flowchart LR
   C22 --> K10c
   C23 --> K10d
   C24 --> K10d
-  K2 --> K10d
   C23 --> K10e
   C24 --> K10e
   K10b --> K10e
-  K2 --> K10e
   K10b --> K10f
   C23 --> K10f
   C24 --> K10f
@@ -199,7 +196,6 @@ flowchart LR
   C18 --> K13
   K12 --> K13
   K8 --> K13
-  K2 --> K13
   K13 --> K14
   K10a --> K14
   C25 --> K14
@@ -249,11 +245,11 @@ flowchart LR
   %% ---
   class C25 blocked
   %% ---
+  class C26 ready
+  %% ---
   class F1_21 ready
   %% ---
   class F1_22 blocked
-  %% ---
-  class K2 inprogress
   %% ---
   class K3 needsyou
   %% ---
@@ -326,6 +322,7 @@ Items in a wave can run at the same time. A later wave usually depends on an ear
 | Wave | ID | Needs you? | Touches |
 |---|---|---|---|
 | 1 | C14 | no | `tests/test_forecast_map_page.py`; `web/forecast/` only if the page itself is at fault |
+| 1 | C26 | no | `download/requests.py`, `verify/grib.py`, `notify.py` (field counts), `configs/era5.yaml`, `cli.py` (`plan-measure`), `docs/ct_runbook.md` §7 |
 | 4 | C15 | no | new `calibration/` package: matching |
 | 4 | C16 | no | `calibration/` site model series (reads `repro/` and `physics/`, changes neither) |
 | 5 | C17 | yes: merge (it commits the split file) | `calibration/` split file and fit |
@@ -342,18 +339,16 @@ Items in a wave can run at the same time. A later wave usually depends on an ear
 
 Copernicus allows **one job at a time per account** (D39). So the items that use it run strictly one after another:
 
-1. K2 (the TMT queue, running now);
-2. K4;
-3. K7;
-4. K11 (only after your [ASK] on K4's numbers, D59).
+1. K4 (once C26's code has merged);
+2. K7;
+3. K11 (only after your [ASK] on K4's numbers, D59).
 
 F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it either. Items that don't use that slot can run alongside them: K5 uses its own time-series slot, and K6's cost estimates submit nothing. K10a to K10c (the time-series product in its own slot, GLO-30 tiles from AWS, ESO rows) don't use it either, and the experiments K10d to K10h read stores that are already on the NAS. Nor do K12 to K16: K12 talks only to TMT's server, and the calibration runs read stores that are already on the NAS.
 
 | ID | Depends on | Uses the CDS slot? |
 |---|---|---|
-| K2 | — | yes (running now) |
 | K3 | — | no |
-| K4 | K2 | **yes** |
+| K4 | C26 | **yes** |
 | K5 | — | own slot |
 | K6 | — | estimates only |
 | K7 | K4, K6 | **yes** |
@@ -363,19 +358,19 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K9c | K9b | no |
 | K9d | K9c | no |
 | K9e | K5 | no |
-| K9f | K9a, K2 (the TMT stores verified) | no |
+| K9f | K9a | no |
 | K9g | K9a, K9e, K9f | no |
 | K10a | C19 | own slot (time-series product) |
 | K10b | C20 | no (AWS only) |
 | K10c | C22 | no (ESO only) |
-| K10d | C21, C23, C24, K2 (the TMT stores verified) | no |
-| K10e | C23, C24, K10b, K2 (the TMT stores verified) | no |
+| K10d | C21, C23, C24 | no |
+| K10e | C23, C24, K10b | no |
 | K10f | K10b, C23, C24, K13 (stage 1's matched tables and fit) | no |
 | K10g | K10a, K10b, K10c, K10d, C23, C24 | no |
 | K10h | K11, K13, C23, C24 | no (the download is K11's) |
 | K11 | K4, K7, and your [ASK] on the size | **yes** |
 | K12 | K3 (the TMT login, #14) | no (TMT's server only) |
-| K13 | C16, C18 (and through it C15, C17), K12, K8, K2 (the TMT stores verified) | no |
+| K13 | C16, C18 (and through it C15, C17), K12, K8 | no |
 | K14 | K13, K10a (the point fetch at the Chile sites), C25 (the W71 series) | no |
 | K15 | K14, your ground-layer choice (#124), K9a–K9g (every reproduction landed), K10f (the terrain experiment) | no |
 | K16 | K15 (your merge of its PR is the freeze) | no |
@@ -394,6 +389,7 @@ Parallel sessions would otherwise take the same number.
 | D108–D112 | K12 to K16, in order |
 | D113–D119 | C19 to C25, in order |
 | D120–D127 | K10a to K10h, in order |
+| D128 | C26 |
 | D91–D92 | F1-21 to F1-22, in order (F1-n takes D70+n) |
 
 - D67 is this roadmap process; D70 is deleting finished items; D93 is agents merging into `dev` and the coordinator.
@@ -585,6 +581,20 @@ You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). W
 Task: work ticket #135. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. The heat-flux sign is an input with no default, and the result records it. Log non-trivial choices as D119 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #135. You may merge it yourself (D93): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #135 with a comment linking the PR, and do the handoff's after-merge steps.
 ```
 
+### C26. Model-level (ERA5 complete) requests: plan-measure --kind ml, field counts and verify
+
+Ticket [#149](https://github.com/rrweller/Astro-seeing/issues/149). Doesn't need you, and waits for nothing: ready now. It's on the CDS critical path: the model-level test request (K4) can't start without it, and K7 and K11 queue behind K4. Can run alongside the other cloud items; its only overlap is a one-line addition to `cli.py`.
+
+```text
+/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C26.
+
+Skills: this message starts implement, and ticket #149 is its spec. Build test-first with mattpocock-skills:tdd at the seams the ticket names, then run mattpocock-skills:code-review on your branch against origin/dev before opening the PR, and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
+
+You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, ticket #149 with its comments, ticket #16 (the CT test this unblocks) and its latest comment, and decisions D29, D39, D50, D59 (item 2) and D63. Also read src/astroseeing/download/requests.py (RequestSpec, measurement_request), the plan-measure command in src/astroseeing/cli.py, src/astroseeing/verify/grib.py, notify.request_fields, configs/era5.yaml, docs/ct_runbook.md §7 and their tests with the fake CDS backend.
+
+Task: work ticket #149. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. The CDS's cost estimator fails for this dataset, so the request format must rest on ECMWF's own documentation for retrieving ERA5 complete through the CDS API: cite the page, after checking it loads and says what you cite, and say in the PR which parts only the CT's first real request (K4) can confirm. Pressure-level and single-level behaviour stays exactly as it is. Log non-trivial choices as D128 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #149. You may merge it yourself (D93): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #149 with a comment linking the PR, and do the handoff's after-merge steps (K4 then becomes ready).
+```
+
 ### F1-21. CT: install the service and page, live trials, alerts once
 
 Ticket [#70](https://github.com/rrweller/Astro-seeing/issues/70).
@@ -695,7 +705,7 @@ Task: work ticket #113. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K9f. Haslebacher (a) at Mauna Kea and San Pedro Mártir
 
-Ticket [#114](https://github.com/rrweller/Astro-seeing/issues/114). Doesn't need you unless the ticket raises an [ASK]; you merge its PR. Depends on K9a and K2 (the TMT stores, verified).
+Ticket [#114](https://github.com/rrweller/Astro-seeing/issues/114). Doesn't need you unless the ticket raises an [ASK]; you merge its PR. Depends on K9a.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9f.
@@ -721,11 +731,13 @@ You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers
 Task: work ticket #115. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D103 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #115 and states the outcome: passed; missed, explained; or missed, waiting on Riley.
 ```
 
-### CT prompt template (K2, K4–K8, K11)
+### CT prompt template (K4–K8, K11)
 
 Replace `<ID>`, the skills line and the task line. Delete `<slash command>`: no item that still uses this template starts a skill. K9a–K9g have their own prompts above, and K10a–K10h theirs below.
 
 Skills by item: K3 `mattpocock-skills:wizard` (a step-by-step script for you); K4, K7 and K11 `mattpocock-skills:research` (write up what was measured); the others none. Whether the Matt Pocock plugin is installed on the CT hasn't been checked: if a slash command answers "unknown command" there, it needs installing.
+
+K4's task line: "Roadmap item K4, ticket #16: one model-level (ERA5 complete) test request. Plan it with C26's `astro plan-measure --kind ml` for one day over the 5×5 Paranal box (model levels 49–137 of t, q, u, v; z and lnsp on level 1 as C26 decided), and run it in turn under the one-job gate as `docs/ct_runbook.md` §7 describes. Queue nothing else. The licence is already accepted and the CDS cost estimator answers HTTP 500 for this dataset (checked 2026-12-05, #16), so the submission itself tests the format: if the CDS rejects it, stop and report rather than trying variants. Report on #16 the queue wait, run time, size, whether it shared the slot with the other ERA5 datasets, and what a month or a year for 3 boxes would take, and recompute K11's size for Riley's [ASK]."
 
 K6's task line: "Roadmap item K6: first the surface-request cost check in `docs/ct_runbook.md` §9 (`astro cost-check`, which submits nothing; D63). If it passes as defined in D63 item 7, set `request.default_months_per_request.sl` to 3 in `configs/era5.yaml` (Riley, 2026-11-27) and record the answer in a short report; otherwise stop and ask Riley. Then the raw GRIB archive move with C7's command (`docs/ct_runbook.md` §10), dry run first."
 
@@ -792,7 +804,7 @@ Task: work ticket #138. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K10d. Experiment: which overlap rule matches ERA5's total cloud
 
-Ticket [#139](https://github.com/rrweller/Astro-seeing/issues/139). Depends on C21, C23, C24 and K2 (the TMT stores, verified). **It ends with a question for you:** which overlap rule the product uses. You merge its PR. Can run alongside K10c and K10e.
+Ticket [#139](https://github.com/rrweller/Astro-seeing/issues/139). Depends on C21, C23 and C24. **It ends with a question for you:** which overlap rule the product uses. You merge its PR. Can run alongside K10c and K10e.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K10d.
@@ -806,7 +818,7 @@ Task: work ticket #139. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K10e. Experiment: hourly versus 3-hourly profiles
 
-Ticket [#140](https://github.com/rrweller/Astro-seeing/issues/140). Depends on C23, C24, K10b and K2 (the TMT stores, verified). Doesn't need you; you merge its PR. Its result is a recommendation for gate 2. Can run alongside K10c and K10d.
+Ticket [#140](https://github.com/rrweller/Astro-seeing/issues/140). Depends on C23, C24 and K10b. Doesn't need you; you merge its PR. Its result is a recommendation for gate 2. Can run alongside K10c and K10d.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K10e.
@@ -876,7 +888,7 @@ Task: work ticket #121. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K13. Calibration stage 1: K on MASS seeing at the fit sites
 
-Ticket [#122](https://github.com/rrweller/Astro-seeing/issues/122). Depends on C16, C18 (and through it C15 and C17), K12, K8 (the ESO rows) and K2 (the TMT stores, verified). Doesn't need you unless the ticket raises a question; you merge its PR. If you decide to calibrate without the TMT rows, say so on the ticket: that is the fallback D58 allows, and it removes K12 from the list.
+Ticket [#122](https://github.com/rrweller/Astro-seeing/issues/122). Depends on C16, C18 (and through it C15 and C17), K12 and K8 (the ESO rows). Doesn't need you unless the ticket raises a question; you merge its PR. If you decide to calibrate without the TMT rows, say so on the ticket: that is the fallback D58 allows, and it removes K12 from the list.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K13.
