@@ -9,21 +9,25 @@
 
 ## 1. What's running and queued
 
-*Updated 2026-11-13 ~04:00 UTC by the CT agent. The 2026-10-30 version of this section is in git history.*
+*Updated 2026-12-05 ~21:00 UTC by the CT agent (roadmap K1, K2). Earlier versions of this section are in git history.*
 
 | What | State | Expected finish | How to check (on the CT) |
 |---|---|---|---|
 | Chile extra single levels (D40): `sl/chile@vars-lcc-mcc-hcc-zust-ishf-tcwv`, 60 monthly requests | **done**: all ingested, the last on 2026-11-04 04:44 UTC | — | `pixi run astro status` |
-| TMT option A ERA5 (D36): `chile` 2006–2007, `tmt_spm`, `tmt_mauna_kea`; 143 requests, 4.32 M fields | **running**, one request at a time. `astro-release-tmt.timer` released all 143 on 2026-11-04 05:00 UTC, then disabled itself as designed. 48 ingested, `pl/tmt_spm/2006-04` at the CDS, 94 planned: 2.91 M fields left. Order: the rest of `pl/tmt_spm`, then `sl/tmt_spm`, then `tmt_mauna_kea` (pressure, then single levels), then the 2 static requests | **~28–29 Nov 2026** at this month's median queue waits (4.0 h per pressure-level request, 3.25 h per single-level one). Then run `scripts/survey_stores.py` on the TMT stores | `pixi run astro status`; `tail logs/run_boxes.log` |
-| `astro-boxes.service` | **running** `scripts/run_boxes.sh` from `dev` at 2c4615f (restarted 2026-11-12 22:34 UTC for the global hour, #11) | exits when nothing is left | `systemctl status astro-boxes` |
-| `astro-notify.service` | `astro notify-watch` every 10 min, from 2c4615f (restarted 2026-11-12 22:24 UTC) | always on | `tail logs/notify_watch.log` |
+| TMT option A ERA5 (D36): `chile` 2006–2007, `tmt_spm`, `tmt_mauna_kea`; 143 requests, 4.32 M fields | **done**: all ingested, the last on 2026-12-05 04:54 UTC; every store passed `scripts/survey_stores.py` (`reports/tmt_era5_download.md`) | — | `pixi run astro status` |
+| `astro-boxes.service` | **stopped by itself** on 2026-12-05 04:54 UTC when nothing was left, as designed. Nothing is planned. Start it (`systemctl start astro-boxes`) once the next CDS item (the model-level test request, K4) has planned its request | — | `systemctl status astro-boxes` |
+| `astro-notify.service` | `astro notify-watch` every 10 min, from `dev` at 2f8b582 (restarted 2026-12-05 20:32 UTC), so the D53 stall-alert rule is live | always on | `tail logs/notify_watch.log` |
 | `astro-manifest-export.timer` | 03:17 UTC daily: copies the manifest to `/data/astro/manifest-exports/` | always on | `systemctl list-timers` |
 | `astro-release-tmt.timer` | disabled and inactive since it released TMT; nothing left for it to do | — | `systemctl list-timers --all` |
 | tmux | no sessions | — | `tmux ls` |
 
 **The live checkout follows `dev`** (Riley, 2026-11-12). After a merge into `dev`, the CT fast-forwards `/home/astro-seeing` and restarts `astro-notify`. `astro-boxes` picks up new code at its next round, because `run_boxes.sh` calls `pixi run astro …` each time. But bash reads a script while running it, so if a merge changes `scripts/run_boxes.sh` itself, stop `astro-boxes` before the pull and start it after.
 
-**Manifest backup:** `~/.local/state/astro-backups/manifest-pre-pr32-20261112T222322Z.sqlite`, taken just before PR #32's schema change added the `purpose` column (2026-11-12). Kept until Riley says it can go.
+**Manifest backups** in `~/.local/state/astro-backups/`, kept until Riley says they can go:
+- `manifest-pre-pr32-20261112T222322Z.sqlite`, taken just before PR #32's schema change added the `purpose` column (2026-11-12);
+- `manifest-pre-pull-20261205T203000Z.sqlite`, taken before the checkout jumped from 2c4615f to 2f8b582, whose code adds the forecast, time-series, raw-archive and ESO tables (2026-12-05).
+
+**pixi is 0.85.0** (2026-12-05), the version the `tests` check pins. With the older 0.81.0, `pixi install --locked` refused the newer lockfile and `pixi run` quietly re-solved the environment and rewrote `pixi.lock`. The steps are in `docs/ct_runbook.md` §0.
 
 **Throughput at one job at a time:** measured in `reports/cds_throughput_one_job.md` (#11). A request waits hours in the CDS queue and then runs for minutes; pressure levels deliver ~2.66 fields/s over a day, single levels 0.36–0.58. The same report restates the phase 2 and 3 download estimates (§7 there).
 

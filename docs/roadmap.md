@@ -46,8 +46,6 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `F1-22` · **blocked** · CT · CT: the 28-night run, size report and reports/f1.md · [#71](https://github.com/rrweller/Astro-seeing/issues/71)
 
-- `K1` · **needs-you** · CT · Recover the ntfy URL; pull `dev` and restart the notify watcher · needs you: be at home
-
 - `K2` · **in-progress** · CT · TMT ERA5 download finishing (~28–29 Nov), then survey the stores · download running
 
 - `K3` · **needs-you** · CT · TMT login · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
@@ -125,7 +123,6 @@ flowchart LR
     C25["C25 · W71 series #135"]
   end
   subgraph ct["CT, at home"]
-    K1["K1 · ntfy URL, restart watcher"]
     K2["K2 · TMT download, survey"]
     K3["K3 · TMT login #14"]
     K4["K4 · Model-level test #16"]
@@ -256,8 +253,6 @@ flowchart LR
   %% ---
   class F1_22 blocked
   %% ---
-  class K1 needsyou
-  %% ---
   class K2 inprogress
   %% ---
   class K3 needsyou
@@ -356,7 +351,6 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 
 | ID | Depends on | Uses the CDS slot? |
 |---|---|---|
-| K1 | — | no |
 | K2 | — | yes (running now) |
 | K3 | — | no |
 | K4 | K2 | **yes** |
@@ -731,7 +725,7 @@ Task: work ticket #115. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 Replace `<ID>`, the skills line and the task line. Delete `<slash command>`: no item that still uses this template starts a skill. K9a–K9g have their own prompts above, and K10a–K10h theirs below.
 
-Skills by item: K1 and K3 `mattpocock-skills:wizard` (a step-by-step script for you); K4, K7 and K11 `mattpocock-skills:research` (write up what was measured); the others none. Whether the Matt Pocock plugin is installed on the CT hasn't been checked: if a slash command answers "unknown command" there, it needs installing.
+Skills by item: K3 `mattpocock-skills:wizard` (a step-by-step script for you); K4, K7 and K11 `mattpocock-skills:research` (write up what was measured); the others none. Whether the Matt Pocock plugin is installed on the CT hasn't been checked: if a slash command answers "unknown command" there, it needs installing.
 
 K6's task line: "Roadmap item K6: first the surface-request cost check in `docs/ct_runbook.md` §9 (`astro cost-check`, which submits nothing; D63). If it passes as defined in D63 item 7, set `request.default_months_per_request.sl` to 3 in `configs/era5.yaml` (Riley, 2026-11-27) and record the answer in a short report; otherwise stop and ask Riley. Then the raw GRIB archive move with C7's command (`docs/ct_runbook.md` §10), dry run first."
 
