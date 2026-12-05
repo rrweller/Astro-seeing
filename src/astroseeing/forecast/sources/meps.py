@@ -99,8 +99,12 @@ FOG_FIELDS = {
 _SCALE = {"1": 100.0, "m^2/s^2": 1.0 / G0, "Pa": 0.01, "K": 1.0, "m/s": 1.0, "m": 1.0}
 
 _RUN_RE = re.compile(r"meps_det_2_5km_(\d{8}T\d{2})Z\.ncml")
-#: How far the model ground may differ between steps (float32 rounding only).
-GROUND_TOLERANCE_M = 0.01
+#: How far the model ground may differ between steps: one step of the 0.5 m² s⁻² grid
+#: MET Norway's surface geopotential is quantised to (51 mm), plus float32 rounding. The
+#: grid's offset differs between step 0 and the later steps, so cells near a rounding
+#: edge land one step apart (live run 2026-12-05 18z: 417 of 120 582 cells; D91).
+#: Two steps apart is a real change and fails the run.
+GROUND_TOLERANCE_M = 0.06
 _PROJECTION_TOL_M = 1.0  # server latitude/longitude vs our projection of them
 _SPACING_TOL_M = 0.5  # float32 axis values of about 1e6 m carry ~0.06 m of rounding
 
@@ -540,9 +544,10 @@ class MepsAdapter:
 
         ground = stack("model_ground_m")
         # Step 0's surface geopotential differs from the later steps' by a float32
-        # rounding step (0.0015 m² s⁻², 0.15 mm, in the samples): the ground of the
-        # first step read is used, and the largest difference is logged. A real change
-        # of the ground between steps fails the run.
+        # rounding step (0.0015 m² s⁻², 0.15 mm, in the samples), and in a few cells by
+        # one 0.5 m² s⁻² quantisation step (GROUND_TOLERANCE_M): the ground of the first
+        # step read is used, and the largest difference is logged. A real change of the
+        # ground between steps fails the run.
         change = np.abs(ground - ground[0])
         if np.isnan(change).any() and not np.array_equal(
             np.isnan(ground), np.broadcast_to(np.isnan(ground[0]), ground.shape)
