@@ -34,6 +34,7 @@ systemctl restart astro-notify
 
 - **An older pixi than the one that wrote `pixi.lock`** doesn't accept the lockfile. Then `pixi run` re-solves the environment and rewrites `pixi.lock` without asking (seen on 2026-12-05 with 0.81.0 against a 0.85.0 lockfile). To recover: `git checkout -- pixi.lock`, `pixi self-update --version <the check's version>`, `pixi install --locked`.
 - **If the pull changes `scripts/run_boxes.sh`,** stop `astro-boxes` first and start it after: bash reads a script while running it.
+- **Running the tests on the CT:** `pixi run test --basetemp=/root/pytest-basetemp`, then `rm -rf /root/pytest-basetemp`. `/tmp` here is a 16 GB in-memory filesystem, under the 20 GB free that the forecast tick insists on before a run, so with pytest's default temp folder 22 forecast tests fail (2026-12-05). The full suite takes about 26 minutes on the CT.
 - **Back up the manifest first** when the pull changes `src/astroseeing/manifest.py` (SQLite backup API into `~/.local/state/astro-backups/`), because the services upgrade its schema when they open it.
 
 ## 1. Bootstrap (about 5 minutes)
