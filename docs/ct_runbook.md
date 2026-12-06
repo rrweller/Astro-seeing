@@ -285,10 +285,32 @@ journalctl -u astro-forecast -n 20; tail logs/forecast_tick.log
 ```
 
 Live checks (F1-21): `astro-web` starts (if it fails with `226/NAMESPACE`, the
-unprivileged CT can't set up the sandbox: tell Riley, don't loosen the unit);
+unprivileged CT can't set up the sandbox: see the next paragraph);
 `systemd-analyze security astro-web` for the record; the page and `latest.json` load
 through Nginx Proxy Manager; a tick's run time against the timer's 15 min and
 `TimeoutStartSec=3h`.
+
+**Sandbox score (F1-25, D130):** `systemd-analyze security astro-web` gives **1.1 OK**
+(8.1 EXPOSED before, 2026-12-06). The unit adds no capabilities, a system-call allow
+list (`@system-service` less `@privileged` and `@resources`), IPv4/IPv6/Unix sockets
+only, no namespaces, its own user namespace, an empty `/dev`, the `ProtectKernel*`,
+`ProtectClock`, `ProtectControlGroups` and `ProtectHostname` switches, a private
+`/proc`, and `UMask=0077`. The CT refused none of them. `tests/test_service_units.py`
+fails if the offline score goes above 2.0. Because of the system-call list, an
+`nginx.conf` that adds `user`, `worker_rlimit_nofile`, `worker_priority` or
+`worker_cpu_affinity` gets "Operation not permitted" errors in `journalctl -u
+astro-web` (`SystemCallErrorNumber=EPERM`: the call fails, nginx isn't killed).
+Change the unit's `SystemCallFilter` with it.
+
+If the unit stops starting (a rebuilt CT, a new systemd or LXC version; `226/NAMESPACE`
+and the like): a setting from this hardening list may be dropped, tried again as in
+D130, and the drop recorded in the decision log. The base sandbox of D52 item 9
+(`DynamicUser`, `ProtectSystem=strict`, `ProtectHome`, `NoNewPrivileges`, the hidden
+`/staging`) is never loosened without asking Riley.
+
+After changing the unit, without the full installer: `install -m 644
+scripts/systemd/system/astro-web.service /etc/systemd/system/`, `systemctl
+daemon-reload`, `systemctl restart astro-web`, then the two `curl` lines above.
 
 **Riley's step: the Nginx Proxy Manager host** (D52 item 8):
 

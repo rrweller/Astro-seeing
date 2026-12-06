@@ -1679,3 +1679,40 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 - **Item 3. Alert tests use settings copies, not edits to the live config (2026-12-05).** The tick refuses a dirty checkout, so the disk-low and model-stale alerts were triggered by one manual tick each with `--settings` pointing at a copy of `configs/forecast.yaml` with one threshold changed (`/root/alert-settings/`, outside the repo). The next timer tick, on the normal settings, cleared them. Page-not-served and no-tick-for-1-h were triggered by stopping `astro-web` and `astro-forecast.timer`. Run-failed came from the real MEPS failure. Each alert started and cleared once. Riley confirmed that every alert's start and clear reached his phone, including the run-failed alert (start 2026-12-05 23:20, clear 2026-12-06 14:33).
 - **Item 4. The web server's sandbox score goes to a follow-up (2026-12-06).** `systemd-analyze security astro-web` gives 8.1 "EXPOSED". The unit has everything D52 item 9 asks for. The score counts optional settings it doesn't set: capabilities, a system-call filter, socket families, namespaces, the kernel switches. Some may not work in the unprivileged LXC, so each needs a trial on the CT. The page is reachable only through the proxy host's LAN/tailnet access list, so this is hardening rather than a hole. Choice: ticket #153 (roadmap F1-25, D130), not part of this item.
 - **Who:** agent (provisional), within D51 and D78 (the MEPS adapter), D76 (ICON-EU) and D52 (the web server). Riley merged PR #151 (item 1).
+
+## 2026-12-06 — CT session: the web server's sandbox (roadmap F1-25, ticket #153)
+
+### D130. Hardening the forecast page's web server unit: what was added, what the CT refused, and what was left out (ticket #153; follows D52 item 9, D83 item 6, D91 item 4)
+- **Context:** `systemd-analyze security astro-web` scored the unit 8.1 "EXPOSED" (D91 item 4). Ticket #153 asks for the optional sandbox settings to be added one group at a time on CT 350, where the unprivileged LXC might refuse some. Nothing here changes a decided rule; D52 item 9's sandbox stays as it was.
+- **Evidence (CT 350, systemd 259.5, 2026-12-06):** each group was installed from the branch to `/etc/systemd/system/`, followed by `daemon-reload` and a restart of `astro-web`. After each, the unit started with `Result=success`, and `/forecast/`, `/data/latest.json`, a set's place file, a binary layer and a gzip JavaScript file all answered 200. The score after each group:
+
+  | Group | Score |
+  |---|---|
+  | none (as merged in F1-13) | 8.1 EXPOSED |
+  | `CapabilityBoundingSet=`, `AmbientCapabilities=` | 5.6 |
+  | `RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX` | 5.2 |
+  | `SystemCallFilter=@system-service`, `SystemCallArchitectures=native` | 3.7 |
+  | `RestrictNamespaces=yes` | 2.9 |
+  | `PrivateDevices=yes` | 2.6 |
+  | `ProtectKernelTunables`, `ProtectKernelModules`, `ProtectKernelLogs`, `ProtectControlGroups`, `ProtectClock`, `ProtectHostname` | 1.8 |
+  | `LockPersonality`, `MemoryDenyWriteExecute`, `RestrictRealtime`, `RestrictSUIDSGID` | 1.7 |
+  | `UMask=0077` | 1.6 |
+  | `ProtectProc=invisible`, `ProcSubset=pid`, `SystemCallFilter=~@privileged @resources` | 1.2 |
+  | `PrivateUsers=yes` | 1.1 OK |
+  | `SystemCallErrorNumber=EPERM` (after code review) | 1.1 OK |
+
+  The CT refused none of them, and the journal shows no warning that one was skipped. With the full set, `systemctl reload astro-web` (nginx re-reads its config and starts a new worker) works. The page and `latest.json` load from the LAN address and through Nginx Proxy Manager. The forecast tick's served-page check passes. `systemd-analyze verify` is clean, and `systemd-analyze security --offline=yes` on the unit file gives the same 1.1.
+- **Choices (agent, provisional):**
+  1. **All of the ticket's settings are kept.**
+  2. **Five settings beyond the ticket's list are added:** `ProtectProc=invisible` (the service sees only its own processes), `ProcSubset=pid` (no system-wide `/proc` files), `SystemCallFilter=~@privileged @resources` (no `chown`, `setuid`, `setgroups`, `setrlimit`, `setpriority`, `sched_setaffinity` and the like) and `PrivateUsers=yes` (its own user namespace). Each worked on the CT, and a static file server needs none of what they block. The fifth is `SystemCallErrorNumber=EPERM`: a blocked call fails with "Operation not permitted" instead of the process being killed (checked with `systemd-run` and `nice`, whose blocked `setpriority` failed while the command still ran).
+     - **Options for the extra filter:** (a) the ticket's `@system-service` alone; (b) also subtract `@privileged @resources`, killing on a blocked call (systemd's default); (c) subtract them and fail the call with EPERM. Chosen: (c), suggested by the spec review.
+     - **Cost:** an `nginx.conf` that adds `user`, `worker_rlimit_nofile`, `worker_priority` or `worker_cpu_affinity` gets "Operation not permitted" errors in the journal, so `SystemCallFilter` has to change with it. The unit's comment and `docs/ct_runbook.md` §8 say so.
+  3. **Left out:**
+     - `PrivateNetwork`: the server needs the network.
+     - `IPAddressAllow`/`IPAddressDeny`: this would repeat the proxy host's LAN/tailnet access list by naming Nginx Proxy Manager's address in the unit, and the page would break if that host moved. It is a choice about Riley's network, and it wasn't tried.
+     - `RootDirectory`/`RootImage`: an image of its own for 0.1 of score.
+     - Narrower socket families: with only IPv4 and IPv6 (a temporary drop-in, removed after), nginx started and served `latest.json`. Unix sockets stay allowed anyway: looking up the dynamic user's name goes through systemd's local socket (nss-systemd), and dropping them gains 0.1 of score.
+  4. **`UMask=0077`:** new log and buffer files are readable only by the dynamic user (and root). The existing `access.log` keeps its 644.
+  5. **If a setting stops working later** (a rebuilt CT, a new systemd or LXC version): one of this list may be dropped, tried again as above, and the drop logged. D52 item 9's base sandbox is never loosened without asking Riley (`docs/ct_runbook.md` §8).
+  6. **Tests:** `tests/test_service_units.py` checks each added key. It also runs `systemd-analyze security --offline=yes --threshold=20`, which fails above 2.0, leaving room for another systemd version's weights (CI runs systemd 255).
+- **Who:** agent (provisional), within D52 item 9 and ticket #153.

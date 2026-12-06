@@ -111,6 +111,42 @@ def test_the_web_service_runs_nginx_as_a_dynamic_user_with_read_only_site_and_pr
     assert one(service["Install"], "WantedBy") == "multi-user.target"
 
 
+def test_the_web_service_keeps_the_hardening_tried_on_the_ct():
+    """F1-25 (ticket #153, D130): every setting below ran on CT 350's unprivileged LXC."""
+    s = unit("astro-web.service")["Service"]
+
+    assert s["CapabilityBoundingSet"] == [""]  # empty: no capabilities at all
+    assert s["AmbientCapabilities"] == [""]
+    assert one(s, "RestrictAddressFamilies").split() == ["AF_INET", "AF_INET6", "AF_UNIX"]
+    assert s["SystemCallFilter"] == ["@system-service", "~@privileged @resources"]
+    assert one(s, "SystemCallErrorNumber") == "EPERM"  # a blocked call errors, not kills
+    assert one(s, "SystemCallArchitectures") == "native"
+    for key in (
+        "RestrictSUIDSGID", "LockPersonality", "MemoryDenyWriteExecute", "RestrictRealtime",
+        "RestrictNamespaces", "PrivateUsers", "PrivateDevices", "ProtectKernelTunables",
+        "ProtectKernelModules", "ProtectKernelLogs", "ProtectControlGroups", "ProtectClock",
+        "ProtectHostname",
+    ):  # fmt: skip
+        assert one(s, key) == "yes", key
+    assert one(s, "ProtectProc") == "invisible"
+    assert one(s, "ProcSubset") == "pid"
+    assert one(s, "UMask") == "0077"
+
+
+def test_systemd_analyze_scores_the_web_service_as_hardened():
+    tool = systemd_tool("systemd-analyze")
+    if tool is None:
+        pytest.skip("systemd-analyze not installed; the key tests above still ran")
+    # 1.1 on the CT (systemd 259), live and offline; 8.1 before F1-25. The limit (2.0)
+    # leaves room for another systemd version's weights; the test above guards each key.
+    out = subprocess.run(
+        [tool, "security", "--offline=yes", "--threshold=20", "--no-pager",
+         str(UNITS / "astro-web.service")],
+        capture_output=True, text=True,
+    )  # fmt: skip
+    assert out.returncode == 0, out.stdout[-2000:] + out.stderr
+
+
 def test_systemd_analyze_verify_passes_on_the_new_units(tmp_path):
     tool = systemd_tool("systemd-analyze")
     if tool is None:
