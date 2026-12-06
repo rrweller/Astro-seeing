@@ -22,7 +22,7 @@ Every status line has a spacer line next to it (a blank line on the board, a `%%
 | `review` | PR open, waiting for Riley | The session, when it opens its PR |
 | `in-progress` | A session is working on it (includes long CT jobs, such as a running download) | The session, as its first write |
 | `ready` | No arrow points to it, and nothing else it waits for is pending: it can start now | Any session's sweep |
-| `needs-you` | Waiting for something only Riley can do (a login, a merge, an approval, being at home) | Whoever finds the wait |
+| `needs-you` | Waiting for something only Riley can do (a login, an approval or an answer, being at home; a merge only where the merge is itself an approval, as for C17 and K15) | Whoever finds the wait |
 | `blocked` | At least one arrow still points to it | The initial state of a new item; the sweep keeps it accurate |
 
 There is no `done` state: a finished item is **deleted**, as described below. The colors in the diagram come from the `classDef` lines; don't change those.
@@ -118,8 +118,8 @@ Cloud sessions without `git push` rights to `dev` can make the same edit with th
 
 Agents squash-merge their own PRs into `dev`. Riley's standing instruction (2026-12-06, D131): "stop waiting for me to merge things. merge them yourself." Merge as soon as **every** condition holds:
 
-1. **Authorized:** the roadmap's prompts say "Merge it yourself" (D131). Claude Code merges only on the user's own ask, and a prompt Riley pastes is his own ask. A session started without such a prompt (an ad-hoc chat on a PR or ticket) merges too when Riley asks there. If you aren't sure you're allowed, ask once in plain words; don't leave the PR waiting silently. A prompt that names Riley's merge as an approval (C17's split file, K15's freeze) wins over this rule.
-2. **Nothing for Riley:** the item's roadmap section doesn't say "Needs your approval", and the PR carries no [ASK] from AGENTS.md, no choice its ticket leaves to Riley, and no change to `AGENTS.md`. An [ASK] that Riley has already answered in the session or on the ticket no longer blocks the merge.
+1. **Authorized:** the roadmap's prompts tell the session to merge it itself ("Merge it yourself", D131; older wording "You may merge it yourself", D93). Claude Code merges only on the user's own ask, and a prompt Riley pastes is his own ask. A session started without such a prompt (an ad-hoc chat on a PR or ticket) merges too when Riley asks there. If you aren't sure you're allowed, ask once in plain words; don't leave the PR waiting silently. A prompt that names Riley's merge as an approval (C17's split file, K15's freeze) wins over this rule.
+2. **Nothing for Riley:** the item's roadmap section doesn't say "Needs your approval", and the PR carries no [ASK] from AGENTS.md, no choice its ticket leaves to Riley, and no change to `AGENTS.md`. An [ASK] or a choice that Riley has already answered, in the session or on the ticket, no longer blocks the merge.
 3. **Green:** the `tests` check (`.github/workflows/tests.yml`: lint plus the full test suite) has passed on the PR's current head commit.
 4. **Reviewed:** `mattpocock-skills:code-review` ran on the branch against `origin/dev`, and every finding is fixed or answered in the PR description, with nothing serious left open.
 5. **Clean:** GitHub shows no merge conflict.
@@ -132,5 +132,5 @@ These follow the same steps, using `gh` and `git` on the CT. A long job (a downl
 
 ### 5. Things that need Riley
 
-- When you're waiting on Riley (approval, a merge you may not do yourself, a login), set your item to `needs-you`. Put what you're waiting for on the board line after the title, for example "needs you: merge PR #45".
+- When you're waiting on Riley (an approval, an answer, a login), set your item to `needs-you`. Put what you're waiting for on the board line after the title, for example "needs you: answer the map-grid question on #152" or "needs you: approve the split file, PR #45". Never "needs you: merge" alone: a merge that needs nothing from Riley is yours (D131).
 - Status commits and deletions never decide anything. Anything that is an [ASK] in AGENTS.md still goes to Riley.
