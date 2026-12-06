@@ -336,6 +336,38 @@ def test_fill_values_become_nan_for_verification_to_count(tmp_path):
     assert np.isnan(vis).sum() == 1 and np.isnan(vis[1, 2, 2])
 
 
+def shift_ground(m2s2: float, cells: int = 3):
+    """An edit that moves step 7's surface geopotential by ``m2s2`` in a few cells."""
+
+    def edit(folder):
+        def shifted(v):
+            a = v["surface_geopotential"].array
+            values = a.values.copy()
+            values.reshape(-1)[:cells] += np.float32(m2s2)
+            v["surface_geopotential"] = type(v["surface_geopotential"])(
+                type(a)(a.name, a.dap_type, a.dims, values), v["surface_geopotential"].maps
+            )
+            return v
+
+        edit_dods(folder / "meps_20261126T06Z_f007.dods", shifted)
+
+    return edit
+
+
+def test_a_ground_one_packing_step_apart_between_steps_reads(tmp_path):
+    """The live 2026-12-05 18z run: MET Norway's surface geopotential sits on a 0.5 m² s⁻²
+    grid whose offset differs between step 0 and the later steps, so cells near a
+    rounding edge differ by one step (51 mm of ground; D91). Step 0's ground is used."""
+    plain = read_copy(tmp_path / "a")
+    f = read_copy(tmp_path / "b", shift_ground(0.5))
+    np.testing.assert_array_equal(f.model_ground_m, plain.model_ground_m)
+
+
+def test_a_ground_two_packing_steps_apart_between_steps_raises_format_mismatch(tmp_path):
+    with pytest.raises(FormatMismatch, match=r"surface_geopotential .*changes between steps"):
+        read_copy(tmp_path, shift_ground(1.0))
+
+
 def test_an_unexpected_variable_raises_format_mismatch(tmp_path):
     def extra(folder):
         def add(v):
