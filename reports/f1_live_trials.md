@@ -8,7 +8,7 @@ Date: 2026-12-05 to 2026-12-06 (UTC). CT 350, checkout `dev`. Decisions: D91 (th
 - **Live trials:** GFS and IFS pass for both boxes (Kongsberg and Paranal). Paranal's first day store was written to `/data`.
   - **MEPS** failed its first three live runs on a check that was too strict. Fixed in PR #151 (D91 item 1). The first run on the fixed code, 2026-12-06 12z, processed all 49 steps. Its log notes the same one-step ground difference, 0.051 m.
   - **ICON-EU** cannot run: DWD closed the open-data tree our adapter reads after 30 Nov 2026. Its replacement serves only the native ICON grid, with no visibility field. Follow-up: ticket #152 (roadmap F1-24).
-- **Alerts:** all five fired once and cleared once. The "run failed" alert came from the real MEPS failure and cleared when the fixed code processed MEPS. Riley confirmed that both the start and the clear of the four test alerts reached his phone.
+- **Alerts:** all five fired once and cleared once. The "run failed" alert came from the real MEPS failure and cleared when the fixed code processed MEPS. Riley confirmed that every alert's start and clear reached his phone.
 - **Proxy host:** through Riley's Nginx Proxy Manager host, the page loads from the LAN and the tailnet, and is refused from outside.
 - **ESO:** pending. The tick's first ESO fetch is due at 17:00 UTC on 2026-12-06, and §4 will be filled in on this PR when it runs.
 - **Historical downloads:** unaffected. Their queue was empty, and the forecast doesn't use the CDS.
@@ -131,7 +131,7 @@ Pending: the tick runs C8's fetcher at 17:00 UTC (`eso.fetch_time_utc`). The fir
 | No tick for 1 h | `astro-forecast.timer` stopped at 00:01:36 | 01:02:31 (watcher) | 01:22:32 (timer restarted 01:14:23) |
 | Run failed | The real MEPS 18z failure | 2026-12-05 23:20:28 | 2026-12-06 14:33:14 (MEPS 12z passed on the fixed code) |
 
-- **Riley's phone:** Riley confirmed (2026-12-06) that each test alert arrived when it started and again when it cleared. The run-failed alert (start 23:20:28, clear 14:33:14) is to be confirmed in the PR.
+- **Riley's phone:** Riley confirmed (2026-12-06) that each test alert arrived when it started and again when it cleared. Riley also confirmed that the run-failed alert's start (23:20:28) and clear (14:33:14) reached his phone.
 - **Cosmetic findings (no ticket):**
   - The stale message rounds a 0.1 h limit to "0 h".
   - The stale clear says "has a complete run again (none yet)" when only the limit changed back.
