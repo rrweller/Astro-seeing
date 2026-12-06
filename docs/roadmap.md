@@ -46,7 +46,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `F1-22` · **blocked** · CT · CT: the 28-night run, size report and reports/f1.md · [#71](https://github.com/rrweller/Astro-seeing/issues/71)
 
-- `F1-24` · **ready** · cloud · ICON-EU on DWD's new open-data layout (native grid, no VIS); it asks you one question, the map grid · [#152](https://github.com/rrweller/Astro-seeing/issues/152)
+- `F1-24` · **in-progress** · cloud · ICON-EU on DWD's new open-data layout (native grid, no VIS); it asks you one question, the map grid · [#152](https://github.com/rrweller/Astro-seeing/issues/152)
 
 - `K3` · **needs-you** · CT · TMT login · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
@@ -249,7 +249,7 @@ flowchart LR
   %% ---
   class F1_22 blocked
   %% ---
-  class F1_24 ready
+  class F1_24 in-progress
   %% ---
   class K3 needsyou
   %% ---
