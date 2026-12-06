@@ -343,7 +343,7 @@ def _tick(
         validate(doc, "f1-place/1")
         files[f"place-{place.id}.json"] = _json_bytes(doc)
     t0 = time.monotonic()
-    grid = map_grid(map_area, settings.models[map_area.map_grid_model])
+    grid = map_grid(map_area)
     layers = _map_layers(grid, map_area, areas, suns[settings.default_place].hours, now,
                          settings, ephemeris)  # fmt: skip
     report.map_seconds = time.monotonic() - t0

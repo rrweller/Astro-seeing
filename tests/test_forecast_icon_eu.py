@@ -14,7 +14,7 @@ import datetime as dt
 import numpy as np
 import pytest
 
-from astroseeing.forecast.grid import map_grid
+from astroseeing.forecast.grid import SourceGrid, map_grid, nearest_point, to_map_grid
 from astroseeing.forecast.http import HttpClient
 from astroseeing.forecast.settings import Area, Box, load_settings
 from astroseeing.forecast.sources import FormatMismatch, RunRef
@@ -27,44 +27,51 @@ from forecast_samples import small_box_settings
 from icon_eu_samples import (
     ICON_RUN,
     edit_message,
+    native_cell_centres,
     sample_messages,
+    sample_path,
     serve_icon_samples,
+    serve_run_listings,
     whole_domain_file,
 )
 
 SETTINGS = load_settings()
 ICON = SETTINGS.models["icon_eu"]
 KONGSBERG = SETTINGS.areas["kongsberg"]
-RUN = RunRef("icon_eu", dt.datetime(2026, 11, 26, 6, tzinfo=dt.UTC))
-PREFIX = "/weather/nwp/icon-eu/grib/06"
-STEM = "icon-eu_europe_regular-lat-lon"
+RUN = RunRef("icon_eu", dt.datetime(2026, 12, 6, 12, tzinfo=dt.UTC))
+PREFIX = "/weather/nwp/v1/m/icon-eu/p"
+RUN_DIR = "2026-12-06T12%3A00"  # the run the samples come from, as DWD's folder is spelt
 
 
 def test_file_plan_names_one_dwd_file_per_field_level_and_step():
     plan = IconEuAdapter(ICON, http=None, areas=SETTINGS.areas).file_plan(RUN, (0, 48))
-    # the model ground once per run, then per step 5 fields × 20 levels + 7 single levels
-    assert len(plan) == 1 + 2 * (5 * 20 + 7)
-    assert plan[0].step is None
-    assert plan[0].path == f"{PREFIX}/hsurf/{STEM}_time-invariant_2026112606_HSURF.grib2.bz2"
+    # the model ground and the cell centres once per run, then per step 5 fields × 20 levels
+    # + 6 single levels (no VIS: DWD dropped it, D129)
+    assert len(plan) == 3 + 2 * (5 * 20 + 6)
+    assert [f.field.name for f in plan[:3]] == ["HSURF", "CLAT", "CLON"]
+    assert all(f.step is None for f in plan[:3])
+    assert plan[0].path == f"{PREFIX}/HSURF/r/{RUN_DIR}/s/PT000H00M.grib2"
+    assert plan[1].path == f"{PREFIX}/CLAT/r/{RUN_DIR}/s/PT000H00M.grib2"
     paths = {f.path for f in plan}
     for name in (
-        f"t/{STEM}_pressure-level_2026112606_000_1000_T.grib2.bz2",
-        f"fi/{STEM}_pressure-level_2026112606_048_50_FI.grib2.bz2",
-        f"clc/{STEM}_pressure-level_2026112606_048_775_CLC.grib2.bz2",
-        f"u/{STEM}_pressure-level_2026112606_000_200_U.grib2.bz2",
-        f"v/{STEM}_pressure-level_2026112606_000_200_V.grib2.bz2",
-        f"clct/{STEM}_single-level_2026112606_000_CLCT.grib2.bz2",
-        f"clcl/{STEM}_single-level_2026112606_048_CLCL.grib2.bz2",
-        f"clcm/{STEM}_single-level_2026112606_048_CLCM.grib2.bz2",
-        f"clch/{STEM}_single-level_2026112606_048_CLCH.grib2.bz2",
-        f"ps/{STEM}_single-level_2026112606_048_PS.grib2.bz2",
-        f"vis/{STEM}_single-level_2026112606_048_VIS.grib2.bz2",
-        f"ww/{STEM}_single-level_2026112606_048_WW.grib2.bz2",
+        f"T/lvt1/100/lv1/100000/r/{RUN_DIR}/s/PT000H00M.grib2",
+        f"FI/lvt1/100/lv1/5000/r/{RUN_DIR}/s/PT048H00M.grib2",
+        f"CLC/lvt1/100/lv1/77500/r/{RUN_DIR}/s/PT048H00M.grib2",
+        f"U/lvt1/100/lv1/20000/r/{RUN_DIR}/s/PT000H00M.grib2",
+        f"V/lvt1/100/lv1/20000/r/{RUN_DIR}/s/PT000H00M.grib2",
+        f"CLCT/r/{RUN_DIR}/s/PT000H00M.grib2",
+        f"CLCL/r/{RUN_DIR}/s/PT048H00M.grib2",
+        f"CLCM/r/{RUN_DIR}/s/PT048H00M.grib2",
+        f"CLCH/r/{RUN_DIR}/s/PT048H00M.grib2",
+        f"PS/r/{RUN_DIR}/s/PT048H00M.grib2",
+        f"WW/r/{RUN_DIR}/s/PT048H00M.grib2",
     ):
         assert f"{PREFIX}/{name}" in paths
-    # nothing else: no model levels, no 3-hourly steps, only the fields we read
-    assert {f.step for f in plan[1:]} == {0, 48}
-    assert not any("model-level" in p for p in paths)
+    # nothing else: no VIS, no model levels (lvt1/150), no 3-hourly steps
+    assert {f.step for f in plan[3:]} == {0, 48}
+    assert not any("/VIS/" in p or "lvt1/150" in p for p in paths)
+    # one local file name each, though DWD names every file PT<step>H00M.grib2
+    assert len({f.filename for f in plan}) == len(plan)
 
 
 def test_the_tick_registers_icon_eu_for_the_kongsberg_box():
@@ -100,7 +107,7 @@ def test_fetch_downloads_every_planned_file_and_records_each(dwd, tmp_path):
     for f in plan:
         dwd.route(f.path, f.path.encode())  # any bytes: fetch doesn't decode
     fetched = icon.fetch(RUN, KONGSBERG, (0, 1), tmp_path / "raw")
-    assert not fetched.missing_steps and len(fetched.files) == len(plan) == 1 + 2 * 107
+    assert not fetched.missing_steps and len(fetched.files) == len(plan) == 3 + 2 * 106
     assert [f.path.name for f in fetched.files] == [f.filename for f in plan]
     assert all(f.host == "dwd-opendata" and len(f.sha256) == 64 for f in fetched.files)
     assert fetched.bytes == sum(len(f.path.encode()) for f in plan)
@@ -110,7 +117,7 @@ def test_fetch_downloads_every_planned_file_and_records_each(dwd, tmp_path):
 def test_a_failed_file_leaves_its_step_missing_and_skips_the_rest_of_it(dwd, tmp_path):
     icon = adapter_for(dwd)
     plan = icon.file_plan(RUN, (0, 1))
-    broken = next(f for f in plan if f.step == 0 and f.field.name == "CLC")
+    broken = next(f for f in plan if f.step == 0 and f.field.name == "CLC")  # the 1000 hPa one
     for f in plan:
         if f is not broken:
             dwd.route(f.path, b"x")
@@ -123,12 +130,17 @@ def test_a_failed_file_leaves_its_step_missing_and_skips_the_rest_of_it(dwd, tmp
     assert all(f.path in asked for f in plan if f.step == 1)
 
 
-def test_without_the_model_ground_no_step_is_fetched(dwd, tmp_path):
+@pytest.mark.parametrize("lacking", ["HSURF", "CLAT", "CLON"])
+def test_without_the_ground_or_the_cell_centres_no_step_is_fetched(dwd, tmp_path, lacking):
+    """Every step needs the model ground and where the native cells are."""
     icon = adapter_for(dwd)
+    for f in icon.file_plan(RUN, (0, 1)):
+        if f.field.name != lacking:
+            dwd.route(f.path, b"x")
     fetched = icon.fetch(RUN, KONGSBERG, (0, 1), tmp_path / "raw")
     assert set(fetched.missing_steps) == {0, 1}
-    assert all("HSURF" in why for why in fetched.missing_steps.values())
-    assert len(dwd.requests) == 1 and fetched.files == ()
+    assert all(lacking in why for why in fetched.missing_steps.values())
+    assert fetched.files == () or len(fetched.files) < 3
 
 
 # -- read, against the saved samples -----------------------------------------------------
@@ -137,6 +149,12 @@ def test_without_the_model_ground_no_step_is_fetched(dwd, tmp_path):
 @pytest.fixture(scope="module")
 def messages():
     return sample_messages()
+
+
+@pytest.fixture(scope="module")
+def centres():
+    """DWD's cell centres of the sample run (all 768 608), as served."""
+    return native_cell_centres()
 
 
 @pytest.fixture(scope="module")
@@ -161,18 +179,50 @@ def read_samples(tmp_path, settings, messages, steps=(0, 7), raw=None, area=None
         return icon.read(fetched)
 
 
-@pytest.mark.slow  # ~25 s: all 5244 sample files
-def test_reads_every_step_0_to_48_with_the_20_levels(tmp_path, box_settings, messages):
+def full_values(message: bytes) -> np.ndarray:
+    """Every cell's value of a saved message, decoded on its own (missing cells NaN)."""
+    import eccodes as ec
+
+    h = ec.codes_new_from_message(message)
+    try:
+        ec.codes_set(h, "missingValue", 1e20)
+        v = ec.codes_get_values(h).astype(float)
+    finally:
+        ec.codes_release(h)
+    v[v == 1e20] = np.nan
+    return v
+
+
+def cell_ids(f, centres) -> np.ndarray:
+    """The native cell index of each cell a read returned, found by its exact coordinates."""
+    lat, lon = centres
+    where = {(a, b): k for k, (a, b) in enumerate(zip(lat.tolist(), lon.tolist(), strict=True))}
+    return np.array([where[(a, b)] for a, b in zip(f.lat[0].tolist(), f.lon[0].tolist(),
+                                                    strict=True)])  # fmt: skip
+
+
+@pytest.mark.slow  # ~10 s: all 5197 sample files
+def test_reads_every_step_0_to_48_with_the_20_levels(tmp_path, box_settings, messages, centres):
     f = read_samples(tmp_path, box_settings, messages, steps=ICON.steps_h)
     assert f.n_steps == 49 and f.level_count == 20
-    assert f.valid_times[0] == np.datetime64("2026-11-26T06:00:00")
-    assert f.valid_times[-1] == np.datetime64("2026-11-28T06:00:00")
+    assert f.valid_times[0] == np.datetime64("2026-12-06T12:00:00")
+    assert f.valid_times[-1] == np.datetime64("2026-12-08T12:00:00")
     assert list(f.pressure_hpa) == list(ICON.pressure_levels_hpa)  # bottom → top
-    # ICON-EU's 0.0625° points inside the box, rows north → south: 17 × 17
-    assert f.grid_shape == (17, 17)
-    assert f.lat[0, 0] == 60.25 and f.lat[-1, 0] == 59.25
-    assert f.lon[0, 0] == 9.25 and f.lon[0, -1] == 10.25
-    assert np.allclose(np.diff(f.lat[:, 0]), -0.0625) and np.allclose(np.diff(f.lon[0]), 0.0625)
+    n = f.lat.shape[1]
+    assert f.grid_shape == (1, n) and n > 300  # the native cells, as one row
+    # no value is missing: every cell read lies in the region the samples hold values for
+    for name in (
+        "temperature_k",
+        "geopotential_height_m",
+        "u_ms",
+        "v_ms",
+        "level_cloud_pct",
+        "total_cloud_pct",
+        "low_cloud_pct",
+        "surface_pressure_hpa",
+        "model_ground_m",
+    ):
+        assert not np.isnan(getattr(f, name)).any(), name  # fmt: skip
     # heights from the geopotential rise with each level; temperatures and pressures are physical
     assert (np.diff(f.geopotential_height_m, axis=-1) > 0).all()
     assert f.temperature_k.min() > 180 and f.temperature_k.max() < 320
@@ -180,104 +230,207 @@ def test_reads_every_step_0_to_48_with_the_20_levels(tmp_path, box_settings, mes
     for c in (f.total_cloud_pct, f.low_cloud_pct, f.mid_cloud_pct, f.high_cloud_pct,
               f.level_cloud_pct):  # fmt: skip
         assert c.min() >= 0 and c.max() <= 100  # the cloud range rule (D95)
-    assert f.fog["visibility_m"].min() > 0
     assert set(np.unique(f.fog["weather_code"])) <= set(range(100))  # WMO 4677 codes
-    assert f.fog["fog_fraction_pct"] is None and f.fog["dewpoint_depression_2m_k"] is None
-    # D47's evidence: ICON-EU's ground is 347 m at 59.688° N 9.625° E (the 2026-11-05 run)
-    i, j = int(np.argmin(abs(f.lat[:, 0] - 59.6875))), int(np.argmin(abs(f.lon[0] - 9.625)))
-    assert f.model_ground_m[i, j] == pytest.approx(347, abs=1)
-
-
-def test_the_cut_keeps_exactly_the_map_grid_points(tmp_path, box_settings, messages):
-    f = read_samples(tmp_path, box_settings, messages)
-    g = map_grid(box_settings.areas["kongsberg"], ICON)
-    assert f.grid_shape == (g.nlat, g.nlon)
-    assert f.lat[0, 0] == g.lat_north and f.lon[0, 0] == g.lon_west
-
-
-def test_a_whole_domain_file_is_cut_to_the_same_points_and_values(tmp_path, box_settings, messages):
-    """DWD's own whole-domain file gives the box's values unchanged: a cut, no regridding."""
-    name = next(n for n in messages if n.endswith("_000_WW.grib2.bz2"))
-    whole = read_samples(
-        tmp_path / "a", box_settings, messages, steps=(0,), raw={name: whole_domain_file(name)}
+    # VIS left DWD's chain (D129), and the other models' signals aren't ICON-EU's: absent
+    for absent in ("visibility_m", "fog_fraction_pct", "dewpoint_depression_2m_k"):
+        assert f.fog[absent] is None
+    # the values are the cells' own, as DWD's messages hold them: the 500 hPa temperature of
+    # step 48 and the model ground, decoded from the saved messages on their own
+    ids = cell_ids(f, centres)
+    k500 = list(ICON.pressure_levels_hpa).index(500)
+    np.testing.assert_array_equal(
+        f.temperature_k[48, 0, :, k500], full_values(messages[sample_path("T", 48, 500)])[ids]
     )
+    np.testing.assert_array_equal(
+        f.model_ground_m[0], full_values(messages[sample_path("HSURF")])[ids]
+    )
+
+
+def test_the_cut_keeps_the_cells_in_the_box_and_a_margin_round_it(
+    tmp_path, box_settings, messages, centres
+):
+    f = read_samples(tmp_path, box_settings, messages)
+    box = box_settings.areas["kongsberg"].box  # 59.2-60.3° N × 9.2-10.3° E
+    lat, lon = centres
+    ids = cell_ids(f, centres)
+    assert ids.size == len(set(ids.tolist()))  # each cell once, none averaged or repeated
+    # every cell of DWD's grid whose centre is inside the box is kept ...
+    inside = np.flatnonzero((lat >= box.south) & (lat <= box.north)
+                            & (lon >= box.west) & (lon <= box.east))  # fmt: skip
+    assert inside.size > 100 and set(inside.tolist()) <= set(ids.tolist())
+    # ... and so are the ones just outside it, but nothing farther than the margin (0.15°
+    # of latitude, 0.15° / cos 60.3° ≈ 0.30° of longitude)
+    assert f.lat.min() < box.south and f.lat.max() > box.north
+    assert f.lat.min() >= box.south - 0.15 and f.lat.max() <= box.north + 0.15
+    assert f.lon.min() >= box.west - 0.31 and f.lon.max() <= box.east + 0.31
+    # the map grid's 17 × 17 blocks all find their nearest cell of the WHOLE grid among them
+    grid = map_grid(box_settings.areas["kongsberg"].__class__(
+        "icon", box, ("icon_eu",), 0.0625))  # fmt: skip
+    la, _ = np.meshgrid(grid.lats, grid.lons, indexing="ij")
+    whole = to_map_grid(np.arange(lat.size, dtype=float)[None, None, :],
+                        SourceGrid(lat, lon, cells=True), grid)[0]  # fmt: skip
+    kept = to_map_grid(ids.astype(float)[None, None, :],
+                       SourceGrid(f.lat[0], f.lon[0], cells=True), grid)[0]  # fmt: skip
+    np.testing.assert_array_equal(kept, whole)
+    assert la.shape == (17, 17)
+
+
+def test_kongsbergs_cell_is_the_one_nearest_on_the_whole_grid(
+    tmp_path, box_settings, messages, centres
+):
+    f = read_samples(tmp_path, box_settings, messages)
+    lat, lon = centres
+    # independent: great-circle distance to every one of DWD's 768 608 cells (haversine)
+    p1, p2 = np.radians(59.669), np.radians(lat)
+    a = np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(
+        np.radians(lon - 9.652) / 2) ** 2  # fmt: skip
+    best = int(np.argmin(a))
+    i, j = nearest_point(f.lat, f.lon, 59.669, 9.652)
+    assert (f.lat[i, j], f.lon[i, j]) == (lat[best], lon[best])
+    # the model's own ground there: 224 m. D47 read 347 m at the old regular grid's point
+    # (59.6875° N 9.625° E, 2026-11-05), which DWD had interpolated from several cells; the
+    # new value is one cell's, so Kongsberg (162 m) now lies 62 m below its model ground
+    ground = full_values(messages[sample_path("HSURF")])[best]
+    assert f.model_ground_m[i, j] == pytest.approx(ground) == pytest.approx(223.75, abs=0.5)
+
+
+def test_dwds_own_whole_domain_ww_file_gives_the_same_codes(tmp_path, box_settings, messages):
+    """The file exactly as DWD served it (every cell with a value) reads to the same codes
+    as the saved cut: the adapter's own cut, no regridding."""
+    served = {sample_path("WW", 0): whole_domain_file("WW_PT000H00M")}
+    whole = read_samples(tmp_path / "a", box_settings, messages, steps=(0,), raw=served)
     cut = read_samples(tmp_path / "b", box_settings, messages, steps=(0,))
     np.testing.assert_array_equal(whole.lat, cut.lat)
     np.testing.assert_array_equal(whole.lon, cut.lon)
     np.testing.assert_array_equal(whole.fog["weather_code"], cut.fog["weather_code"])
 
 
-def test_a_box_the_samples_do_not_cover_is_refused(tmp_path, box_settings, messages):
-    elsewhere = Area("elsewhere", Box(west=9.2, east=11.0, south=59.2, north=60.3), ("icon_eu",),
-                     "icon_eu")  # fmt: skip
-    with pytest.raises(FormatMismatch, match=r"does not cover area elsewhere") as e:
-        read_samples(tmp_path, box_settings, messages, area=elsewhere)
+def test_a_box_the_grid_does_not_cover_is_refused(tmp_path, box_settings, messages):
+    # DWD's cells end at 71.64° N and 63.98° E: this box is half outside them
+    edge = Area("edge", Box(west=60.0, east=70.0, south=65.0, north=75.0), ("icon_eu",), 0.0625)
+    with pytest.raises(FormatMismatch, match=r"do not cover area edge") as e:
+        read_samples(tmp_path, box_settings, messages, area=edge)
     assert e.value.model == "icon_eu"
+    nowhere = Area(
+        "nowhere", Box(west=9.0, east=10.0, south=80.0, north=81.0), ("icon_eu",), 0.0625
+    )
+    with pytest.raises(FormatMismatch, match=r"do not cover area nowhere"):
+        read_samples(tmp_path / "x", box_settings, messages, area=nowhere)
 
 
-def test_a_fetch_without_one_of_its_files_raises_format_mismatch_naming_it(
-    tmp_path, box_settings, messages
-):
+def fetched_for(tmp_path, settings, messages):
     with FakeHttpServer() as server:
         serve_icon_samples(server, messages)
-        icon = adapter_for(server, box_settings)
-        fetched = icon.fetch(ICON_RUN, box_settings.areas["kongsberg"], (0, 7), tmp_path / "raw")
-    gone = next(f for f in fetched.files if f.path.name.endswith("_007_500_T.grib2.bz2"))
-    fewer = dataclasses.replace(fetched, files=tuple(f for f in fetched.files if f is not gone))
-    with pytest.raises(FormatMismatch, match=r"step 7: missing T:500 hPa"):
-        icon.read(fewer)
+        icon = adapter_for(server, settings)
+        return icon, icon.fetch(ICON_RUN, settings.areas["kongsberg"], (0, 7), tmp_path / "raw")
 
 
 @pytest.mark.parametrize(
-    ("ending", "keys", "named"),
-    [
-        ("_007_500_T.grib2.bz2", {"level": 400}, r"T:500 hPa.* holds T:400 hPa"),
-        ("_007_CLCT.grib2.bz2", {"parameterNumber": 3}, r"CLCT.* holds \(0, 6, 3\)"),
-        ("_007_PS.grib2.bz2", {"dataTime": 1200}, r"run time 2026-11-26T12Z"),
-        ("_007_VIS.grib2.bz2", {"stepUnits": 1, "step": 8}, r"step 8 h, expected 7 h"),
-        # low and mid cloud share a parameter: the layer's pressures tell them apart
-        (
-            "_007_CLCL.grib2.bz2",
-            {"scaledValueOfFirstFixedSurface": 40000},
-            r"CLCL.* holds \(100, 400.0, 1, 0.0\)",
-        ),
-    ],
-)
-def test_a_file_holding_another_field_level_run_or_step_raises_format_mismatch(
-    tmp_path, box_settings, messages, ending, keys, named
+    ("gone", "named"),
+    [("T_50000_PT007H00M.grib2", r"step 7: missing T:500 hPa"), ("CLAT_PT000H00M.grib2",
+     r"missing CLAT"), ("HSURF_PT000H00M.grib2", r"missing HSURF")],
+)  # fmt: skip
+def test_a_fetch_without_one_of_its_files_raises_format_mismatch_naming_it(
+    tmp_path, box_settings, messages, gone, named
 ):
-    name = next(n for n in messages if n.endswith(ending))
-    edited = {**messages, name: edit_message(messages[name], **keys)}
+    icon, fetched = fetched_for(tmp_path, box_settings, messages)
+    fewer = dataclasses.replace(
+        fetched, files=tuple(f for f in fetched.files if f.path.name != gone)
+    )
+    assert len(fewer.files) == len(fetched.files) - 1
+    with pytest.raises(FormatMismatch, match=named):
+        icon.read(fewer)
+
+
+def test_a_file_the_plan_does_not_name_is_refused(tmp_path, box_settings, messages):
+    icon, fetched = fetched_for(tmp_path, box_settings, messages)
+    first = fetched.files[0]
+    extra = dataclasses.replace(first, path=first.path.with_name("VIS_PT007H00M.grib2"))
+    with pytest.raises(FormatMismatch, match=r"unexpected file VIS_PT007H00M.grib2"):
+        icon.read(dataclasses.replace(fetched, files=(*fetched.files, extra)))
+
+
+@pytest.mark.parametrize(
+    ("field", "step", "level", "keys", "named"),
+    [
+        ("T", 7, 500, {"scaledValueOfFirstFixedSurface": 40000}, r"T:500 hPa.* holds T:400 hPa"),
+        ("CLCT", 7, None, {"parameterNumber": 3}, r"CLCT.* holds \(0, 6, 3\)"),
+        ("PS", 7, None, {"dataTime": 1800}, r"run time 2026-12-06T18Z"),
+        ("WW", 7, None, {"stepUnits": 1, "step": 8}, r"step 8 h, expected 7 h"),
+        # low and mid cloud share a parameter: the layer's pressures tell them apart
+        ("CLCL", 7, None, {"scaledValueOfFirstFixedSurface": 40000},
+         r"CLCL.* holds \(100, 400.0, 1, 0.0\)"),
+        # the grid: another DWD grid number (a regridded or re-extended domain) ...
+        ("T", 7, 500, {"numberOfGridUsed": 61}, r"T:500 hPa.* grid number 61, expected 62"),
+        # ... and a message of the run that isn't on the run's grid
+        ("U", 7, 500, {"uuidOfHGrid": "00000000000000000000000000000000"}, r"grid ID 0000"),
+    ],
+)  # fmt: skip
+def test_a_file_holding_another_field_level_run_step_or_grid_raises_format_mismatch(
+    tmp_path, box_settings, messages, field, step, level, keys, named
+):
+    path = sample_path(field, step, level)
+    edited = {**messages, path: edit_message(messages[path], **keys)}
     with pytest.raises(FormatMismatch, match=named):
         read_samples(tmp_path, box_settings, edited)
 
 
-def test_an_empty_file_raises_format_mismatch(tmp_path, box_settings, messages):
-    name = next(n for n in messages if n.endswith("_007_WW.grib2.bz2"))
-    import bz2
+def test_a_grid_of_another_size_than_the_settings_expect_is_refused(tmp_path, messages):
+    other = small_box_settings(
+        tmp_path / "cfg",
+        **{"areas.kongsberg.models": ["gfs", "icon_eu"],
+           "models.icon_eu.expected.grid.points": 768609},
+    )  # fmt: skip
+    with pytest.raises(FormatMismatch, match=r"768608 cells, expected 768609"):
+        read_samples(tmp_path, other, messages)
 
+
+def test_an_empty_file_raises_format_mismatch(tmp_path, box_settings, messages):
     with pytest.raises(FormatMismatch, match=r"WW.* no GRIB message"):
-        read_samples(tmp_path, box_settings, messages, raw={name: bz2.compress(b"")})
+        read_samples(tmp_path, box_settings, messages, raw={sample_path("WW", 7): b""})
 
 
 # -- latest_published ----------------------------------------------------------------------
 
+LAST = ICON.steps_h[-1]
+NOW = dt.datetime(2026, 12, 6, 20, 45, tzinfo=dt.UTC)
 
-def test_latest_published_is_the_newest_run_with_its_last_step_listed(dwd, messages):
+
+def folder(run: str) -> str:
+    return f"{PREFIX}/WW/r/{run.replace(':', '%3A')}/s/"
+
+
+def test_latest_published_is_the_newest_run_with_its_last_step_listed(dwd):
     icon = adapter_for(dwd)
-    serve_icon_samples(dwd, messages)  # the 06z run, steps 0-48, in the 06 folder's listing
-    assert icon.latest_published(dt.datetime(2026, 11, 26, 13, 40, tzinfo=dt.UTC)) == ICON_RUN
-    # tried the 12z folder first (no listing: 404), then 06z; one cheap GET each
-    gets = [r.path for r in dwd.requests]
-    assert gets == [f"{PREFIX[:-2]}12/ww/", f"{PREFIX}/ww/"]
-    n = len(dwd.requests)
-    assert icon.latest_published(dt.datetime(2026, 11, 26, 5, tzinfo=dt.UTC)) is None
-    # 00z today and yesterday share the 00 folder: each folder's listing is read once
-    assert sorted(r.path.split("/")[-3] for r in dwd.requests[n:]) == ["00", "06", "12", "18"]
+    # DWD lists a run folder as soon as it starts writing it; the 3-hourly runs (15, 21)
+    # are not ours, and the 18z run is still being written (steps 0-20 so far)
+    serve_run_listings(dwd, {
+        "2026-12-05T18:00": range(0, 49), "2026-12-06T12:00": range(0, 49),
+        "2026-12-06T15:00": range(0, 31), "2026-12-06T18:00": range(0, 21),
+    })  # fmt: skip
+    assert icon.latest_published(NOW) == RUN
+    # one cheap GET for the list of runs, then each of our cycles' step listing, newest first
+    assert [r.path for r in dwd.requests] == [
+        f"{PREFIX}/WW/r/",
+        folder("2026-12-06T18:00"),
+        folder("2026-12-06T12:00"),
+    ]
 
 
-def test_a_run_whose_last_step_is_not_listed_yet_is_not_published(dwd, messages):
+def test_a_run_whose_last_step_is_not_listed_yet_is_not_published(dwd):
     icon = adapter_for(dwd)
-    partial = {n: m for n, m in messages.items() if "_048_" not in n}
-    serve_icon_samples(dwd, partial)
-    assert icon.latest_published(dt.datetime(2026, 11, 26, 10, tzinfo=dt.UTC)) is None
+    serve_run_listings(dwd, {"2026-12-06T12:00": range(0, LAST)})  # steps 0-47 only
+    assert icon.latest_published(NOW) is None
+
+
+def test_a_run_more_than_a_day_old_or_not_yet_started_is_not_considered(dwd):
+    icon = adapter_for(dwd)
+    serve_run_listings(dwd, {"2026-12-05T18:00": range(0, 49), "2026-12-05T12:00": range(0, 49)})
+    assert icon.latest_published(NOW) is None  # 18z of the 5th is 26.75 h old
+    assert icon.latest_published(dt.datetime(2026, 12, 5, 22, tzinfo=dt.UTC)) == RunRef(
+        "icon_eu", dt.datetime(2026, 12, 5, 18, tzinfo=dt.UTC)
+    )
+
+
+def test_no_listing_at_all_means_no_run(dwd):
+    assert adapter_for(dwd).latest_published(NOW) is None  # the server answers 404

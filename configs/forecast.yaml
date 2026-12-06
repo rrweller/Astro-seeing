@@ -46,11 +46,14 @@ models:
       main: {name: dwd-opendata, url: "https://opendata.dwd.de", max_requests_per_s: null}
       fallback: null
     expected:
-      grid: {kind: regular_latlon, spacing_deg: 0.0625}
+      # DWD's native triangular grid since the old tree closed on 2026-11-30 (D129): its
+      # grid number 62 (extended EU nest, July 2026 newsletter) and the 768 608 cells every
+      # field holds, as measured on 2026-12-06
+      grid: {kind: icon_native, grid_number: 62, points: 768608}
       pressure_levels_hpa: [1000, 950, 925, 900, 875, 850, 825, 800, 775, 700, 600, 500,
                             400, 300, 250, 200, 150, 100, 70, 50]
       level_cloud: true  # clc on all 20 levels
-      fog_signals: [visibility_m, weather_code]  # VIS; WW (45/48 = fog)
+      fog_signals: [weather_code]  # WW (45/48 = fog); VIS left DWD's ICON chain (D49 item 3, D129)
   meps:
     name: MEPS
     family: meps
@@ -84,17 +87,19 @@ models:
       level_cloud: false  # IFS open data has no cloud fraction on levels
       fog_signals: [dewpoint_depression_2m_k]  # from 2t and 2d (lcc is the low-cloud field)
 
-# Computed areas. `map_grid_model`: the finest global family's grid (D60 item 2).
+# Computed areas. `map_grid_deg`: the map's own regular lattice, every multiple of it inside
+# the box (D60 item 2 as amended by D129). Each global model's value on a map cell is its
+# nearest grid point or native cell; nothing is interpolated.
 areas:
   kongsberg:
     box: {west: 4.65, east: 14.65, south: 54.67, north: 64.67}  # D44 item 3
     models: [gfs, icon_eu, meps, ifs]
-    map_grid_model: icon_eu
+    map_grid_deg: 0.0625  # ICON-EU's old publishing lattice, now our own (D129)
   paranal:
     # Box size: D71 (a 1° box round the place; the decisions name no size).
     box: {west: -70.90, east: -69.90, south: -25.13, north: -24.13}
     models: [gfs, ifs]
-    map_grid_model: gfs
+    map_grid_deg: 0.25  # GFS's lattice
 
 # Saved places (D60 item 1). Adding one is one entry: name, lat, lon, time zone, area,
 # `height: null`, and `published_height_m` (a published height to compare with, or

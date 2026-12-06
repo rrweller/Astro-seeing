@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 import numpy as np
 import pytest
 
@@ -9,9 +11,9 @@ from astroseeing.forecast.grid import MapGrid, SourceGrid, map_grid, nearest_poi
 from astroseeing.forecast.settings import load_settings
 
 
-def test_the_kongsberg_map_grid_is_icon_eus_160_by_160_cells():
+def test_the_kongsberg_map_grid_is_160_by_160_cells_of_0_0625_degrees():
     s = load_settings()
-    g = map_grid(s.areas["kongsberg"], s.models["icon_eu"])
+    g = map_grid(s.areas["kongsberg"])
     # the spec's example latest.json: 64.625° N, 4.6875° E, 0.0625°, 160 × 160
     assert (g.lat_north, g.lon_west, g.dlat, g.nlat, g.nlon) == (64.625, 4.6875, 0.0625, 160, 160)
 
@@ -88,7 +90,7 @@ def test_leading_axes_are_kept_and_values_are_assigned_never_averaged():
 
 def test_a_source_on_the_map_grid_itself_maps_one_to_one():
     s = load_settings()
-    grid = map_grid(s.areas["kongsberg"], s.models["icon_eu"])
+    grid = map_grid(s.areas["kongsberg"])
     lats = grid.lat_north - grid.dlat * np.arange(grid.nlat)
     lons = grid.lon_west + grid.dlon * np.arange(grid.nlon)
     lat, lon = _coarse(lats[::-1], lons)  # ICON-EU's rows run south to north
@@ -100,8 +102,8 @@ def test_a_source_on_the_map_grid_itself_maps_one_to_one():
 def test_gfs_shows_as_blocks_of_four_by_four_map_cells_on_the_kongsberg_box():
     s = load_settings()
     area = s.areas["kongsberg"]
-    grid = map_grid(area, s.models["icon_eu"])
-    gfs = map_grid(area, s.models["gfs"])  # the GFS points inside the box
+    grid = map_grid(area)
+    gfs = map_grid(dataclasses.replace(area, map_grid_deg=0.25))  # the GFS points inside the box
     lat, lon = _coarse(gfs.lat_north - 0.25 * np.arange(gfs.nlat),
                        gfs.lon_west + 0.25 * np.arange(gfs.nlon))  # fmt: skip
     ids = np.arange(gfs.nlat * gfs.nlon).reshape(gfs.nlat, gfs.nlon)
@@ -125,3 +127,92 @@ def test_a_turned_source_grid_is_refused():
     lon = 9.6 + 0.05 * cols - 0.01 * rows
     with pytest.raises(ValueError, match="regular"):
         SourceGrid.from_fields(lat, lon)
+
+
+# -- ICON-EU's native cells (D129): one row of N cell centres --------------------------------
+# A map block takes the native cell whose centre is nearest (the same rule as a regular
+# grid), the south then west cell winning an exact tie, and nothing is interpolated.
+
+
+def _cells(*points):
+    lat, lon = (np.array([[p[k] for p in points]], dtype=float) for k in (0, 1))
+    return lat, lon
+
+
+def test_native_cells_are_told_from_a_regular_grid_and_a_turned_one():
+    lat, lon = _cells((60.0, 9.5), (60.1, 9.55), (59.95, 9.65))
+    src = SourceGrid.from_fields(lat, lon)
+    assert src.cells and src.lats.shape == (3,) and src.lons.shape == (3,)
+    one_row = SourceGrid.from_fields(*_coarse([60.0], [9.5, 9.75, 10.0]))
+    assert not one_row.cells  # one latitude: a regular grid with a single row
+
+
+def test_a_map_block_takes_its_nearest_native_cell_value_unchanged():
+    lat, lon = _cells((60.0, 9.5), (60.0, 9.7), (59.8, 9.5), (59.8, 9.7))
+    grid = MapGrid(60.0, 9.5, 0.0625, 0.0625, 4, 4)  # 60.0 .. 59.8125 N, 9.5 .. 9.6875 E
+    values = np.array([[[0.0, np.nan, 2.0, 3.0]]])
+    got = to_map_grid(values, SourceGrid.from_fields(lat, lon), grid)
+    assert got.shape == (1, 4, 4)
+    # the two northern rows lie nearer the 60.0° N cells, the two southern rows the 59.8° N
+    # ones; the columns split 9.5-9.5625 (west cells) from 9.625-9.6875 (east cells). Cell 1
+    # holds NaN, which stays NaN: never filled
+    assert got[0, 0, 0] == 0.0 and np.isnan(got[0, 0, 3]) and got[0, 3, 0] == 2.0
+    assert got[0, 3, 3] == 3.0
+    assert set(np.unique(got[~np.isnan(got)])) <= {0.0, 2.0, 3.0}  # only the source's values
+
+
+def test_an_exact_tie_between_native_cells_goes_to_the_south_then_west_cell():
+    grid = MapGrid(60.0, 9.6, 0.0625, 0.0625, 1, 1)  # one block, at 60.0° N 9.6° E
+    # two cells the same arc (0.1° of latitude) north and south: the south one is taken
+    lat, lon = _cells((60.1, 9.6), (59.9, 9.6), (62.0, 12.0))
+    got = to_map_grid(np.array([[[10.0, 20.0, 30.0]]]), SourceGrid.from_fields(lat, lon), grid)
+    assert got[0, 0, 0] == 20.0
+    # two cells the same distance east and west: the west one is taken
+    lat, lon = _cells((60.0, 9.7), (60.0, 9.5), (62.0, 12.0))
+    got = to_map_grid(np.array([[[1.0, 2.0, 3.0]]]), SourceGrid.from_fields(lat, lon), grid)
+    assert got[0, 0, 0] == 2.0
+
+
+def test_a_map_block_far_from_every_native_cell_is_refused_not_filled():
+    lat, lon = _cells((60.0, 9.5), (60.0, 9.6), (60.0, 9.7), (59.9, 9.55))
+    grid = MapGrid(60.0, 9.5, 0.0625, 0.0625, 1, 3)
+    to_map_grid(np.zeros((1, 4)), SourceGrid.from_fields(lat, lon), grid)  # near: fine
+    far = MapGrid(61.0, 9.5, 0.0625, 0.0625, 1, 1)  # a degree north of the cells
+    with pytest.raises(ValueError, match="do not cover"):
+        to_map_grid(np.zeros((1, 4)), SourceGrid.from_fields(lat, lon), far)
+
+
+def test_values_that_do_not_fit_the_native_cells_are_refused():
+    lat, lon = _cells((60.0, 9.5), (60.0, 9.6))
+    with pytest.raises(ValueError, match="don't fit"):
+        to_map_grid(
+            np.zeros((1, 3)), SourceGrid.from_fields(lat, lon), MapGrid(60, 9.5, 1, 1, 1, 1)
+        )
+
+
+def test_a_place_takes_its_nearest_native_cell_and_ties_go_south_west():
+    lat, lon = _cells((60.1, 9.6), (59.9, 9.6), (60.0, 12.0), (59.0, 9.5))
+    assert nearest_point(lat, lon, 59.669, 9.652) == (0, 1)  # Kongsberg: the 59.9° N cell
+    assert nearest_point(lat, lon, 60.0, 9.6) == (0, 1)  # 0.1° from two cells: the south one
+    assert nearest_point(lat, lon, 60.12, 9.61) == (0, 0)
+
+
+def test_every_block_takes_the_cell_a_haversine_search_of_dwds_whole_grid_finds():
+    """On DWD's real 768 608 cell centres (sample run), the 17 × 17 blocks of the samples'
+    box each take the cell a brute-force great-circle search of the whole grid finds."""
+    from icon_eu_samples import native_cell_centres  # the sample run's CLAT and CLON
+
+    lat, lon = native_cell_centres()
+    grid = MapGrid(60.25, 9.25, 0.0625, 0.0625, 17, 17)  # 60.25..59.25° N, 9.25..10.25° E
+    ids = np.arange(lat.size, dtype=float)[None, None, :]
+    got = to_map_grid(ids, SourceGrid(lat, lon, cells=True), grid)[0]
+    p2 = np.radians(lat)
+    for i, j in ((0, 0), (0, 16), (8, 8), (16, 0), (16, 16), (3, 11)):
+        p1 = np.radians(grid.lats[i])
+        a = np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(
+            np.radians(lon - grid.lons[j]) / 2) ** 2  # fmt: skip
+        assert got[i, j] == np.argmin(a), (i, j)
+    # DWD's cells are ~6.7 km apart, the blocks 7 km × 3.5 km: neighbouring blocks often
+    # share a cell, and no more than a handful do
+    _, counts = np.unique(got, return_counts=True)
+    assert counts.max() <= 6 and (counts > 1).any() and got.size == 289

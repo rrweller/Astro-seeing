@@ -48,7 +48,8 @@ RUN_ESTIMATES: Mapping[str, Estimate] = {
         "D51 item 3",
         "~4.4 GB",
         4.4e9,
-        "passes through /staging; bytes as downloaded (bz2)",
+        "passes through /staging; measured on the old bz2 files, the new tree's are "
+        "uncompressed GRIB2 (D129)",
     ),
     "gfs": Estimate(
         "GFS raw per run",
@@ -363,7 +364,8 @@ def render_size_report(rep: SizeReport) -> str:
         "hold is shown as **missing**, never as zero; each total says how many runs it "
         "covers. Bytes are exact; seconds are rounded to the millisecond; the publishing "
         "delay is from run time to when the tick first saw the run. Bytes are as "
-        "downloaded (ICON-EU's files are bz2). `run id` is the manifest's "
+        "downloaded (ICON-EU's files were bz2 in the old tree and are plain GRIB2 in the new "
+        "one, D129). `run id` is the manifest's "
         "`forecast_runs.id`.",
         "",
         "## Runs",

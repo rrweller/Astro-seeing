@@ -47,13 +47,15 @@ STEP_CHUNK = 6
 
 @dataclass(frozen=True, eq=False)
 class AreaRun:
-    """One run's map values over an area, on the model's own regular grid.
+    """One run's map values over an area, on the model's own grid: regular, or (``cells``,
+    ICON-EU since D129) one row of native cell centres.
 
     ``steps`` are the run's verified steps (ascending), each with a row of
-    ``total_cloud_pct`` and ``j_free`` (``(len(steps), rows, columns)``; ``j_free`` is
-    NaN where the column gives no J). ``steps_expected`` are all the steps the run
-    should have, so an hour between steps (``off_step``) is told from one the run
-    lacks (``partial``), as the place store tells them."""
+    ``total_cloud_pct`` and ``j_free`` (``(len(steps), rows, columns)``, or
+    ``(len(steps), 1, cells)``; ``j_free`` is NaN where the column gives no J).
+    ``steps_expected`` are all the steps the run should have, so an hour between steps
+    (``off_step``) is told from one the run lacks (``partial``), as the place store tells
+    them."""
 
     area: str
     model: str
@@ -61,12 +63,13 @@ class AreaRun:
     run_time: dt.datetime
     steps_expected: tuple[int, ...]
     steps: tuple[int, ...]
-    lat: np.ndarray  # the rows' latitudes, in the source's order
-    lon: np.ndarray  # the columns' longitudes
+    lat: np.ndarray  # the rows' latitudes, in the source's order (cells: every cell's)
+    lon: np.ndarray  # the columns' longitudes (cells: every cell's)
     total_cloud_pct: np.ndarray
     j_free: np.ndarray
-    model_ground_m: np.ndarray  # (rows, columns)
+    model_ground_m: np.ndarray  # (rows, columns), or (1, cells)
     provenance: Mapping[str, Any]  # commit, config hash, manifest run id, software
+    cells: bool = False  # native cells: lat and lon are the N cell centres, values one row
 
     def __post_init__(self) -> None:
         if self.run_time.tzinfo is None:
@@ -75,7 +78,12 @@ class AreaRun:
             self.steps_expected
         ):
             raise ValueError(f"steps {self.steps} must be ascending and expected")
-        shape = (len(self.steps), np.size(self.lat), np.size(self.lon))
+        if self.cells:
+            if np.size(self.lat) != np.size(self.lon):
+                raise ValueError("native cells need one latitude and one longitude each")
+            shape = (len(self.steps), 1, np.size(self.lat))
+        else:
+            shape = (len(self.steps), np.size(self.lat), np.size(self.lon))
         for name in ("total_cloud_pct", "j_free"):
             if np.shape(getattr(self, name)) != shape:
                 raise ValueError(f"{name} has shape {np.shape(getattr(self, name))}, "
@@ -85,7 +93,7 @@ class AreaRun:
 
     @property
     def grid(self) -> SourceGrid:
-        return SourceGrid(np.asarray(self.lat, float), np.asarray(self.lon, float))
+        return SourceGrid(np.asarray(self.lat, float), np.asarray(self.lon, float), self.cells)
 
     def to_bytes(self) -> bytes:
         meta = {
@@ -98,6 +106,8 @@ class AreaRun:
             "steps": list(self.steps),
             "provenance": dict(self.provenance),
         }
+        if self.cells:  # files written before native cells have no such key: regular
+            meta["cells"] = True
         buf = io.BytesIO()
         np.savez_compressed(
             buf,
@@ -126,12 +136,14 @@ class AreaRun:
             steps_expected=tuple(meta["steps_expected"]),
             steps=tuple(meta["steps"]),
             provenance=meta["provenance"],
+            cells=bool(meta.get("cells", False)),
             **arrays,
         )
 
     def same_as(self, other: AreaRun) -> bool:
         """Equal in every value (NaN equal to NaN): the read-back check."""
-        meta = ("area", "model", "run_id", "run_time", "steps_expected", "steps", "provenance")
+        meta = ("area", "model", "run_id", "run_time", "steps_expected", "steps", "provenance",
+                "cells")  # fmt: skip
         if any(getattr(self, k) != getattr(other, k) for k in meta):
             return False
         arrays = ("lat", "lon", "total_cloud_pct", "j_free", "model_ground_m")
@@ -170,6 +182,7 @@ def area_run(
         steps=tuple(step_of[k] for k in keep),
         lat=grid.lats,
         lon=grid.lons,
+        cells=grid.cells,
         total_cloud_pct=np.asarray(fields.total_cloud_pct, dtype=np.float64)[keep],
         j_free=j,
         model_ground_m=np.asarray(fields.model_ground_m, dtype=np.float64).copy(),

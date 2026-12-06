@@ -769,7 +769,7 @@ FOG_ROWS = {
     "fog_fraction": {"gfs": None, "icon_eu": None, "meps": ("82.5", "0"), "ifs": None},
     "visibility": {
         "gfs": ("0.35", "24.0"),
-        "icon_eu": ("0.35", "24.0"),
+        "icon_eu": None,  # VIS left DWD's ICON chain after 2026-11-30 (D129)
         "meps": ("0.35", "24.0"),
         "ifs": None,
     },

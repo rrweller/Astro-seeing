@@ -18,7 +18,10 @@ def test_committed_settings_hold_the_decided_values():
     kb = s.areas["kongsberg"]
     assert (kb.box.west, kb.box.east, kb.box.south, kb.box.north) == (4.65, 14.65, 54.67, 64.67)
     assert kb.models == ("gfs", "icon_eu", "meps", "ifs")  # D51 item 3
-    assert kb.map_grid_model == "icon_eu"  # D60 item 2
+    # D129 (Riley, 2026-12-06): the map's own 0.0625° lattice, each block taking its nearest
+    # ICON-EU cell; Paranal's map stays on GFS's 0.25° lattice
+    assert kb.map_grid_deg == 0.0625
+    assert s.areas["paranal"].map_grid_deg == 0.25
     assert s.areas["paranal"].models == ("gfs", "ifs")  # D51 item 3
 
     place = s.places["kongsberg"]
@@ -44,7 +47,9 @@ def test_committed_settings_hold_the_decided_values():
     assert s.models["gfs"].steps_h == tuple(range(49))
     assert s.models["meps"].regional and not s.models["gfs"].regional  # D45 item 3
     assert s.models["icon_eu"].family == "icon"
-    assert s.models["icon_eu"].grid == Grid("regular_latlon", 0.0625, "deg")  # D60 item 2
+    # DWD's native triangular grid, number 62, 768 608 cells (D129; DWD's newsletter of July 2026)
+    assert s.models["icon_eu"].grid == Grid("icon_native", None, "cells", 62, 768608)
+    assert s.models["icon_eu"].fog_signals == ("weather_code",)  # VIS left DWD's chain (D129)
     assert s.models["meps"].grid == Grid("lambert", 2.5, "km")
     assert s.models["ifs"].level_cloud is False  # no cloud fraction on IFS levels
     assert s.models["gfs"].hosts.main.max_requests_per_s == 1  # D51 item 14
@@ -114,7 +119,7 @@ def test_a_changed_value_changes_the_hash(tmp_path, raw, path, value):
         ("eso", "fetch_time_utc"),
         ("models", "ifs", "steps", "every_h"),
         ("places", "kongsberg", "time_zone"),
-        ("areas", "paranal", "map_grid_model"),
+        ("areas", "paranal", "map_grid_deg"),
         ("alerts", "staging_min_free_gb"),
         ("models", "meps", "expected", "pressure_levels_hpa"),
     ],
@@ -133,7 +138,11 @@ def test_a_missing_required_value_is_refused_by_name(tmp_path, raw, path):
         (lambda r: r["models"]["gfs"]["expected"].update(pressure_levels_hpa=[50, 100, 1000]),
          r"strictly decreasing \(bottom → top\)"),
         (lambda r: r["areas"]["kongsberg"].update(models=["gfs", "harmonie"]), r"harmonie"),
-        (lambda r: r["areas"]["kongsberg"].update(map_grid_model="meps"), r"regional-only"),
+        (lambda r: r["areas"]["kongsberg"].update(map_grid_deg=0),
+         r"map_grid_deg must be positive"),
+        (lambda r: r["models"]["icon_eu"]["expected"]["grid"].update(points=0), r"points"),
+        (lambda r: r["models"]["icon_eu"]["expected"]["grid"].pop("grid_number"),
+         r"missing required value .*grid_number"),
         (lambda r: r["places"]["kongsberg"].update(lat=-24.6), r"outside area 'kongsberg'"),
         (lambda r: r["places"]["kongsberg"].update(time_zone="Europe/Kongsberg"),
          r"not an IANA time zone"),

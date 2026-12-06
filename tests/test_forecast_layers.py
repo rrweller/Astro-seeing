@@ -9,6 +9,7 @@ seeings, never by calling the layer code's own rules.
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import hashlib
 
@@ -251,3 +252,35 @@ def test_a_cloud_the_slider_cannot_show_is_an_error_never_cast(ephemeris):
     with pytest.raises(ValueError, match="total cloud outside"):
         build(runs, EVENING, ephemeris, slider=[RUN_TIME + dt.timedelta(hours=30 + k)
                                                 for k in range(24)])  # fmt: skip
+
+
+# -- an area run on ICON-EU's native cells (D129) ------------------------------------------
+
+
+def _cells_run(n=5, steps=(0, 1)):
+    lat = np.array([59.60, 59.70, 59.80, 59.65, 59.75])[:n]
+    lon = np.array([9.60, 9.65, 9.70, 9.75, 9.80])[:n]
+    shape = (len(steps), 1, n)
+    return AreaRun(
+        area="kongsberg", model="icon_eu", run_id=3, run_time=RUN_TIME, cells=True,
+        steps_expected=tuple(range(49)), steps=tuple(steps), lat=lat, lon=lon,
+        total_cloud_pct=np.arange(np.prod(shape), dtype=float).reshape(shape),
+        j_free=np.full(shape, 1e-13), model_ground_m=np.arange(n, dtype=float).reshape(1, n),
+        provenance={"commit": "x"},
+    )  # fmt: skip
+
+
+def test_an_area_run_on_native_cells_reads_back_as_written_and_is_on_a_cells_grid():
+    run = _cells_run()
+    again = AreaRun.from_bytes(run.to_bytes())
+    assert again.cells and again.same_as(run)
+    assert again.grid.cells and again.grid.lats.shape == (5,)
+    # a run stored before native cells existed has no "cells" in its meta: regular
+    regular = area_run("gfs", COARSE, [0], 0.0, 0.5)
+    assert not AreaRun.from_bytes(regular.to_bytes()).cells
+
+
+def test_native_cell_values_are_checked_against_a_single_row_of_cells():
+    run = _cells_run()
+    with pytest.raises(ValueError, match="total_cloud_pct has shape"):
+        dataclasses.replace(run, total_cloud_pct=np.zeros((2, 5, 1)))
