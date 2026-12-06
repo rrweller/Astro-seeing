@@ -229,7 +229,11 @@ class IconEuAdapter:
             except HttpError as e:
                 log.warning("ICON-EU %s %s: %s", run.label, f.label, e)
                 missing = {s: f"{f.label}: {e}" for s in steps_h}
-                return FetchResult(run, area.id, Path(dest_dir), (), tuple(steps_h), missing)
+                # the run-level files already downloaded stay in the result, so the tick
+                # records and deletes them and counts their bytes
+                return FetchResult(
+                    run, area.id, Path(dest_dir), tuple(files), tuple(steps_h), missing
+                )
         for f in plan[RUN_FILES:]:
             if f.step in missing:
                 continue  # one of the step's files failed: the step is missing anyway
@@ -311,6 +315,12 @@ class IconEuAdapter:
         grid_id: list[str] = []  # the grid's ID, set by the first file read (CLAT)
         lat = self._decode(have[plan[1].filename], plan[1], run, "run files", grid_id)
         lon = self._decode(have[plan[2].filename], plan[2], run, "run files", grid_id)
+        for name, v in (("CLAT", lat), ("CLON", lon)):
+            bad = int((~np.isfinite(v)).sum())
+            if bad:  # a missing centre would drop its cell from the cut without a word
+                raise FormatMismatch(
+                    self.model.id, f"{run.label}: {name} has {bad} cell centre(s) with no value"
+                )
         keep = self._cells_in(area, lat, lon)
         out = self._empty(len(steps), len(keep))
         slot = {s: k for k, s in enumerate(steps)}

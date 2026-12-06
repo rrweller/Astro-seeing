@@ -140,7 +140,11 @@ def test_without_the_ground_or_the_cell_centres_no_step_is_fetched(dwd, tmp_path
     fetched = icon.fetch(RUN, KONGSBERG, (0, 1), tmp_path / "raw")
     assert set(fetched.missing_steps) == {0, 1}
     assert all(lacking in why for why in fetched.missing_steps.values())
-    assert fetched.files == () or len(fetched.files) < 3
+    # what was downloaded before the failure stays in the result (the tick records and
+    # deletes it): the files that come before the lacking one in the plan
+    assert [f.path.name for f in fetched.files] == [
+        f.filename for f in icon.file_plan(RUN, (0, 1))[: ("HSURF", "CLAT", "CLON").index(lacking)]
+    ]
 
 
 # -- read, against the saved samples -----------------------------------------------------
@@ -316,6 +320,26 @@ def test_a_box_the_grid_does_not_cover_is_refused(tmp_path, box_settings, messag
     )
     with pytest.raises(FormatMismatch, match=r"do not cover area nowhere"):
         read_samples(tmp_path / "x", box_settings, messages, area=nowhere)
+
+
+def test_a_cell_centre_without_a_value_is_refused_not_dropped(tmp_path, box_settings, messages):
+    """A bitmap-missing CLAT or CLON would read as NaN and silently leave its cell out of
+    the cut, so a farther cell could serve its blocks without a word."""
+    import eccodes as ec
+
+    path = sample_path("CLAT", 0)
+    h = ec.codes_new_from_message(messages[path])
+    try:
+        values = ec.codes_get_values(h)
+        values[len(values) // 2] = 1e20
+        ec.codes_set(h, "bitmapPresent", 1)
+        ec.codes_set(h, "missingValue", 1e20)
+        ec.codes_set_values(h, values)
+        broken = ec.codes_get_message(h)
+    finally:
+        ec.codes_release(h)
+    with pytest.raises(FormatMismatch, match=r"CLAT has 1 cell centre\(s\) with no value"):
+        read_samples(tmp_path, box_settings, {**messages, path: broken}, steps=(0,))
 
 
 def fetched_for(tmp_path, settings, messages):
