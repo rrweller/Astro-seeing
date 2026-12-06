@@ -246,7 +246,7 @@ class IconEuAdapter:
         return FetchedFile(d.url, self.host.name, d.path, d.bytes, d.seconds, d.sha256)
 
     def latest_published(self, now: dt.datetime) -> RunRef | None:
-        """The newest run of our cycles in the last 25 h whose last step is in DWD's
+        """The newest run of our cycles in the last 24 h whose last step is in DWD's
         listing: one GET of ``WW``'s list of runs, then one of a run's step listing per run
         tried, newest first (403 or 404 means not there).
 
