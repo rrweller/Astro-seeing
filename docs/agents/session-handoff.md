@@ -107,19 +107,19 @@ Cloud sessions without `git push` rights to `dev` can make the same edit with th
    - If your PR adds new items or edits other parts of the roadmap, that's fine.
 2. Status commit `<ID> in-progress → review`, with the PR link on the board line.
 3. Subscribe to the PR's activity (cloud sessions), so the check result and the merge wake you.
-4. **Merge it yourself** if your prompt authorizes it and every condition under "Merging into `dev`" below holds. Otherwise Riley merges: set your item to `needs-you` ("needs you: merge PR #N").
+4. **Merge it yourself** once every condition under "Merging into `dev`" below holds. Don't leave a merge for Riley. Wait for the `tests` check, run the review, fix what it finds, then merge. Set `needs-you` only when a condition can't be met without Riley (an [ASK], a choice the ticket leaves to Riley, a change to `AGENTS.md`, or a prompt that names Riley's merge as an approval, as C17's split file and K15's freeze do). Name what is missing on the board line ("needs you: approve the split file, PR #N").
 5. **When the PR merges:**
    1. close the ticket, if your item has one, with a comment linking the PR (PRs into `dev` don't close issues, because `main` is the default branch);
    2. delete your item, in one direct commit to `dev`: `roadmap: remove <ID> (#<PR> merged)`;
    3. sweep. Items whose last incoming arrow was yours become `ready`.
 6. If the session ends before the merge, that's fine: the next session's sweep deletes the item.
 
-### Merging into `dev` (D93)
+### Merging into `dev` (D93, D131)
 
-An agent may squash-merge a PR into `dev` itself only when **every** condition holds:
+Agents squash-merge their own PRs into `dev`. Riley's standing instruction (2026-12-06, D131): "stop waiting for me to merge things. merge them yourself." Merge as soon as **every** condition holds:
 
-1. **Authorized:** the prompt Riley started the session with says it may (the F1 cloud prompts and the coordinator prompt do). Claude Code merges only on the user's own ask, so this file alone isn't enough.
-2. **Nothing for Riley:** the item's roadmap section doesn't say "Needs your approval", and the PR carries no [ASK] from AGENTS.md, no choice its ticket leaves to Riley, and no change to `AGENTS.md`.
+1. **Authorized:** the roadmap's prompts say "Merge it yourself" (D131). Claude Code merges only on the user's own ask, and a prompt Riley pastes is his own ask. A session started without such a prompt (an ad-hoc chat on a PR or ticket) merges too when Riley asks there. If you aren't sure you're allowed, ask once in plain words; don't leave the PR waiting silently. A prompt that names Riley's merge as an approval (C17's split file, K15's freeze) wins over this rule.
+2. **Nothing for Riley:** the item's roadmap section doesn't say "Needs your approval", and the PR carries no [ASK] from AGENTS.md, no choice its ticket leaves to Riley, and no change to `AGENTS.md`. An [ASK] that Riley has already answered in the session or on the ticket no longer blocks the merge.
 3. **Green:** the `tests` check (`.github/workflows/tests.yml`: lint plus the full test suite) has passed on the PR's current head commit.
 4. **Reviewed:** `mattpocock-skills:code-review` ran on the branch against `origin/dev`, and every finding is fixed or answered in the PR description, with nothing serious left open.
 5. **Clean:** GitHub shows no merge conflict.

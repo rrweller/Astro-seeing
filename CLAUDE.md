@@ -20,7 +20,7 @@ Single-context. The glossary is `CONTEXT.md` at the root, created when first nee
 
 ### Merging
 
-Agents may squash-merge their own PRs into `dev`, never `main`, when the session's prompt authorizes it, the `tests` check is green, code review left nothing serious, and the item needs nothing from Riley (D93; the conditions are in `docs/agents/session-handoff.md`, "Merging into `dev`").
+Agents squash-merge their own PRs into `dev`, never `main`, without waiting for Riley: Riley's standing instruction is "stop waiting for me to merge things. merge them yourself" (2026-12-06, D131). Merge once the `tests` check is green, code review left nothing serious, and the item needs nothing from Riley (an [ASK], a choice left to him, an `AGENTS.md` change, or a merge his prompt names as an approval). D93 and D131 apply; the conditions are in `docs/agents/session-handoff.md`, "Merging into `dev`".
 
 ### Asking Riley questions
 

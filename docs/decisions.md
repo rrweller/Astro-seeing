@@ -1716,3 +1716,22 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
   5. **If a setting stops working later** (a rebuilt CT, a new systemd or LXC version): one of this list may be dropped, tried again as above, and the drop logged. D52 item 9's base sandbox is never loosened without asking Riley (`docs/ct_runbook.md` §8).
   6. **Tests:** `tests/test_service_units.py` checks each added key. It also runs `systemd-analyze security --offline=yes --threshold=20`, which fails above 2.0, leaving room for another systemd version's weights (CI runs systemd 255).
 - **Who:** agent (provisional), within D52 item 9 and ticket #153.
+
+## 2026-12-06 — CT session: agents merge by default (after roadmap F1-25)
+
+### D131. Agents merge their own PRs into `dev` without waiting for Riley (amends D93)
+- **Context:** F1-25's session opened PR #155 and set its item to "needs you: merge", because its prompt said "Riley merges it". Riley replied (2026-12-06): "please stop waiting for me to merge things. merge them yourself. if there is a reason why you cant, update your docs so you are allowed to".
+- **Evidence:**
+  - Under D93, an agent could merge only when the prompt Riley started the session with authorized it. About half the roadmap's prompts said "Riley merges it" or "you merge its PR" instead, so those PRs waited for Riley.
+  - Claude Code merges only on the user's own ask (D93's evidence). A prompt Riley pastes counts as his ask; a file alone doesn't. So the prompts themselves must say "Merge it yourself".
+- **Options:** (a) keep D93, where the prompt decides; (b) every PR is merged by its agent once D93's other conditions hold, and the prompts say so; (c) as (b), with no exceptions at all.
+- **Choice: (b)** (Riley, the instruction above; the agent wrote the details).
+  1. **The prompts:** every roadmap prompt that said "Riley merges it" now says "Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps". The same goes for "Open a PR into dev when done" (the CT template, F1-22) and the reproduction prompts (K9a–g). The items' header lines no longer say "you merge its PR".
+  2. **The conditions are D93's, unchanged:** the `tests` check green on the head commit; `mattpocock-skills:code-review` run, with nothing serious left open; no merge conflict; and nothing for Riley (no [ASK], no choice the ticket leaves to him, no change to `AGENTS.md`). An [ASK] Riley has already answered no longer blocks.
+  3. **Kept as Riley's merges, because the merge is an approval rather than a formality:**
+     - C17: its PR commits the split file, which fixes for good which nights are held back (D68);
+     - K15: its merge is the calibration freeze (D68 item 3).
+     Their prompts still say so, and a prompt that names Riley's merge as an approval wins.
+  4. **Sessions without a roadmap prompt** (an ad-hoc chat on a ticket or PR) merge when Riley asks in that chat. If unsure, they ask once in plain words rather than leave the PR waiting.
+  5. `CLAUDE.md` ("Merging") and `docs/agents/session-handoff.md` ("At the end", step 4, and "Merging into `dev`") say this. `needs-you` for a merge now names what Riley has to decide, not just "merge".
+- **Who:** Riley (agents merge; the instruction quoted above); agent (the wording, and keeping C17 and K15 as approvals).
