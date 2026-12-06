@@ -48,8 +48,6 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `F1-24` · **ready** · cloud · ICON-EU on DWD's new open-data layout (native grid, no VIS); it asks you one question, the map grid · [#152](https://github.com/rrweller/Astro-seeing/issues/152)
 
-- `F1-25` · **needs-you** · CT · Harden the forecast page's web server unit (sandbox score 8.1) · needs you: merge PR [#155](https://github.com/rrweller/Astro-seeing/pull/155) · [#153](https://github.com/rrweller/Astro-seeing/issues/153)
-
 - `K3` · **needs-you** · CT · TMT login · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
 - `K4` · **blocked** · CT · One model-level (ERA5 complete) test request · [#16](https://github.com/rrweller/Astro-seeing/issues/16)
@@ -155,7 +153,6 @@ flowchart LR
     K15["K15 · Freeze #125"]
     K16["K16 · Held-out run, calibration report #126"]
     F1_22["F1-22 · 28-night run, F1 report #71"]
-    F1_25["F1-25 · Web server hardening #153"]
   end
   F1_24 --> F1_22
   C26 --> K4 --> K7
@@ -253,8 +250,6 @@ flowchart LR
   class F1_22 blocked
   %% ---
   class F1_24 ready
-  %% ---
-  class F1_25 needsyou
   %% ---
   class K3 needsyou
   %% ---
@@ -381,7 +376,6 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K16 | K15 (your merge of its PR is the freeze) | no |
 | F1-22 | F1-24 (ICON-EU, so the 28 nights have all four models) | no |
 | F1-24 | — (your map-grid choice during the item) | no |
-| F1-25 | — | no |
 
 ## Reserved D-numbers
 
@@ -397,7 +391,6 @@ Parallel sessions would otherwise take the same number.
 | D120–D127 | K10a to K10h, in order |
 | D128 | C26 |
 | D129 | F1-24 |
-| D130 | F1-25 |
 | D92 | F1-22 |
 
 - D67 is this roadmap process; D70 is deleting finished items; D93 is agents merging into `dev` and the coordinator.
@@ -634,18 +627,6 @@ You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). W
 Skills: mattpocock-skills:tdd at the seams the ticket names; mattpocock-skills:code-review on your branch against origin/dev before the PR.
 
 Task: work ticket #152. Claim it as docs/agents/issue-tracker.md describes. First ask Riley the map-grid question in plain language (D60): the options and their consequences from the ticket, with your recommendation. Build the choice he makes. If the cloud can't reach opendata.dwd.de for fresh samples, stop and say so: a small CT task captures them. Never interpolate fields; keep cells as they are. Log non-trivial choices as D129 (reserved for this item). Run the full test suite and ruff, then open a PR into dev that closes #152. Riley merges it. The CT's live ICON-EU run follows as the first check of F1-22.
-```
-
-### F1-25. CT: harden the forecast page's web server unit
-
-Ticket [#153](https://github.com/rrweller/Astro-seeing/issues/153). Found by F1-21's live trials (D91 item 4). Doesn't need you, apart from the merge. Small, and can run alongside anything: it doesn't touch the CDS or `/data`.
-
-```text
-Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is F1-25.
-
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, /staging, the manifest and CDS access. Read AGENTS.md, CLAUDE.md, docs/ct_runbook.md §8, docs/agents/issue-tracker.md, ticket #153, decisions D52 (item 9), D83 and D91 (item 4), scripts/systemd/system/astro-web.service and scripts/install_services.sh. Run git fetch origin. Work in a worktree (git worktree add), never in the live checkout: it stays on dev, clean, and is fast-forwarded only after merges.
-
-Task: work ticket #153. Claim it as docs/agents/issue-tracker.md describes. Follow its acceptance criteria. Try each group of settings by copying the branch's unit to /etc/systemd/system/, then daemon-reload and restart astro-web, and check the page and latest.json load after each. If you abandon the trial, put the original unit back. Log non-trivial choices as D130 (reserved for this item). Open a PR into dev that closes #153. Riley merges it.
 ```
 
 ### K9a. Haslebacher (a): their code vs ours at Paranal
