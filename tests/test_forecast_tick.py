@@ -256,16 +256,17 @@ def test_icon_eu_hours_show_in_the_kongsberg_place_file(tmp_path, ephemeris):
         assert icon["state"] == "processed" and icon["attempts"] == 1
         assert json.loads(icon["steps_verified"]) == {str(s): "ok" for s in range(49)}
         # the download size per run is recorded (the 7-day size report reads it):
-        # every file served, the model ground once and 107 files a step
+        # every file served: the model ground and the two cell-centre files once, and 106
+        # files a step (D129)
         files = w.manifest.conn.execute(
             "SELECT * FROM forecast_files WHERE run_id = ?", (icon["id"],)
         ).fetchall()
-        served = [r for r in w.dwd.requests if r.method == "GET" and r.path.endswith(".bz2")]
-        assert len(files) == len(served) == 1 + 49 * 107
+        served = [r for r in w.dwd.requests if r.method == "GET" and r.path.endswith(".grib2")]
+        assert len(files) == len(served) == 3 + 49 * 106
         assert icon["bytes"] == sum(f["bytes"] for f in files) > 0
         assert all(f["host"] == "dwd-opendata" for f in files)
         assert all(f["verified"] == 1 and f["raw_deleted_at"] for f in files)
-        assert not any(w.paths.root.rglob("*.bz2"))
+        assert not any(w.paths.root.rglob("*.grib2"))
 
         assert latest["runs"]["icon_eu"]["run_time"] == "2026-11-26T06:00:00Z"
         assert not latest["runs"]["icon_eu"]["stale"]
@@ -275,17 +276,19 @@ def test_icon_eu_hours_show_in_the_kongsberg_place_file(tmp_path, ephemeris):
             assert i["run_id"] == icon["id"]
             assert 0 <= i["cloud"]["total_pct"] <= 100
             assert i["seeing"]["osborn_sarazin"]["free_atmosphere_arcsec"] > 0
-            assert i["fog"]["visibility_m"] != "absent" and i["fog"]["weather_code"] != "absent"
+            # VIS left DWD's ICON chain (D129): visibility is absent, the weather code isn't
+            assert i["fog"]["visibility_m"] == "absent" and i["fog"]["weather_code"] != "absent"
             assert i["fog"]["fog_fraction_pct"] == "absent"
         model = place["models"]["icon_eu"]
         assert model["family"] == "icon" and not model["regional"]
         assert model["level_count"] == 20 and "Deutscher Wetterdienst" in model["credit"]
-        # Kongsberg takes ICON-EU's point 59.6875° N 9.625° E, whose ground is 347 m
-        # (D47's evidence): raised by about 185 m above the town's 162 m
-        assert model["model_ground_m"] == pytest.approx(347, abs=1)
+        # Kongsberg takes ICON-EU's nearest native cell (59.669° N 9.652° E), whose ground
+        # is 223.75 m (D129; D47 read 347 m on the old regular grid): raised by about 62 m
+        # above the town's 162 m
+        assert model["model_ground_m"] == pytest.approx(223.75, abs=1)
         assert model["observer_height_m"] == model["model_ground_m"]
-        assert model["terrain_caveat_m"] == model["raise_m"] == pytest.approx(185, abs=1)
-        # the map grid is ICON-EU's, the finest global family (D60 item 2)
+        assert model["terrain_caveat_m"] == model["raise_m"] == pytest.approx(61.5, abs=1)
+        # the map grid is our own 0.0625° lattice (D60 item 2 as amended by D129)
         assert (latest["grid"]["dlat"], latest["grid"]["nlat"]) == (0.0625, 17)
     finally:
         w.close()
