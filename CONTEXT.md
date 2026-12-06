@@ -103,7 +103,7 @@ The short summary a click on a map point that is not a saved place opens: that m
 _Avoid_: popup, point forecast
 
 **Map grid**:
-The one regular lat-lon grid an area's map layers use so that forecast models can be compared spot by spot: every multiple of the area's `map_grid_deg` inside its box (0.0625° at Kongsberg). Each model's value on a map block is that of its nearest grid point or native cell, never an average or interpolation.
+The one regular lat-lon grid an area's map layers use so that forecast models can be compared spot by spot: every multiple of the area's `map_grid_deg` inside its box (0.0625° at Kongsberg). Each model's value on a map cell is that of its nearest grid point or native cell, never an average or interpolation.
 _Avoid_: common grid, regrid, tiles
 
 **Sunset map**:

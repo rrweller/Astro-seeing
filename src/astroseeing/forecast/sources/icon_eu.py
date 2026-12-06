@@ -264,7 +264,8 @@ class IconEuAdapter:
             try:
                 t = dt.datetime.strptime(name.rstrip("/"), "%Y-%m-%dT%H:%M").replace(tzinfo=dt.UTC)
             except ValueError:
-                continue  # not a run folder
+                log.debug("icon_eu: %r in the run listing is not a run folder", name)
+                continue
             if start - dt.timedelta(hours=24) <= t <= start and t.hour in self.model.runs_utc:
                 runs.append(t)
         for t in sorted(runs, reverse=True):

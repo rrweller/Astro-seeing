@@ -148,7 +148,11 @@ def nearest_cells(
     xyz = _unit(cell_lat, cell_lon)
     tree = cKDTree(xyz)
     spacing = float(np.median(tree.query(xyz, k=2)[0][:, 1]))
-    want = _unit(np.asarray(at_lat, float), np.asarray(at_lon, float))
+    at_lat, at_lon = (
+        np.atleast_1d(np.asarray(at_lat, float)),
+        np.atleast_1d(np.asarray(at_lon, float)),
+    )
+    want = _unit(at_lat, at_lon)
     dist, near = tree.query(want, k=min(4, cell_lat.size))
     far = dist[:, 0] > _COVER_SPACINGS * spacing
     if far.any():
