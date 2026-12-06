@@ -36,7 +36,7 @@ def small_box_settings(tmp_path: Path, **edits) -> ForecastSettings:
     raw = yaml.safe_load(default_settings_path().read_text())
     raw["areas"]["kongsberg"]["box"] = dict(vars(BOX_1DEG))
     raw["areas"]["kongsberg"]["models"] = ["gfs"]
-    raw["areas"]["kongsberg"]["map_grid_model"] = "gfs"
+    raw["areas"]["kongsberg"]["map_grid_deg"] = 0.25  # GFS's lattice
     del raw["areas"]["paranal"], raw["places"]["paranal"]  # no Paranal samples yet
     for path, value in edits.items():
         node = raw

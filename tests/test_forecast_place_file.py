@@ -25,7 +25,7 @@ NOW = dt.datetime(2026, 11, 26, 10, 5, tzinfo=dt.UTC)
 #: D49 item 3: each F1 model's own fog and visibility outputs.
 FOG_FIELDS = {
     "gfs": {"visibility_m"},
-    "icon_eu": {"visibility_m", "weather_code"},
+    "icon_eu": {"weather_code"},  # VIS left DWD's ICON chain (D129)
     "meps": {"fog_fraction_pct", "visibility_m"},
     "ifs": {"dewpoint_depression_2m_k"},
 }

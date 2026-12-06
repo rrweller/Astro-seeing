@@ -47,11 +47,15 @@ class Hosts:
 
 @dataclass(frozen=True)
 class Grid:
-    """A model's native grid: regular lat-lon (spacing in degrees) or Lambert (km)."""
+    """A model's native grid: regular lat-lon (spacing in degrees), Lambert (km), or an
+    ICON triangular grid (``icon_native``: ICON-EU as DWD publishes it since 2026-12-01,
+    identified by DWD's grid number and its cell count, with no spacing)."""
 
-    kind: str  # "regular_latlon" or "lambert"
-    spacing: float
-    units: str  # "deg" or "km"
+    kind: str  # "regular_latlon", "lambert" or "icon_native"
+    spacing: float | None  # None for icon_native
+    units: str  # "deg", "km", or "cells" for icon_native
+    number: int | None = None  # icon_native: DWD's grid number (GRIB ``numberOfGridUsed``)
+    points: int | None = None  # icon_native: the number of cells in every field
 
 
 @dataclass(frozen=True)
@@ -93,7 +97,7 @@ class Area:
     id: str
     box: Box
     models: tuple[str, ...]
-    map_grid_model: str
+    map_grid_deg: float  # the map's own regular lattice (D129): multiples of this inside the box
 
 
 @dataclass(frozen=True)
@@ -323,9 +327,13 @@ def _model(mid: str, n: _Node) -> Model:
     hosts_n.done()
     ex = n.node("expected")
     g = ex.node("grid")
-    kind = g.text("kind", allowed=("regular_latlon", "lambert"))
-    units = "deg" if kind == "regular_latlon" else "km"
-    grid = Grid(kind, g.number(f"spacing_{units}", positive=True), units)
+    kind = g.text("kind", allowed=("regular_latlon", "lambert", "icon_native"))
+    if kind == "icon_native":
+        grid = Grid(kind, None, "cells", g.integer("grid_number", minimum=1),
+                    g.integer("points", minimum=1))  # fmt: skip
+    else:
+        units = "deg" if kind == "regular_latlon" else "km"
+        grid = Grid(kind, g.number(f"spacing_{units}", positive=True), units)
     g.done()
     levels = ex.seq("pressure_levels_hpa", (int, float))
     if not levels or any(b <= a for a, b in zip(levels[1:], levels, strict=False)):
@@ -377,11 +385,11 @@ def _area(aid: str, n: _Node, models: Mapping[str, Model]) -> Area:
     unknown = sorted(set(area_models) - set(models))
     if unknown or not area_models:
         raise n.error(f"models must name configured models; unknown: {unknown}")
-    grid_model = n.text("map_grid_model", allowed=area_models)
-    if models[grid_model].regional:
-        raise n.error(f"map_grid_model {grid_model!r} is regional-only; the grid is a global one")
+    spacing = n.number("map_grid_deg")
+    if spacing <= 0:
+        raise n.error("map_grid_deg must be positive")
     n.done()
-    return Area(aid, box, area_models, grid_model)
+    return Area(aid, box, area_models, spacing)
 
 
 def _place(pid: str, n: _Node, areas: Mapping[str, Area]) -> Place:

@@ -1,24 +1,29 @@
-"""Capture the ICON-EU test samples from DWD opendata (ticket #55; run once, by hand).
+"""Capture the ICON-EU test samples from DWD opendata's ``v1`` tree (tickets #55, #152;
+run once, by hand).
 
 Downloads every file the adapter's plan names for one run, steps 0-48 (whole-domain
-bz2 GRIB2, one field per file, ~4.4 GB in all), a few at a time (``--workers``)
-with the generic User-Agent, and keeps only small cuts of them, so the samples stay
-under about 5 MB:
+uncompressed GRIB2 on DWD's native triangular grid, one field per file, ~4.5 GB in all), a
+few at a time (``--workers``) with the generic User-Agent, and keeps only small cuts of
+them, so the samples stay under about 6 MB:
 
-- ``box1deg``: every field cut to the GFS samples' 1.1° box round Kongsberg
-  (59.2-60.3° N × 9.2-10.3° E, 17 × 17 ICON-EU points), every step 0-48. Each step's
-  107 cut messages are saved together as ``step_<SSS>.grib2.bz2``, the model ground as
-  ``hsurf.grib2.bz2``; ``SOURCES.json`` names the DWD file each message came from (in
-  order), with that file's size and SHA-256 as downloaded.
-- ``whole-domain``: one file exactly as DWD served it (the step-0 ``WW``, the smallest),
-  so the adapter's own cut is tested on DWD's bytes.
+- ``box1deg``: every field with real values only for the cells inside a region round the
+  GFS samples' 1.1° box (59.2-60.3° N × 9.2-10.3° E) widened by the adapter's edge margin
+  and some slack; every other cell is marked **missing** (a bitmap), so a read that
+  touches a cell outside the region gets NaN and fails loudly. The messages keep DWD's
+  grid (number 62, all 768 608 cells, the same grid ID), so the adapter's grid checks run
+  on the samples as they do on live files. Each step's 106 cut messages are saved
+  together as ``step_<SSS>.grib2.bz2``, the model ground as ``hsurf.grib2.bz2``;
+  ``SOURCES.json`` names the DWD file each message came from (in order), with that file's
+  size and SHA-256 as downloaded.
+- ``whole-domain``: three files exactly as DWD served them: the cell centres ``CLAT`` and
+  ``CLON`` (the adapter needs them whole) and the step-0 ``WW`` (the smallest field), so
+  the adapter's own cut is tested on DWD's bytes.
 
-A cut keeps the box's grid points as they are, with the grid description changed to
-the box. eccodes re-packs the values (CCSDS, DWD's 16 bits per value), so a cut value
-can differ from DWD's by up to one packing step of the box's range; integer codes such
+eccodes re-packs the cut values (CCSDS, DWD's 16 bits per value), so a cut value can
+differ from DWD's by up to one packing step of the region's range; integer codes such
 as ``WW`` come out exactly.
 
-    pixi run python scripts/capture_icon_eu_samples.py 2026-11-26T06 --work-dir /staging/tmp/icon
+    pixi run python scripts/capture_icon_eu_samples.py 2026-12-06T12 --work-dir /staging/tmp/icon
 
 Writes ``tests/fixtures/forecast/icon_eu/<run>/`` and prints the run's total size.
 """
@@ -29,7 +34,6 @@ import argparse
 import bz2
 import datetime as dt
 import json
-import math
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -44,13 +48,32 @@ from astroseeing.forecast.sources.icon_eu import IconEuAdapter
 
 ROOT = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "forecast" / "icon_eu"
 
-#: The GFS samples' box (``scripts/capture_gfs_samples.py``).
+#: The GFS samples' box (``scripts/capture_gfs_samples.py``), and the region round it that
+#: keeps real values: the box widened by the adapter's 0.15° margin (0.30° of longitude at
+#: 60° N) plus slack.
 BOX_1DEG = Box(west=9.2, east=10.3, south=59.2, north=60.3)
-SPACING = 0.0625
+REGION = Box(west=8.75, east=10.75, south=58.95, north=60.55)
+MISSING = 1e20
 
 
-def cut_message(message: bytes, box: Box) -> tuple[bytes, dict]:
-    """The message cut to the grid points inside ``box``, and its keys for the record."""
+def region_mask(lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
+    r = REGION
+    return (lat >= r.south) & (lat <= r.north) & (lon >= r.west) & (lon <= r.east)
+
+
+def read_values(path: Path) -> np.ndarray:
+    import eccodes as ec
+
+    h = ec.codes_new_from_message(path.read_bytes())
+    try:
+        return ec.codes_get_values(h)
+    finally:
+        ec.codes_release(h)
+
+
+def cut_message(message: bytes, keep: np.ndarray) -> tuple[bytes, dict]:
+    """The message with every cell outside ``keep`` marked missing (a bitmap), the others
+    as they are; and its keys for the record."""
     import eccodes as ec
 
     h = ec.codes_new_from_message(message)
@@ -59,34 +82,18 @@ def cut_message(message: bytes, box: Box) -> tuple[bytes, dict]:
             k: ec.codes_get(h, k)
             for k in (
                 "discipline", "parameterCategory", "parameterNumber", "typeOfFirstFixedSurface",
-                "level", "stepType", "dataDate", "dataTime", "packingType", "bitsPerValue",
+                "scaledValueOfFirstFixedSurface", "typeOfSecondFixedSurface", "stepType",
+                "dataDate", "dataTime", "packingType", "bitsPerValue", "gridType",
+                "numberOfGridUsed", "numberOfDataPoints", "uuidOfHGrid",
             )
         }  # fmt: skip
-        assert ec.codes_get(h, "gridType") == "regular_ll"
-        assert int(ec.codes_get(h, "jScansPositively")) == 1
-        assert not int(ec.codes_get(h, "iScansNegatively"))
-        ni, nj = int(ec.codes_get(h, "Ni")), int(ec.codes_get(h, "Nj"))
-        lat0 = float(ec.codes_get(h, "latitudeOfFirstGridPointInDegrees"))
-        lon0 = (float(ec.codes_get(h, "longitudeOfFirstGridPointInDegrees")) + 180) % 360 - 180
-        d = float(ec.codes_get(h, "iDirectionIncrementInDegrees"))
-        assert d == SPACING == float(ec.codes_get(h, "jDirectionIncrementInDegrees"))
-        k_south, k_north = math.ceil(box.south / d), math.floor(box.north / d)
-        k_west, k_east = math.ceil(box.west / d), math.floor(box.east / d)
-        j0, j1 = round(k_south - lat0 / d), round(k_north - lat0 / d)
-        i0, i1 = round(k_west - lon0 / d), round(k_east - lon0 / d)
-        assert 0 <= j0 <= j1 < nj and 0 <= i0 <= i1 < ni
-        ec.codes_set(h, "missingValue", 1e20)
-        values = ec.codes_get_values(h).reshape(nj, ni)[j0 : j1 + 1, i0 : i1 + 1]
-        assert not np.any(values == 1e20), "a missing value inside the box"
+        assert keys["gridType"] == "unstructured_grid" and keys["numberOfDataPoints"] == keep.size
+        values = ec.codes_get_values(h)
         out = ec.codes_clone(h)
         try:
-            ec.codes_set(out, "Ni", i1 - i0 + 1)
-            ec.codes_set(out, "Nj", j1 - j0 + 1)
-            ec.codes_set(out, "latitudeOfFirstGridPointInDegrees", k_south * d)
-            ec.codes_set(out, "longitudeOfFirstGridPointInDegrees", (k_west * d) % 360)
-            ec.codes_set(out, "latitudeOfLastGridPointInDegrees", k_north * d)
-            ec.codes_set(out, "longitudeOfLastGridPointInDegrees", (k_east * d) % 360)
-            ec.codes_set_values(out, values.ravel())
+            ec.codes_set(out, "bitmapPresent", 1)
+            ec.codes_set(out, "missingValue", MISSING)
+            ec.codes_set_values(out, np.where(keep, values, MISSING))
             return ec.codes_get_message(out), keys
         finally:
             ec.codes_release(out)
@@ -96,7 +103,7 @@ def cut_message(message: bytes, box: Box) -> tuple[bytes, dict]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("run", help="run time, e.g. 2026-11-26T06")
+    ap.add_argument("run", help="run time, e.g. 2026-12-06T12")
     ap.add_argument("--workers", type=int, default=6, help="parallel downloads (default 6)")
     ap.add_argument("--work-dir", required=True, help="where each file's cut is kept (resumable)")
     args = ap.parse_args(argv)
@@ -112,39 +119,53 @@ def main(argv: list[str] | None = None) -> int:
     work = Path(args.work_dir) / run.label  # each file's cut, kept so a rerun resumes
     work.mkdir(parents=True, exist_ok=True)
 
+    def download(f) -> object:
+        for attempt in range(5):
+            try:
+                return http.download(adapter.base_url + f.path, work / f.filename)
+            except HttpUnavailable as e:
+                print(f"retrying {f.filename}: {e}", file=sys.stderr)
+                time.sleep(10 * (attempt + 1))
+        raise RuntimeError(f"{f.filename}: no complete answer in 5 tries")
+
+    # the cell centres first: they say which cells are in the region
+    centres = {}
+    for f in plan[1:3]:
+        d = download(f)
+        (dest / "whole-domain" / f"{f.field.name}.grib2").write_bytes(d.path.read_bytes())
+        centres[f.field.name] = (read_values(d.path), d)
+        d.path.unlink()
+    lat, lon = centres["CLAT"][0], centres["CLON"][0]
+    keep = region_mask(lat, lon)
+    print(f"{int(keep.sum())} of {keep.size} cells in the region", file=sys.stderr)
+
     def one(f) -> None:
         """Download one file (up to 5 tries), cut it, and keep the cut and its record in
         ``work``; the downloaded file is deleted."""
         if (work / f"{f.filename}.json").exists():
             return
-        for attempt in range(5):
-            try:
-                d = http.download(adapter.base_url + f.path, work / f.filename)
-                break
-            except HttpUnavailable as e:
-                print(f"retrying {f.filename}: {e}", file=sys.stderr)
-                time.sleep(10 * (attempt + 1))
-        else:
-            raise RuntimeError(f"{f.filename}: no complete answer in 5 tries")
+        d = download(f)
         try:
             raw = d.path.read_bytes()
-            cut, keys = cut_message(bz2.decompress(raw), BOX_1DEG)
+            cut, keys = cut_message(raw, keep)
             if f.step == 0 and f.field.name == "WW":
-                (dest / "whole-domain" / f.filename).write_bytes(raw)
+                (dest / "whole-domain" / f"{f.field.name}_PT000H00M.grib2").write_bytes(raw)
         finally:
             d.path.unlink()
         (work / f"{f.filename}.cut").write_bytes(cut)
         record = {"file": f.filename, "url": d.url, "bytes": d.bytes, "sha256": d.sha256}
         (work / f"{f.filename}.json").write_text(json.dumps({**record, "keys": keys}))
 
+    data = [plan[0], *plan[3:]]
     with ThreadPoolExecutor(args.workers) as pool:
-        for n, _ in enumerate(pool.map(one, plan)):
-            if n % 107 == 0:
-                print(f"{n + 1}/{len(plan)} files", file=sys.stderr)
+        for n, _ in enumerate(pool.map(one, data)):
+            if n % 106 == 0:
+                print(f"{n + 1}/{len(data)} files", file=sys.stderr)
     bundles: dict[str, list[bytes]] = {}
     sources: dict[str, list[dict]] = {}
-    total, seen_keys = 0, {}
-    for f in plan:  # in plan order, so each bundle keeps the plan's field order
+    total = sum(d.bytes for _, d in centres.values())
+    seen_keys = {}
+    for f in data:  # in plan order, so each bundle keeps the plan's field order
         record = json.loads((work / f"{f.filename}.json").read_text())
         keys = record.pop("keys")
         total += record["bytes"]
@@ -159,8 +180,14 @@ def main(argv: list[str] | None = None) -> int:
         "fetched_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
         "run": run.run_time.isoformat(),
         "box": vars(BOX_1DEG),
+        "region_with_values": vars(REGION),
+        "region_cells": int(keep.sum()),
+        "cells_in_grid": int(keep.size),
         "steps_h": list(model.steps_h),
         "run_bytes_downloaded": total,
+        "cell_centre_files": {
+            k: {"url": d.url, "bytes": d.bytes, "sha256": d.sha256} for k, (_, d) in centres.items()
+        },
         "grib_keys_by_field": seen_keys,
         "bundles": sources,
     }

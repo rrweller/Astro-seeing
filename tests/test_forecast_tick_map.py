@@ -18,7 +18,7 @@ import logging
 import numpy as np
 import pytest
 
-from astroseeing.forecast.grid import nearest_point
+from astroseeing.forecast.grid import nearest_cells, nearest_point
 from astroseeing.forecast.schemas import validate
 from astroseeing.forecast.tonight import (
     HourTable,
@@ -76,8 +76,11 @@ def cell_tonight(w, models, i: int, j: int, now: dt.datetime):
     table = []
     for m in models:
         r = stored_area_run(w, m.id)
-        lat2, lon2 = np.meshgrid(r["lat"], r["lon"], indexing="ij")
-        p, q = nearest_point(lat2, lon2, lat, lon)
+        if r.get("cells"):  # native cells (ICON-EU, D129): one row, the nearest cell
+            p, q = 0, int(nearest_cells(r["lat"], r["lon"], [lat], [lon])[0])
+        else:
+            lat2, lon2 = np.meshgrid(r["lat"], r["lon"], indexing="ij")
+            p, q = nearest_point(lat2, lon2, lat, lon)
         run_time = dt.datetime.fromisoformat(r["run_time"].replace("Z", "+00:00"))
         expected, values = r["steps_expected"], []
         for t in sun.hours:  # the place store's rules for a run's hours (store.hours_for)
@@ -200,7 +203,7 @@ def test_icon_eu_sets_the_map_grid_and_gfs_shows_as_blocks(tmp_path, ephemeris):
         latest = w.latest()
         validate(latest, "f1-latest/1")
         g = latest["grid"]
-        assert (g["nlat"], g["nlon"], g["dlat"]) == (17, 17, 0.0625)  # ICON-EU's own points
+        assert (g["nlat"], g["nlon"], g["dlat"]) == (17, 17, 0.0625)  # our own lattice (D129)
         layers = read_layers(w)
         models = [w.settings.models["gfs"], w.settings.models["icon_eu"]]
         cells = [(0, 0), (0, 16), (16, 0), (16, 16), (8, 8), (2, 2), (3, 2), (5, 11), (10, 6)]
@@ -224,5 +227,15 @@ def test_icon_eu_sets_the_map_grid_and_gfs_shows_as_blocks(tmp_path, ephemeris):
         np.testing.assert_array_equal(layers["model_ground_gfs"], expected)
         assert sorted(np.unique(rows, return_counts=True)[1]) == [2, 3, 4, 4, 4]
         assert len(np.unique(layers["model_ground_icon"])) > 25
+        # ICON-EU's values come on its own cells: each map cell takes the nearest cell
+        # (D129), so the layer is the stored cells' ground at those cells
+        ri = stored_area_run(w, "icon_eu")
+        assert ri["cells"]
+        lat2, lon2 = np.meshgrid(lats, lons, indexing="ij")
+        near = nearest_cells(ri["lat"], ri["lon"], lat2.ravel(), lon2.ravel())
+        expected_icon = np.floor(np.asarray(ri["model_ground_m"]).reshape(-1)[near] + 0.5)
+        np.testing.assert_array_equal(
+            layers["model_ground_icon"], expected_icon.reshape(lat2.shape)
+        )
     finally:
         w.close()
