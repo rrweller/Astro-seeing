@@ -44,8 +44,6 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C26` · **ready** · cloud · Model-level (ERA5 complete) requests: `plan-measure --kind ml`, field counts and verify · [#149](https://github.com/rrweller/Astro-seeing/issues/149)
 
-- `F1-21` · **review** · CT · CT: install the service and page, live trials, alerts once · [#70](https://github.com/rrweller/Astro-seeing/issues/70) · PR [#154](https://github.com/rrweller/Astro-seeing/pull/154)
-
 - `F1-22` · **blocked** · CT · CT: the 28-night run, size report and reports/f1.md · [#71](https://github.com/rrweller/Astro-seeing/issues/71)
 
 - `F1-24` · **ready** · cloud · ICON-EU on DWD's new open-data layout (native grid, no VIS); it asks you one question, the map grid · [#152](https://github.com/rrweller/Astro-seeing/issues/152)
@@ -156,11 +154,9 @@ flowchart LR
     K14["K14 · Stage 2, ground-layer experiment #123"]
     K15["K15 · Freeze #125"]
     K16["K16 · Held-out run, calibration report #126"]
-    F1_21["F1-21 · CT install, live trials #70"]
     F1_22["F1-22 · 28-night run, F1 report #71"]
     F1_25["F1-25 · Web server hardening #153"]
   end
-  F1_21 --> F1_22
   F1_24 --> F1_22
   C26 --> K4 --> K7
   K6 --> K7
@@ -253,8 +249,6 @@ flowchart LR
   class C25 blocked
   %% ---
   class C26 ready
-  %% ---
-  class F1_21 review
   %% ---
   class F1_22 blocked
   %% ---
@@ -385,8 +379,7 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K14 | K13, K10a (the point fetch at the Chile sites), C25 (the W71 series) | no |
 | K15 | K14, your ground-layer choice (#124), K9a–K9g (every reproduction landed), K10f (the terrain experiment) | no |
 | K16 | K15 (your merge of its PR is the freeze) | no |
-| F1-21 | — | no |
-| F1-22 | F1-21, F1-24 (ICON-EU, so the 28 nights have all four models) | no |
+| F1-22 | F1-24 (ICON-EU, so the 28 nights have all four models) | no |
 | F1-24 | — (your map-grid choice during the item) | no |
 | F1-25 | — | no |
 
@@ -405,7 +398,7 @@ Parallel sessions would otherwise take the same number.
 | D128 | C26 |
 | D129 | F1-24 |
 | D130 | F1-25 |
-| D91–D92 | F1-21 to F1-22, in order (F1-n takes D70+n) |
+| D92 | F1-22 |
 
 - D67 is this roadmap process; D70 is deleting finished items; D93 is agents merging into `dev` and the coordinator.
 - When an item is deleted, its row here goes too: its number is then on `dev`.
@@ -610,28 +603,9 @@ You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). W
 Task: work ticket #149. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. The CDS's cost estimator fails for this dataset, so the request format must rest on ECMWF's own documentation for retrieving ERA5 complete through the CDS API: cite the page, after checking it loads and says what you cite, and say in the PR which parts only the CT's first real request (K4) can confirm. Pressure-level and single-level behaviour stays exactly as it is. Log non-trivial choices as D128 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #149. You may merge it yourself (D93): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #149 with a comment linking the PR, and do the handoff's after-merge steps (K4 then becomes ready).
 ```
 
-### F1-21. CT: install the service and page, live trials, alerts once
-
-Ticket [#70](https://github.com/rrweller/Astro-seeing/issues/70).
-
-```text
-Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is F1-21.
-
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, /staging, the manifest and CDS access. Read AGENTS.md, CLAUDE.md, docs/ct_runbook.md, docs/agents/issue-tracker.md and the F1 spec #47. Run git fetch origin and check out dev at origin/dev. Check `pixi run astro status` and `systemctl status astro-boxes`: the historical downloads keep running, at most 5 worker processes in total, and nothing may bypass the one-CDS-job gate (D39).
-
-Skills: mattpocock-skills:wizard for Riley's Nginx Proxy Manager step; mattpocock-skills:diagnosing-bugs if a live trial fails.
-
-Task: work ticket #70. Claim it as docs/agents/issue-tracker.md describes. Follow its acceptance criteria. Data-safety rules apply in full:
-- never overwrite or delete under /data without asking Riley;
-- verify before deleting raw files;
-- write the reports the ticket names, with the numbers and what is uncertain;
-- log non-trivial decisions as D91 (reserved for this item).
-Set this item to needs-you while Riley sets up the proxy host. Open a PR into dev when done.
-```
-
 ### F1-22. CT: the 28-night run, size report and reports/f1.md
 
-Ticket [#71](https://github.com/rrweller/Astro-seeing/issues/71). Depends on F1-21, and on F1-24 (ICON-EU on DWD's new layout), so the 28 nights have all four models.
+Ticket [#71](https://github.com/rrweller/Astro-seeing/issues/71). Depends on F1-24 (ICON-EU on DWD's new layout), so the 28 nights have all four models.
 
 ```text
 Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is F1-22.
