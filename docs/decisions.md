@@ -1761,3 +1761,34 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 - **Not done here:** the live run on the CT (ticket #152's last box: the first check of F1-22). It should confirm the file rate, the size of a run and that `latest_published` finds the new folders.
 - **Who:** Riley (the map-grid choice); agent (provisional) for the rest.
 
+
+## 2026-12-06 — CT session: the 28-night run starts (roadmap F1-22, ticket #71)
+
+### D92. The 28-night run: when the count starts, what counts as a manual step, where the record lives, and the dates (ticket #71; follows D54 item 11, D51 item 11)
+- **Context:** F1's approval needs 28 consecutive nights of unattended running, "no manual step, the page fresh, every failure alerted", with any manual intervention restarting the count (D54 item 11, ticket #71). The tick runs straight from the live checkout (`/home/astro-seeing`), which other CT sessions fast-forward after merges, so "manual step" needs a rule that can be checked. Items are added as the run goes on.
+- **Item 1. ICON-EU's live check and the start of the count (2026-12-06).**
+  - **Evidence:** the live checkout was fast-forwarded to 38406f7 (F1-24, #157) at ~22:45 UTC. The next timer tick (22:45:27–22:59:03, exit 0) processed ICON-EU's 2026-12-06 18z run from DWD's `v1` tree: 49 of 49 steps on the first attempt, 5197 files, 4 269 185 713 bytes, 580 s of download (~9 files/s, against D129 item 9's ~90 min estimate), 177 s of processing, 7.08 MB derived, raw files deleted afterwards. `latest.json` then listed GFS, ICON-EU, MEPS and IFS all processed and not stale; no alert was active. Details on #152.
+  - **Choice:** the count starts with the **night of 2026-12-07** (the evening of 7 December, Kongsberg and Paranal alike), the first whole night after the last manual step (that fast-forward). Night 28 is the night of **2027-01-03**. The night of 2026-12-06 had already begun when the step was taken, so it doesn't count.
+- **Item 2. What restarts the count.** Any of these, by Riley or an agent, between the start and the morning after night 28:
+  1. starting, stopping or restarting `astro-forecast.timer`, `astro-forecast.service` or `astro-web.service`; a tick run by hand; `astro web deploy` or `--rollback`;
+  2. editing `/etc/systemd/system/astro-forecast.*` or `astro-web.service`, `/etc/astro-web/`, anything under `/staging/forecast/`, the manifest's `forecast_*` tables, or `/root/.config/astro/notify.env`;
+  3. a fast-forward of the live checkout that changes what the tick runs: any change under `src/astroseeing/forecast/`, `physics/` or `solar/`; to `src/astroseeing/{__init__,config,constants,manifest,notify,paths,provenance,qc}.py`, `download/__init__.py` or `download/eso.py` (the modules the tick imports, listed from `sys.modules` after importing the tick, the Paranal check and their lazy imports); to `configs/forecast.yaml` or `configs/eso.yaml`; to `pixi.toml` or `pixi.lock` (the next `pixi run` would change the environment); or to `src/astroseeing/cli.py` where the diff touches `cmd_forecast_*`, `_manifest`, `_eso_fetcher`, the `forecast` subparsers or `main`. The check, before a fast-forward from `OLD` to `NEW`:
+     ```bash
+     git diff --stat OLD NEW -- src/astroseeing/forecast src/astroseeing/physics src/astroseeing/solar \
+       src/astroseeing/{__init__,config,constants,manifest,notify,paths,provenance,qc}.py \
+       src/astroseeing/download/__init__.py src/astroseeing/download/eso.py \
+       configs/forecast.yaml configs/eso.yaml pixi.toml pixi.lock
+     git diff OLD NEW -- src/astroseeing/cli.py     # read it against the list above
+     ```
+  4. a failure that raised no alert (the "every failure alerted" condition), or a page that went stale without the page or tick alert.
+- **Item 3. What doesn't restart it, but is recorded.**
+  - Read-only commands: `astro forecast status`, `astro forecast size-report` (it only reads the manifest and the stores, and writes a Markdown file), manifest reads through a backup copy, `curl` of the page, `journalctl`.
+  - A fast-forward whose check in item 2.3 comes back empty: other `src/` packages (ingest, verify, nightly, aggregate, terrain, tiles, repro, the rest of download), tests, docs, reports, `web/` (it goes live only through `astro web deploy`). Historical CT work can therefore go on during the run.
+  - A CT halt or NAS reboot after which the services recover by themselves (expected maintenance, Riley 2026-11-12), as long as every alert it should have raised was raised.
+  - The tick's own automatic work (the Paranal check's daily step and re-fetch, the weekly report, sunset maps, deleting abandoned runs' raw files).
+  - `astro forecast paranal-report` isn't used during the run: the weekly report is written automatically.
+- **Item 4. Where the record lives.** Ticks: `logs/forecast_tick.log` (one JSON summary a tick, never rotated) and `journalctl -u astro-forecast` (start, exit status). Alerts: the `alert sent:` lines in `logs/astro-YYYYMMDD.log` (start and clear), plus the manifest's `forecast_alerts` for those active. Runs: the manifest's `forecast_runs`, `forecast_files` and `forecast_step_tries`. Paranal: `forecast_paranal_nights` and `/data/astro/forecast/paranal-check/`. **Every fast-forward of the live checkout and every manual step is logged as a comment on #71** (time, what, why, the item 2.3 check, and whether the count restarts). `reports/f1.md` is built from these at the end.
+- **Item 5. Dates.**
+  - **The size report** covers the 7 days 2026-12-07T00:00Z–2026-12-14T00:00Z, the first full week with all four models; it's run on or after 2026-12-14 from a worktree: `astro forecast size-report --start 2026-12-07T00:00:00Z --end 2026-12-14T00:00:00Z --out <worktree>/reports/forecast_sizes_20261207-20261214.md`.
+  - **The run ends** the morning of 2027-01-04. Paranal's Nights are final only after the re-fetch 3 days later (D90), so `reports/f1.md` is written from about **2027-01-07**, with the 30-night statistics the panel shows and the ≥ 20 scored nights for each of GFS and IFS counted over nights 1–28.
+- **Who:** agent (provisional), within D54 item 11 and D51. Item 2's reading of "manual step" is the agent's; Riley can tighten or loosen it.

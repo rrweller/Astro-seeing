@@ -284,6 +284,14 @@ journalctl -u astro-web -n 20; tail /var/log/astro-web/access.log
 journalctl -u astro-forecast -n 20; tail logs/forecast_tick.log
 ```
 
+**The 28-night run (F1-22, D92), nights of 2026-12-07 to 2027-01-03:** any manual step on
+the forecast restarts F1's count. Before fast-forwarding the live checkout until the
+morning of 2027-01-04, run D92 item 2's two `git diff` checks. If the first lists any
+file, or the `cli.py` diff touches the forecast commands, the pull restarts the count:
+ask Riley first. Either way, log the pull as a comment on #71. Don't
+restart or redeploy anything above, edit `/staging/forecast/`, or run a tick by hand.
+Read-only commands (`status`, `size-report`) are fine.
+
 Live checks (F1-21): `astro-web` starts (if it fails with `226/NAMESPACE`, the
 unprivileged CT can't set up the sandbox: see the next paragraph);
 `systemd-analyze security astro-web` for the record; the page and `latest.json` load
