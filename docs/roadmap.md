@@ -46,8 +46,6 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `F1-22` · **blocked** · CT · CT: the 28-night run, size report and reports/f1.md · [#71](https://github.com/rrweller/Astro-seeing/issues/71)
 
-- `F1-24` · **review** · cloud · ICON-EU on DWD's new open-data layout (native grid, no VIS); it asks you one question, the map grid · [#152](https://github.com/rrweller/Astro-seeing/issues/152) · PR [#157](https://github.com/rrweller/Astro-seeing/pull/157)
-
 - `K3` · **needs-you** · CT · TMT login · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
 - `K4` · **blocked** · CT · One model-level (ERA5 complete) test request · [#16](https://github.com/rrweller/Astro-seeing/issues/16)
@@ -122,7 +120,6 @@ flowchart LR
     C24["C24 · Experiment tools #133"]
     C25["C25 · W71 series #135"]
     C26["C26 · Model-level requests #149"]
-    F1_24["F1-24 · ICON-EU new layout #152"]
   end
   subgraph ct["CT, at home"]
     K3["K3 · TMT login #14"]
@@ -154,7 +151,6 @@ flowchart LR
     K16["K16 · Held-out run, calibration report #126"]
     F1_22["F1-22 · 28-night run, F1 report #71"]
   end
-  F1_24 --> F1_22
   C26 --> K4 --> K7
   K6 --> K7
   K9a --> K9b --> K9c --> K9d
@@ -248,8 +244,6 @@ flowchart LR
   class C26 ready
   %% ---
   class F1_22 blocked
-  %% ---
-  class F1_24 review
   %% ---
   class K3 needsyou
   %% ---
@@ -374,8 +368,7 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K14 | K13, K10a (the point fetch at the Chile sites), C25 (the W71 series) | no |
 | K15 | K14, your ground-layer choice (#124), K9a–K9g (every reproduction landed), K10f (the terrain experiment) | no |
 | K16 | K15 (your merge of its PR is the freeze) | no |
-| F1-22 | F1-24 (ICON-EU, so the 28 nights have all four models) | no |
-| F1-24 | — (your map-grid choice during the item) | no |
+| F1-22 | — | no |
 
 ## Reserved D-numbers
 
@@ -390,7 +383,6 @@ Parallel sessions would otherwise take the same number.
 | D113–D119 | C19 to C25, in order |
 | D120–D127 | K10a to K10h, in order |
 | D128 | C26 |
-| D129 | F1-24 |
 | D92 | F1-22 |
 
 - D67 is this roadmap process; D70 is deleting finished items; D93 is agents merging into `dev` and the coordinator; D131 makes agent merges the default.
@@ -598,7 +590,7 @@ Task: work ticket #149. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### F1-22. CT: the 28-night run, size report and reports/f1.md
 
-Ticket [#71](https://github.com/rrweller/Astro-seeing/issues/71). Depends on F1-24 (ICON-EU on DWD's new layout), so the 28 nights have all four models.
+Ticket [#71](https://github.com/rrweller/Astro-seeing/issues/71).
 
 ```text
 Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is F1-22.
@@ -613,20 +605,6 @@ Task: work ticket #71. Claim it as docs/agents/issue-tracker.md describes. Follo
 - write the reports the ticket names, with the numbers and what is uncertain;
 - log non-trivial decisions as D92 (reserved for this item).
 This item stays in-progress for the whole run (about 4 weeks). Open a PR into dev when done. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
-```
-
-### F1-24. ICON-EU on DWD's new open-data layout (native grid, no VIS)
-
-Ticket [#152](https://github.com/rrweller/Astro-seeing/issues/152). Found by F1-21's live trials (D91 item 2). DWD switched off the old open-data tree after 30 November 2026, so ICON-EU has recorded no runs since F1 went live. It asks you one question during the item: which grid the Kongsberg map uses. The recommendation is our own regular grid, each block taking its nearest native cell. F1-22 (the 28-night run) waits for it, so the 28 nights have all four models.
-
-```text
-Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is F1-24.
-
-You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, ticket #152 with its comments, decisions D49, D51, D60 (item 2), D76, D85, D86, D87 and D91 (item 2), src/astroseeing/forecast/sources/icon_eu.py with its tests and samples, src/astroseeing/forecast/grid, and configs/forecast.yaml.
-
-Skills: mattpocock-skills:tdd at the seams the ticket names; mattpocock-skills:code-review on your branch against origin/dev before the PR.
-
-Task: work ticket #152. Claim it as docs/agents/issue-tracker.md describes. First ask Riley the map-grid question in plain language (D60): the options and their consequences from the ticket, with your recommendation. Build the choice he makes. If the cloud can't reach opendata.dwd.de for fresh samples, stop and say so: a small CT task captures them. Never interpolate fields; keep cells as they are. Log non-trivial choices as D129 (reserved for this item). Run the full test suite and ruff, then open a PR into dev that closes #152. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps. The CT's live ICON-EU run follows as the first check of F1-22.
 ```
 
 ### K9a. Haslebacher (a): their code vs ours at Paranal
