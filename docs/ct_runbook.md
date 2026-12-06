@@ -285,7 +285,7 @@ journalctl -u astro-forecast -n 20; tail logs/forecast_tick.log
 ```
 
 Live checks (F1-21): `astro-web` starts (if it fails with `226/NAMESPACE`, the
-unprivileged CT can't set up the sandbox: tell Riley, don't loosen the unit);
+unprivileged CT can't set up the sandbox: see the next paragraph);
 `systemd-analyze security astro-web` for the record; the page and `latest.json` load
 through Nginx Proxy Manager; a tick's run time against the timer's 15 min and
 `TimeoutStartSec=3h`.
@@ -298,8 +298,15 @@ only, no namespaces, its own user namespace, an empty `/dev`, the `ProtectKernel
 `/proc`, and `UMask=0077`. The CT refused none of them. `tests/test_service_units.py`
 fails if the offline score goes above 2.0. Because of the system-call list, an
 `nginx.conf` that adds `user`, `worker_rlimit_nofile`, `worker_priority` or
-`worker_cpu_affinity` gets nginx's processes killed (SIGSYS in `journalctl -u
-astro-web`). Change the unit's `SystemCallFilter` with it.
+`worker_cpu_affinity` gets "Operation not permitted" errors in `journalctl -u
+astro-web` (`SystemCallErrorNumber=EPERM`: the call fails, nginx isn't killed).
+Change the unit's `SystemCallFilter` with it.
+
+If the unit stops starting (a rebuilt CT, a new systemd or LXC version; `226/NAMESPACE`
+and the like): a setting from this hardening list may be dropped, tried again as in
+D130, and the drop recorded in the decision log. The base sandbox of D52 item 9
+(`DynamicUser`, `ProtectSystem=strict`, `ProtectHome`, `NoNewPrivileges`, the hidden
+`/staging`) is never loosened without asking Riley.
 
 After changing the unit, without the full installer: `install -m 644
 scripts/systemd/system/astro-web.service /etc/systemd/system/`, `systemctl

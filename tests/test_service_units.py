@@ -119,6 +119,7 @@ def test_the_web_service_keeps_the_hardening_tried_on_the_ct():
     assert s["AmbientCapabilities"] == [""]
     assert one(s, "RestrictAddressFamilies").split() == ["AF_INET", "AF_INET6", "AF_UNIX"]
     assert s["SystemCallFilter"] == ["@system-service", "~@privileged @resources"]
+    assert one(s, "SystemCallErrorNumber") == "EPERM"  # a blocked call errors, not kills
     assert one(s, "SystemCallArchitectures") == "native"
     for key in (
         "RestrictSUIDSGID", "LockPersonality", "MemoryDenyWriteExecute", "RestrictRealtime",
