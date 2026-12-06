@@ -290,6 +290,21 @@ unprivileged CT can't set up the sandbox: tell Riley, don't loosen the unit);
 through Nginx Proxy Manager; a tick's run time against the timer's 15 min and
 `TimeoutStartSec=3h`.
 
+**Sandbox score (F1-25, D130):** `systemd-analyze security astro-web` gives **1.1 OK**
+(8.1 EXPOSED before, 2026-12-06). The unit adds no capabilities, a system-call allow
+list (`@system-service` less `@privileged` and `@resources`), IPv4/IPv6/Unix sockets
+only, no namespaces, its own user namespace, an empty `/dev`, the `ProtectKernel*`,
+`ProtectClock`, `ProtectControlGroups` and `ProtectHostname` switches, a private
+`/proc`, and `UMask=0077`. The CT refused none of them. `tests/test_service_units.py`
+fails if the offline score goes above 2.0. Because of the system-call list, an
+`nginx.conf` that adds `user`, `worker_rlimit_nofile`, `worker_priority` or
+`worker_cpu_affinity` gets nginx's processes killed (SIGSYS in `journalctl -u
+astro-web`). Change the unit's `SystemCallFilter` with it.
+
+After changing the unit, without the full installer: `install -m 644
+scripts/systemd/system/astro-web.service /etc/systemd/system/`, `systemctl
+daemon-reload`, `systemctl restart astro-web`, then the two `curl` lines above.
+
 **Riley's step: the Nginx Proxy Manager host** (D52 item 8):
 
 - **Proxy host, Details:** Domain Names: a name in your local DNS scheme; Scheme:

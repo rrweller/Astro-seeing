@@ -33,6 +33,40 @@ BindReadOnlyPaths=/staging/forecast/site /staging/forecast/products
 # (/var/log/astro-web: access log; errors go to the journal).
 RuntimeDirectory=astro-web
 LogsDirectory=astro-web
+# Hardening (F1-25, ticket #153, D130): each setting was tried on CT 350 (unprivileged
+# LXC, systemd 259) and none was refused. `systemd-analyze security astro-web`: 8.1
+# EXPOSED before, 1.1 OK after.
+# nginx serves static files on an unprivileged port: no capabilities, no setuid.
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictSUIDSGID=yes
+# Sockets: IPv4 and IPv6 for HTTP, Unix for the journal.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# System calls: systemd's set for ordinary services, less the privileged and resource
+# ones (chown, setuid, setrlimit, sched_setaffinity...). An nginx.conf that adds `user`,
+# `worker_rlimit_nofile`, `worker_priority` or `worker_cpu_affinity` would need them,
+# and nginx's processes would be killed (SIGSYS).
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallArchitectures=native
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+# No namespaces of its own; its own user namespace, empty /dev, no kernel, clock,
+# cgroup or hostname changes; only its own processes and their part of /proc.
+RestrictNamespaces=yes
+PrivateUsers=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+# New files (logs, request buffers) readable only by the dynamic user (and root).
+UMask=0077
 
 [Install]
 WantedBy=multi-user.target
