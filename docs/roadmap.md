@@ -48,7 +48,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `F1-24` · **ready** · cloud · ICON-EU on DWD's new open-data layout (native grid, no VIS); it asks you one question, the map grid · [#152](https://github.com/rrweller/Astro-seeing/issues/152)
 
-- `F1-25` · **in-progress** · CT · Harden the forecast page's web server unit (sandbox score 8.1) · [#153](https://github.com/rrweller/Astro-seeing/issues/153)
+- `F1-25` · **needs-you** · CT · Harden the forecast page's web server unit (sandbox score 8.1) · needs you: merge PR [#155](https://github.com/rrweller/Astro-seeing/pull/155) · [#153](https://github.com/rrweller/Astro-seeing/issues/153)
 
 - `K3` · **needs-you** · CT · TMT login · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
@@ -254,7 +254,7 @@ flowchart LR
   %% ---
   class F1_24 ready
   %% ---
-  class F1_25 inprogress
+  class F1_25 needsyou
   %% ---
   class K3 needsyou
   %% ---
