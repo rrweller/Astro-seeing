@@ -1,0 +1,241 @@
+"""Haslebacher et al. 2022 (a): their code vs ours, month by month (ticket #109, D97).
+
+Every test goes through ``astroseeing.repro.haslebacher.site_results`` on synthetic
+Zarr stores written by the real ingest writer (``tests/repro_stores.py``). Tests that
+call their code itself skip when ``external/haslebacher`` is absent (cloud CI).
+"""
+
+from __future__ import annotations
+
+import dataclasses
+from pathlib import Path
+
+import numpy as np
+import pytest
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
+
+from astroseeing.constants import ARCSEC_PER_RAD
+from astroseeing.repro import HourGrid, check_golden, load_golden, meets_target
+from astroseeing.repro.haslebacher import (
+    PARANAL,
+    THEIR_LEVELS_HPA,
+    VARIANT_GRID,
+    SiteSetup,
+    default_their_code_dir,
+    paper_results,
+    site_results,
+)
+from astroseeing.synthetic import std_atmosphere_height
+
+from repro_stores import axis, hourly, write_pl_store, write_static_store
+
+LAT = axis(-24.0, 5, -0.25)  # -24.00 … -25.00, north → south
+LON = axis(-71.0, 5, 0.25)  # -71.00 … -70.00
+
+HAVE_THEIR_CODE = (default_their_code_dir() / "climxa.py").exists()
+needs_their_code = pytest.mark.skipif(
+    not HAVE_THEIR_CODE, reason="their code (external/haslebacher) is not here"
+)
+
+
+def _setup(first="2023-01", last="2023-02", start_level=900.0) -> SiteSetup:
+    return SiteSetup(
+        site="testsite",
+        lat=-24.63,
+        lon=-70.40,
+        region="testbox",
+        static_region="testbox",
+        start_level_hpa=start_level,
+        first_month=first,
+        last_month=last,
+        hours=HourGrid(),
+    )
+
+
+def _write_box(root: Path, *, times, orography_m=0.0, fields=None) -> None:
+    """Two-month box: stores split at the month boundary, like the downloads."""
+    times = np.asarray(times, "datetime64[s]")
+    pl = root / "era5" / "pl" / "testbox"
+    cut = np.datetime64("2023-02-01T00:00", "s")
+    for name, sel in (("2023-01.zarr", times < cut), ("2023-02.zarr", times >= cut)):
+        if sel.any():
+            write_pl_store(pl / name, times=times[sel], lat=LAT, lon=LON, fields=fields)
+    write_static_store(
+        root / "era5" / "static" / "testbox" / "2023-01-01.zarr",
+        lat=LAT,
+        lon=LON,
+        orography_m=orography_m,
+    )
+
+
+def _fake_theirs(value_per_hour):
+    """Stand-in for their code: hourly seeing from a function of the hour index."""
+
+    def theirs(cols, levels_desc):
+        return np.asarray(value_per_hour(np.arange(cols.times.size)), dtype=np.float64)
+
+    theirs.settings = {"function": "fake"}
+    return theirs
+
+
+# --- with their code -------------------------------------------------------------------
+
+
+@needs_their_code
+def test_their_code_and_ours_agree_month_by_month_to_the_arcsec_constant(tmp_path):
+    # January and February 2023, every hour: 744 and 672 hours.
+    _write_box(tmp_path, times=hourly("2023-01-01T00:00", 744 + 672))
+
+    results = site_results(_setup(), data_root=tmp_path)
+
+    gating = [r for r in results if r.status == "gating"]
+    assert [r.variant for r in gating] == ["code_vs_code/2023-01", "code_vs_code/2023-02"]
+    assert [r.statistics["hours"] for r in gating] == [744, 672]
+    for r in gating:
+        assert meets_target(r) is True
+        # Their rad→arcsec constant is 206265, ours the exact 206264.806...; every
+        # other step is the same arithmetic, so the hourly ratio is that constant.
+        assert r.statistics["max_rel_diff_hourly"] == pytest.approx(
+            206265.0 / ARCSEC_PER_RAD - 1.0, abs=1e-12
+        )
+        assert r.settings["their_code"]["commit"] == "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760"
+        assert r.settings["levels_hpa"][0] == 900.0 and r.settings["levels_hpa"][-1] == 50.0
+        assert 70.0 not in r.settings["levels_hpa"]
+        assert r.settings["site"] == {"lat": -24.63, "lon": -70.40}
+
+
+# --- the underground mask (CI: a stand-in for their code) -------------------------------
+
+STD_Z_900 = float(std_atmosphere_height(np.array(900.0)))  # 988.5 m
+
+
+def _z_dips_first_100_hours(t, p, la, lo):
+    """Standard-atmosphere heights, 50 m lower in the first 100 hours of January 2023
+    and 50 m higher afterwards."""
+    t0 = np.datetime64("2023-01-01T00:00", "s").astype(np.int64)
+    offset = np.where(t < t0 + 100 * 3600, -50.0, 50.0)
+    return std_atmosphere_height(np.broadcast_to(p, np.broadcast_shapes(t.shape, p.shape))) + (
+        offset + 0.0 * la + 0.0 * lo
+    )
+
+
+def test_hours_with_the_start_level_underground_are_counted_and_masked(tmp_path):
+    # Orography 1000 m: 900 hPa sits at 938.5 m (underground) in the first 100 hours
+    # and at 1038.5 m afterwards; 875 hPa (~1220 m) is always above ground.
+    assert 950.0 < STD_Z_900 < 1000.0
+    _write_box(
+        tmp_path,
+        times=hourly("2023-01-01T00:00", 744 + 672),
+        orography_m=1000.0,
+        fields={"z": _z_dips_first_100_hours},
+    )
+
+    results = site_results(
+        _setup(), data_root=tmp_path, their_code=_fake_theirs(lambda i: 0.2 + 0.0 * i)
+    )
+
+    by = {r.variant: r for r in results}
+    assert by["code_vs_code/2023-01"].statistics["hours_start_level_underground"] == 100
+    assert by["code_vs_code/2023-02"].statistics["hours_start_level_underground"] == 0
+    assert by["code_vs_code/2023-01"].statistics["masked_levels"] == 0
+    assert by["ours_masked/2023-01"].statistics["masked_levels"] == 100
+    assert by["ours_masked/2023-02"].statistics["masked_levels"] == 0
+    assert by["ours_masked/2023-01"].status == "informational"
+    # The target is their code's monthly mean, whatever our variant.
+    assert by["ours_masked/2023-01"].target == {"mean_seeing": pytest.approx(0.2)}
+    # In February nothing is masked, so the two variants agree exactly.
+    assert by["ours_masked/2023-02"].statistics["mean_seeing"] == pytest.approx(
+        by["code_vs_code/2023-02"].statistics["mean_seeing"], rel=1e-12
+    )
+
+
+@pytest.fixture(scope="module")
+def january_box(tmp_path_factory):
+    root = tmp_path_factory.mktemp("jan")
+    _write_box(root, times=hourly("2023-01-01T00:00", 744), fields={"z": _z_dips_first_100_hours})
+    return root
+
+
+@settings(
+    max_examples=8, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture]
+)
+@given(oro=st.lists(st.floats(0.0, 2500.0), min_size=2, max_size=2, unique=True))
+def test_masking_never_raises_seeing_and_a_higher_ground_hides_no_fewer_hours(january_box, oro):
+    lo, hi = sorted(oro)
+    out = {}
+    for name, h in (("lo", lo), ("hi", hi)):
+        region = f"oro-{h!r}"
+        write_static_store(
+            january_box / "era5" / "static" / region / "2023-01-01.zarr", lat=LAT, lon=LON,
+            orography_m=h,
+        )  # fmt: skip
+        setup = dataclasses.replace(_setup(last="2023-01"), static_region=region)
+        res = site_results(
+            setup, data_root=january_box, their_code=_fake_theirs(lambda i: 0.2 + 0 * i)
+        )
+        out[name] = {r.settings["variant"]["name"]: r.statistics for r in res}
+
+    for s in out.values():
+        # Cₙ² ≥ 0 in every slab, so dropping underground slabs never adds turbulence.
+        assert s["ours_masked"]["mean_seeing"] <= s["code_vs_code"]["mean_seeing"] * (1 + 1e-12)
+    assert (
+        out["hi"]["code_vs_code"]["hours_start_level_underground"]
+        >= (out["lo"]["code_vs_code"]["hours_start_level_underground"])
+    )
+    assert out["hi"]["ours_masked"]["masked_levels"] >= out["lo"]["ours_masked"]["masked_levels"]
+
+
+def test_the_target_is_their_codes_monthly_mean(tmp_path):
+    _write_box(tmp_path, times=hourly("2023-01-01T00:00", 744))
+    # A stand-in whose hours run 1, 2, …, 744 arcsec: mean 372.5.
+    results = site_results(
+        _setup(last="2023-01"), data_root=tmp_path, their_code=_fake_theirs(lambda i: i + 1.0)
+    )
+    assert [r.target for r in results] == [{"mean_seeing": 372.5}] * 2
+    assert all(meets_target(r) is False for r in results)
+
+
+def test_the_paranal_grid_is_the_one_the_ticket_fixed():
+    assert PARANAL.months[0] == "2016-04" and PARANAL.months[-1] == "2018-01"
+    assert len(PARANAL.months) == 22
+    assert (PARANAL.lat, PARANAL.lon, PARANAL.start_level_hpa) == (-24.63, -70.40, 900.0)
+    assert PARANAL.levels_hpa()[0] == 900.0 and PARANAL.levels_hpa()[-1] == 50.0
+    assert len(THEIR_LEVELS_HPA) == 28 and 70 not in THEIR_LEVELS_HPA
+    assert [(v.name, v.status, v.mask_underground) for v in VARIANT_GRID] == [
+        ("code_vs_code", "gating", False),
+        ("ours_masked", "informational", True),
+    ]
+
+
+def test_their_code_must_be_unmodified(tmp_path):
+    import subprocess
+
+    from astroseeing.repro.haslebacher import their_code_commit
+
+    def git(*a):
+        subprocess.run(["git", "-C", str(tmp_path), *a], check=True, capture_output=True)
+
+    git("init", "-q")
+    (tmp_path / "climxa.py").write_text("x = 1\n")
+    git("add", "climxa.py")
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "c")
+    assert len(their_code_commit(tmp_path)) == 40
+    (tmp_path / "climxa.py").write_text("x = 2\n")
+    with pytest.raises(RuntimeError, match="modified"):
+        their_code_commit(tmp_path)
+
+
+# --- the golden file (CT only) ----------------------------------------------------------
+
+GOLDEN = Path(__file__).parent / "golden" / "haslebacher2022.json"
+
+
+@pytest.mark.data
+@needs_their_code
+def test_the_golden_file_recomputes_from_the_nas_stores():
+    paper, recorded = load_golden(GOLDEN)
+    assert paper == "haslebacher2022"
+    gating = sorted(r.variant for r in recorded if r.status == "gating")
+    assert gating == [f"code_vs_code/{m}" for m in PARANAL.months]
+    assert check_golden(GOLDEN, paper_results()) == []
