@@ -58,9 +58,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K8` · **ready** · CT · ESO DIMM/MASS fetch for 2021–2025 · ticket: none yet
 
-- `K9a` · **review** · CT · Haslebacher (a): their code vs ours at Paranal · [#109](https://github.com/rrweller/Astro-seeing/issues/109) · PR [#162](https://github.com/rrweller/Astro-seeing/pull/162)
-
-- `K9b` · **blocked** · CT · Priyatikanto at Timau: the 48-variant grid · [#110](https://github.com/rrweller/Astro-seeing/issues/110)
+- `K9b` · **ready** · CT · Priyatikanto at Timau: the 48-variant grid · [#110](https://github.com/rrweller/Astro-seeing/issues/110)
 
 - `K9c` · **blocked** · CT · Bi at 7 sites: one variant judged across all sites · [#111](https://github.com/rrweller/Astro-seeing/issues/111)
 
@@ -68,7 +66,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K9e` · **blocked** · CT · Haslebacher (b): Table 4 starting levels from surface pressure · [#113](https://github.com/rrweller/Astro-seeing/issues/113)
 
-- `K9f` · **blocked** · CT · Haslebacher (a) at Mauna Kea and San Pedro Mártir · [#114](https://github.com/rrweller/Astro-seeing/issues/114)
+- `K9f` · **ready** · CT · Haslebacher (a) at Mauna Kea and San Pedro Mártir · [#114](https://github.com/rrweller/Astro-seeing/issues/114)
 
 - `K9g` · **blocked** · CT · Haslebacher (c): the written account · [#115](https://github.com/rrweller/Astro-seeing/issues/115)
 
@@ -128,7 +126,6 @@ flowchart LR
     K6["K6 · Cost check, archive move"]
     K7["K7 · First 104 GB pilot request"]
     K8["K8 · ESO 2021–2025 fetch"]
-    K9a["K9a · Haslebacher (a) Paranal #109"]
     K9b["K9b · Priyatikanto, Timau #110"]
     K9c["K9c · Bi, 7 sites #111"]
     K9d["K9d · O&S, Paranal #112"]
@@ -153,10 +150,8 @@ flowchart LR
   end
   C26 --> K4 --> K7
   K6 --> K7
-  K9a --> K9b --> K9c --> K9d
+  K9b --> K9c --> K9d
   K5 --> K9e
-  K9a --> K9f
-  K9a --> K9g
   K9e --> K9g
   K9f --> K9g
   C16 --> C23
@@ -257,9 +252,7 @@ flowchart LR
   %% ---
   class K8 ready
   %% ---
-  class K9a review
-  %% ---
-  class K9b blocked
+  class K9b ready
   %% ---
   class K9c blocked
   %% ---
@@ -267,7 +260,7 @@ flowchart LR
   %% ---
   class K9e blocked
   %% ---
-  class K9f blocked
+  class K9f ready
   %% ---
   class K9g blocked
   %% ---
@@ -347,13 +340,12 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K6 | — | estimates only |
 | K7 | K4, K6 | **yes** |
 | K8 | — | no |
-| K9a | — | no |
-| K9b | K9a | no |
+| K9b | — | no |
 | K9c | K9b | no |
 | K9d | K9c | no |
 | K9e | K5 | no |
-| K9f | K9a | no |
-| K9g | K9a, K9e, K9f | no |
+| K9f | — | no |
+| K9g | K9e, K9f | no |
 | K10a | C19 | own slot (time-series product) |
 | K10b | C20 | no (AWS only) |
 | K10c | C22 | no (ESO only) |
@@ -366,7 +358,7 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K12 | K3 (the TMT login, #14) | no (TMT's server only) |
 | K13 | C16, C18 (and through it C15, C17), K12, K8 | no |
 | K14 | K13, K10a (the point fetch at the Chile sites), C25 (the W71 series) | no |
-| K15 | K14, your ground-layer choice (#124), K9a–K9g (every reproduction landed), K10f (the terrain experiment) | no |
+| K15 | K14, your ground-layer choice (#124), K9b–K9g (every reproduction landed), K10f (the terrain experiment) | no |
 | K16 | K15 (your merge of its PR is the freeze) | no |
 | F1-22 | — | no |
 
@@ -377,7 +369,7 @@ Parallel sessions would otherwise take the same number.
 | D-number | Item |
 |---|---|
 | D96 | C14 |
-| D97–D103 | K9a to K9g, in order |
+| D98–D103 | K9b to K9g, in order |
 | D104–D107 | C15 to C18, in order |
 | D108–D112 | K12 to K16, in order |
 | D113–D119 | C19 to C25, in order |
@@ -607,23 +599,9 @@ Task: work ticket #71. Claim it as docs/agents/issue-tracker.md describes. Follo
 This item stays in-progress for the whole run (about 4 weeks). Open a PR into dev when done. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```
 
-### K9a. Haslebacher (a): their code vs ours at Paranal
-
-Ticket [#109](https://github.com/rrweller/Astro-seeing/issues/109). Doesn't need you unless the ticket raises an [ASK].
-
-```text
-/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9a.
-
-Skills: this message starts implement, and ticket #109 is its spec. Build test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. If a result misses its tolerance, use mattpocock-skills:diagnosing-bugs and follow the ticket's "If a result misses its tolerance" steps. Implement ends with a commit; this item still ends with the PR and status steps.
-
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #109 with its comments. Run git fetch origin and branch from origin/dev. This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
-
-Task: work ticket #109. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D97 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #109 and states the outcome: passed; missed, explained; or missed, waiting on Riley. Merge it yourself once the handoff's merge conditions hold (D93, D131), unless the outcome is waiting on Riley; then do its after-merge steps.
-```
-
 ### K9b. Priyatikanto at Timau: the 48-variant grid
 
-Ticket [#110](https://github.com/rrweller/Astro-seeing/issues/110). Doesn't need you unless the ticket raises an [ASK]. Depends on K9a.
+Ticket [#110](https://github.com/rrweller/Astro-seeing/issues/110). Doesn't need you unless the ticket raises an [ASK].
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9b.
@@ -679,7 +657,7 @@ Task: work ticket #113. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K9f. Haslebacher (a) at Mauna Kea and San Pedro Mártir
 
-Ticket [#114](https://github.com/rrweller/Astro-seeing/issues/114). Doesn't need you unless the ticket raises an [ASK]. Depends on K9a.
+Ticket [#114](https://github.com/rrweller/Astro-seeing/issues/114). Doesn't need you unless the ticket raises an [ASK].
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9f.
@@ -693,7 +671,7 @@ Task: work ticket #114. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K9g. Haslebacher (c): the written account
 
-Ticket [#115](https://github.com/rrweller/Astro-seeing/issues/115). Doesn't need you unless the ticket raises an [ASK]. Depends on K9a, K9e and K9f.
+Ticket [#115](https://github.com/rrweller/Astro-seeing/issues/115). Doesn't need you unless the ticket raises an [ASK]. Depends on K9e and K9f.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9g.
@@ -707,7 +685,7 @@ Task: work ticket #115. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### CT prompt template (K4–K8, K11)
 
-Replace `<ID>`, the skills line and the task line. Delete `<slash command>`: no item that still uses this template starts a skill. K9a–K9g have their own prompts above, and K10a–K10h theirs below.
+Replace `<ID>`, the skills line and the task line. Delete `<slash command>`: no item that still uses this template starts a skill. K9b–K9g have their own prompts above, and K10a–K10h theirs below.
 
 Skills by item: K3 `mattpocock-skills:wizard` (a step-by-step script for you); K4, K7 and K11 `mattpocock-skills:research` (write up what was measured); the others none. Whether the Matt Pocock plugin is installed on the CT hasn't been checked: if a slash command answers "unknown command" there, it needs installing.
 
@@ -890,7 +868,7 @@ Task: work ticket #123. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K15. The freeze
 
-Ticket [#125](https://github.com/rrweller/Astro-seeing/issues/125). Depends on K14, your answer on [#124](https://github.com/rrweller/Astro-seeing/issues/124), every reproduction having landed (K9a–K9g; tickets #109–#115), and the terrain experiment (K10f, [#141](https://github.com/rrweller/Astro-seeing/issues/141)). **You merge its PR, and that merge is the freeze:** after it, the calibration numbers can't change without a new decision.
+Ticket [#125](https://github.com/rrweller/Astro-seeing/issues/125). Depends on K14, your answer on [#124](https://github.com/rrweller/Astro-seeing/issues/124), every reproduction having landed (K9b–K9g; tickets #110–#115), and the terrain experiment (K10f, [#141](https://github.com/rrweller/Astro-seeing/issues/141)). **You merge its PR, and that merge is the freeze:** after it, the calibration numbers can't change without a new decision.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K15.
