@@ -8,8 +8,8 @@ Roadmap item K9a, ticket #109, spec #107. Decisions: D19, D27, D28 (a), D57 item
 
 ## 1. Settings, and the commit that fixed them
 
-- **Grid and month list fixed in commit `9716d7d`** (branch `k9a-haslebacher-paranal`, PR for #109), before the first real-data run. They live as data in `src/astroseeing/repro/haslebacher.py` (`VARIANT_GRID`, `PARANAL`).
-- **Their code:** `climxa.ERA5_seeing_calc` from `external/haslebacher` (GPL-3.0), commit `1da37124f6dd41b9e4d1b24f4b289c02b4aaa760`. It is imported and called unmodified: the module refuses to run if any tracked file in their checkout is changed, and the commit goes into every golden result. Only the plotting packages `climxa.py` imports at module level and our environment lacks (seaborn, skill_metrics, webcolors, labellines, cartopy) are stand-ins during the import, and they are removed afterwards. `netCDF4` is now real; the smoke test stubbed it.
+- **Grid and month list fixed in commit `9716d7d`** on branch `k9a-haslebacher-paranal`, before the first real-data run; the commit stays readable from the pull request that closes #109 after the squash merge. The grid and month list live as data in `src/astroseeing/repro/haslebacher.py` (`VARIANT_GRID`, `PARANAL`) and didn't change after that commit. Later commits on the branch changed only how results are recorded: the site's coordinates kept under `settings.site`, which its name had overwritten; `netCDF4` dropped from the imports that may be stubbed; a non-finite level count added; the code-review fixes. The golden file was regenerated from scratch each time, before anything landed on `dev`, with the gated numbers unchanged.
+- **Their code:** `climxa.ERA5_seeing_calc` from `external/haslebacher` (GPL-3.0), commit `1da37124f6dd41b9e4d1b24f4b289c02b4aaa760`. It is imported and called unmodified: the module refuses to run if any tracked file in their checkout is changed, and the commit goes into every golden result. Only the plotting packages `climxa.py` imports at module level and our environment lacks (seaborn, skill_metrics, webcolors, labellines, cartopy) are stand-ins during the import, and they are removed afterwards. `netCDF4` is real and must be installed; the smoke test stubbed it.
 - **Input:** `era5/pl/paranal/*.zarr`, 44 half-month stores (two per month), all 24 UTC hours; static store `era5/static/paranal/2023-01-01.zarr`. Every id and its `content_sha256` is in `tests/golden/haslebacher2022.json`, per month.
 - **Site value:** the nearest grid point to Paranal (−24.63, −70.40), which is (−24.75, −70.50). That is the point their code picks (`ds.sel(longitude=…, latitude=…, method='nearest')` with the same coordinates in their site table). Our reader makes the columns and both codes get the same ones. Their NetCDF reader isn't used, because our data are Zarr stores (D97 item 1).
 - **Levels:** their 28 (the stored 29 without 70 hPa), from 900 hPa (Table 4) up to 50 hPa: 24 levels, 23 slabs.
@@ -76,10 +76,40 @@ Over the 16,104 hours (22 months, all 24 UTC hours, 0 missing and 0 duplicate; t
 | Masked level values | 0 | 14,485 (only ever 900 hPa) |
 | Invalid slabs | 0 | 14,485 |
 | Unstable slabs (Δθ ≤ 0; both codes use \|Δθ\|) | 51 | 51 |
-| Non-finite level values | 0 | 0 |
+| Non-finite level values (`level_nonfinite`) | 0 | 0 |
 
 - **The model ground** of the nearest cell is 1039.8 m (static z/g₀), while Paranal itself is at 2635 m. The 900 hPa surface lies at 957–1085 m (median 1020 m), so it is underground in 9 hours out of 10. 875 hPa (1198–1320 m) never is.
-- **D57 item 1's check** ("on Paranal, which has both, the CT checks that this test and p > surface pressure agree"). It uses the nearest-point surface pressure in `era5/sl/paranal/*.zarr`, aligned hour by hour with the pressure-level hours. "z(900) ≤ orography" holds in 14,485 hours and "900 hPa > surface pressure" in 14,387. The two tests agree in 16,004 of 16,104 hours (99.4 %). All 100 disagreements are borderline, with 900 hPa within about 1 m (0.14 hPa) of the ground by either test. In 99 of them, z(900) is 0.003–0.95 m below the orography while surface pressure is 900.00–900.14 hPa, so 900 hPa is just above ground by pressure. In the other one, surface pressure is 899.99 hPa and z(900) is 0.06 m above the orography. At ~10 m per hPa here, 0.1 hPa is about 1 m, so the two tests differ only within the precision of ERA5's own surface fields. **The height test agrees with the pressure test.**
+- **D57 item 1's check** ("on Paranal, which has both, the CT checks that this test and p > surface pressure agree"). It uses the nearest-point surface pressure in the 22 single-level stores `era5/sl/paranal/2016-04.zarr` … `2018-01.zarr` (ids and hashes below; the notebook prints them), aligned hour by hour with the pressure-level hours. "z(900) ≤ orography" holds in 14,485 hours and "900 hPa > surface pressure" in 14,387. The two tests agree in 16,004 of 16,104 hours (99.4 %). All 100 disagreements are borderline, with 900 hPa within about 1 m (0.14 hPa) of the ground by either test. In 99 of them, z(900) is 0.003–0.95 m below the orography while surface pressure is 900.00–900.14 hPa, so 900 hPa is just above ground by pressure. In the other one, surface pressure is 899.99 hPa and z(900) is 0.06 m above the orography. At ~10 m per hPa here, 0.1 hPa is about 1 m, so the two tests differ only within the precision of ERA5's own surface fields. **The height test agrees with the pressure test.**
+
+  <details><summary>Single-level stores read for this check</summary>
+
+  | Store | content_sha256 |
+  |---|---|
+  | `era5/sl/paranal/2016-04.zarr` | `154ebb533c262c3f82e9dd549bf214e1dd8868886aebb74dace705804ad026e8` |
+  | `era5/sl/paranal/2016-05.zarr` | `1b35dee0079e2a22216e6e63aaa476ed27cc9883bd5e5f4ede7118ea05255cc2` |
+  | `era5/sl/paranal/2016-06.zarr` | `69449fad25616a93682b52dad7e69045f1c6a9f1aafefea301865187f537c5b1` |
+  | `era5/sl/paranal/2016-07.zarr` | `06fa9f24ee24a3a6d502f106a6a21755b6a6f27aaace1c892b887017c262e3ea` |
+  | `era5/sl/paranal/2016-08.zarr` | `672ad9a292887548d3d45e3916fc29f659c8bddcfd1264b6c72ac28a2e476f11` |
+  | `era5/sl/paranal/2016-09.zarr` | `2a573afd3ce6b2b1ec78fe5a72612fc990a7a05fc78448fd0358213e7b812f12` |
+  | `era5/sl/paranal/2016-10.zarr` | `414bf2453025cd4f32d3b3dcc07752c908812ea41aaa279598d3a1ce56374b3f` |
+  | `era5/sl/paranal/2016-11.zarr` | `eb4212cab53a315a1c2e1e4bade62f1edd096649d0b32bdac4b3ba22384fea31` |
+  | `era5/sl/paranal/2016-12.zarr` | `faaaa66d1e3e451c50db8df83cd4140beb81e4f7a4a2f21eeb0bf790f68e8ea2` |
+  | `era5/sl/paranal/2017-01.zarr` | `9a2cd16af61e6e3b1fd99bd0b84effa7f74470135abfa819cfc81d1332913da4` |
+  | `era5/sl/paranal/2017-02.zarr` | `a67f086f31648ade1acbc56b9c4dd62faa42ccc101f633a1f12f30c285dcb7f7` |
+  | `era5/sl/paranal/2017-03.zarr` | `b56e62a2f518aebb1619b6b98ba2ce435d3e465e8290b2eca26e358a9c49992e` |
+  | `era5/sl/paranal/2017-04.zarr` | `ebab0d3d791b745e92235eb029bffd339b7f226d9bc8fb3bb456590069676046` |
+  | `era5/sl/paranal/2017-05.zarr` | `2d5bd1a778b502835e03d2031d2dfe2647c8b1b7e84bb1f28733339827fffe25` |
+  | `era5/sl/paranal/2017-06.zarr` | `e9d4bc5b2db091d32443d0500752b123976eb44eaeb69bbde99ae071faff68af` |
+  | `era5/sl/paranal/2017-07.zarr` | `0296799daf87045f8c552b012498ae1995a34afbc9beeae14f69a77053d624ec` |
+  | `era5/sl/paranal/2017-08.zarr` | `839f6fc16e7c13457de81970d8a6cc4b3b93dbf4cc2cdf5017fc23c649e7ef5a` |
+  | `era5/sl/paranal/2017-09.zarr` | `f30a33d0a8aabb54f6fd55a1afd18aab8dae84a87b005c18e004a95ee17b8acf` |
+  | `era5/sl/paranal/2017-10.zarr` | `495210809419e0139ff43a79a40da1ecb446d71e6040ca627551db1f91731756` |
+  | `era5/sl/paranal/2017-11.zarr` | `fe66b78c8e8b50888ec6136f66262fdd901cbed6c78a68b6445636bcb832aa9b` |
+  | `era5/sl/paranal/2017-12.zarr` | `fde97690cd6a0f4703abbf87cb2c8c00660e0e8a07d935829bc6d7a52209c4c5` |
+  | `era5/sl/paranal/2018-01.zarr` | `32d614e79404b4064782c888e20dd9bdb0c2e4f01b2a876c520acde29df43137` |
+
+  </details>
+
 - **Sanity check on Table 4's level:** the mean nearest-point surface pressure over these 22 months is 898.0 hPa (range 891.3–904.9), so the closest of their levels is 900 hPa. That matches Table 4 for Paranal. The proper check is part (b), on 1979–2020 (ticket #113).
 
 ## 5. What the paper doesn't state, and how we read it
@@ -104,4 +134,4 @@ Over the 16,104 hours (22 months, all 24 UTC hours, 0 missing and 0 duplicate; t
 - `tests/test_repro_haslebacher.py`:
   - the golden test (marked `data`, skips without `/data` or without their code). It recomputes all 44 results from the NAS, and `check_golden` must report no differences;
   - synthetic-store tests: the arcsec constant as a known answer with their real code; the underground-hour count as a known answer (100 of 744 hours); a property test that masking never raises seeing and that higher ground hides no fewer hours; the target being their code's mean; the committed grid; refusing modified code.
-- The smoke-test notebook `notebooks/haslebacher2022_code_vs_code.py` and its JSON stay as the record of the first one-hour check.
+- The one-hour smoke-test notebook `notebooks/haslebacher2022_code_vs_code.py` is retired (one notebook per paper, AGENTS.md): this notebook replaces it, and it stays in git history. Its result, `reports/haslebacher2022_code_vs_code.json`, stays as the record of that first check.

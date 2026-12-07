@@ -40,13 +40,14 @@ write_golden(GOLDEN, PAPER, results)
 rows = []
 for r in results:
     s, t = r.statistics, r.target["mean_seeing"]
-    rows.append((r.variant, r.status, s, t, s["mean_seeing"] / t - 1.0, meets_target(r)))
+    ok = meets_target(r)
+    rows.append((r.variant, r.status, s, t, s["mean_seeing"] / t - 1.0, ok, r.settings["month"]))
 
 print(
     "| variant | status | hours | ours mean″ | theirs mean″ | rel. diff | max hourly | in 0.1 % |"
 )
 print("|---|---|---|---|---|---|---|---|")
-for v, status, s, t, rel, ok in rows:
+for v, status, s, t, rel, ok, _ in rows:
     print(
         f"| {v} | {status} | {s['hours']} | {s['mean_seeing']:.6f} | {t:.6f} | {rel:+.3e} "
         f"| {s['max_rel_diff_hourly']:.3e} | {'yes' if ok else 'no'} |"
@@ -55,14 +56,14 @@ for v, status, s, t, rel, ok in rows:
 gating = [x for x in rows if x[1] == "gating"]
 print(f"\ngating months: {len(gating)}, within tolerance: {sum(x[5] for x in gating)}")
 for key in ("hours", "hours_dropped_nonfinite", "hours_start_level_underground",
-            "masked_levels", "unstable_layers", "invalid_slabs"):  # fmt: skip
+            "masked_levels", "unstable_layers", "invalid_slabs", "level_nonfinite"):  # fmt: skip
     for status in ("gating", "informational"):
         tot = sum(int(x[2][key]) for x in rows if x[1] == status)
         print(f"total {key} ({status}): {tot}")
 
 # %%
-months = [x[0].split("/")[1] for x in gating]
-masked = {x[0].split("/")[1]: x for x in rows if x[1] == "informational"}
+months = [x[6] for x in gating]
+masked = {x[6]: x for x in rows if x[1] == "informational"}
 x = np.arange(len(months))
 fig, (ax0, ax1) = plt.subplots(2, 1, figsize=(10, 6), sharex=True)
 ax0.plot(x, [g[3] for g in gating], "o-", label="their code")
@@ -94,22 +95,24 @@ import zarr
 
 from astroseeing.paths import Paths
 from astroseeing.repro import Nearest, read_site
-from astroseeing.repro.haslebacher import PARANAL
+from astroseeing.repro.haslebacher import PARANAL, site_stores
+from astroseeing.repro.reader import store_id
+from astroseeing.repro.rules import COORD_DECIMALS
 
 root = Paths.from_env().data_root
+pl, static = site_stores(PARANAL, root)
 cols = read_site(
-    sorted((root / "era5/pl/paranal").glob("*.zarr")),
-    lat=PARANAL.lat, lon=PARANAL.lon, rule=Nearest(),
+    pl, lat=PARANAL.lat, lon=PARANAL.lon, rule=Nearest(),
     start=PARANAL.months[0], end=np.datetime64(PARANAL.months[-1], "M") + np.timedelta64(1, "M"),
-    static_store=root / "era5/static/paranal/2023-01-01.zarr",
-    levels=[PARANAL.start_level_hpa],
+    static_store=static, levels=[PARANAL.start_level_hpa],
 )  # fmt: skip
 ((pt_lat, pt_lon),) = cols.points
 sp_t, sp_v = [], []
 for path in sorted((root / "era5/sl/paranal").glob("*.zarr")):
     g = zarr.open_group(str(path), mode="r")
-    lat = np.round(g["latitude"][...], 3)
-    lon = (np.round(g["longitude"][...], 3) + 180.0) % 360.0 - 180.0
+    print(f"input {store_id(path, root)} {g.attrs['content_sha256']}")
+    lat = np.round(g["latitude"][...], COORD_DECIMALS)
+    lon = np.round((g["longitude"][...] + 180.0) % 360.0 - 180.0, COORD_DECIMALS)
     iy, ix = int(np.flatnonzero(lat == pt_lat)[0]), int(np.flatnonzero(lon == pt_lon)[0])
     sp_t.append(g["time"][...])
     sp_v.append(g["sp"][:, iy, ix] / 100.0)

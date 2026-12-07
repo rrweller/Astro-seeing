@@ -7,6 +7,7 @@ call their code itself skip when ``external/haslebacher`` is absent (cloud CI).
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 import numpy as np
@@ -169,11 +170,11 @@ def test_masking_never_raises_seeing_and_a_higher_ground_hides_no_fewer_hours(ja
             january_box / "era5" / "static" / region / "2023-01-01.zarr", lat=LAT, lon=LON,
             orography_m=h,
         )  # fmt: skip
-        setup = SiteSetup(**{**_setup(last="2023-01").__dict__, "static_region": region})
+        setup = dataclasses.replace(_setup(last="2023-01"), static_region=region)
         res = site_results(
             setup, data_root=january_box, their_code=_fake_theirs(lambda i: 0.2 + 0 * i)
         )
-        out[name] = {r.variant.split("/")[0]: r.statistics for r in res}
+        out[name] = {r.settings["variant"]["name"]: r.statistics for r in res}
 
     for s in out.values():
         # Cₙ² ≥ 0 in every slab, so dropping underground slabs never adds turbulence.

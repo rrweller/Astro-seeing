@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import importlib.util
 import logging
-import os
 import subprocess
 import sys
 import types
@@ -58,10 +57,10 @@ THEIR_LEVELS_HPA: tuple[float, ...] = (
     600, 650, 700, 750, 775, 800, 825, 850, 875, 900, 925, 950, 975, 1000,
 )  # fmt: skip
 
-#: Packages ``climxa.py`` imports at module level for plotting or I/O only; any of them
-#: missing from our environment is replaced by an empty module while it is imported.
+#: Packages ``climxa.py`` imports at module level for plotting only; any of them missing
+#: from our environment is replaced by an empty module while it is imported. (Its other
+#: imports, netCDF4 included, must be installed.)
 STUBBABLE_IMPORTS: tuple[str, ...] = (
-    "netCDF4",
     "seaborn",
     "skill_metrics",
     "webcolors",
@@ -186,10 +185,7 @@ class TheirCode(Protocol):
 
 
 def default_their_code_dir() -> Path:
-    """``$ASTRO_HASLEBACHER_DIR``, else ``external/haslebacher`` in this checkout."""
-    env = os.environ.get("ASTRO_HASLEBACHER_DIR")
-    if env:
-        return Path(env)
+    """``external/haslebacher`` in this checkout (``src/astroseeing/repro`` → repo root)."""
     return Path(__file__).resolve().parents[3] / "external" / "haslebacher"
 
 
@@ -212,8 +208,12 @@ def their_code_commit(path: Path) -> str:
 def import_climxa(path: Path) -> types.ModuleType:
     """Their ``climxa.py``, imported unmodified. Plotting-only imports we lack are
     stand-ins during the import and removed from ``sys.modules`` afterwards."""
-    if "climxa" in sys.modules:
-        return sys.modules["climxa"]
+    want = (Path(path) / "climxa.py").resolve()
+    loaded = sys.modules.get("climxa")
+    if loaded is not None:
+        if Path(getattr(loaded, "__file__", "") or "").resolve() != want:
+            raise RuntimeError(f"a different climxa is already imported: {loaded!r}, not {want}")
+        return loaded
     stubbed: list[str] = []
     for name in STUBBABLE_IMPORTS:
         if name in sys.modules:
@@ -226,7 +226,7 @@ def import_climxa(path: Path) -> types.ModuleType:
             mod.LongitudeFormatter = mod.LatitudeFormatter = object
         sys.modules[name] = mod
         stubbed.append(name)
-        if parent:
+        if parent in stubbed:  # only stand-ins get stand-in children; real modules untouched
             setattr(sys.modules[parent], name.rpartition(".")[2], mod)
     sys.path.insert(0, str(path))
     try:
@@ -238,17 +238,19 @@ def import_climxa(path: Path) -> types.ModuleType:
     return climxa
 
 
-def climxa_their_code(path: Path | None = None) -> TheirCode:
-    """Their ``climxa.ERA5_seeing_calc`` as a :class:`TheirCode`."""
-    path = Path(path) if path is not None else default_their_code_dir()
-    commit = their_code_commit(path)
-    climxa = import_climxa(path)
+@dataclass(frozen=True)
+class ClimxaCode:
+    """Their ``climxa.ERA5_seeing_calc`` as a :class:`TheirCode`; build it with
+    :func:`climxa_their_code`."""
 
-    import xarray as xr
+    climxa: types.ModuleType
+    settings: dict[str, Any]
 
-    def theirs(cols: SiteColumns, levels_desc: Sequence[int]) -> np.ndarray:
-        # Dims (level, time), as their reader builds them for one grid point; z back
-        # to geopotential (m² s⁻²), which they divide by g = 9.80665 = our G0.
+    def __call__(self, cols: SiteColumns, levels_desc: Sequence[int]) -> np.ndarray:
+        import xarray as xr
+
+        # Dims (level, time), as their reader builds them for one grid point; z back to
+        # geopotential (m² s⁻²), which they divide by g = 9.80665 = our G0.
         coords = {"level": list(levels_desc)}
 
         def da(a: np.ndarray) -> xr.DataArray:
@@ -257,29 +259,38 @@ def climxa_their_code(path: Path | None = None) -> TheirCode:
         ds = xr.Dataset(
             {"t": da(cols.t_k), "u": da(cols.u), "v": da(cols.v), "z": da(cols.z_m * G0)}
         )
-        seeing, _, calib = climxa.ERA5_seeing_calc(ds, 1.0, list(levels_desc))
+        seeing, _, calib = self.climxa.ERA5_seeing_calc(ds, 1.0, list(levels_desc))
         return np.asarray(seeing["seeing"], dtype=np.float64) / float(calib)
 
-    theirs.settings = {  # type: ignore[attr-defined]
-        "function": "climxa.ERA5_seeing_calc",
-        "commit": commit,
-        "mean_insitu": 1.0,
-        "calibration": "divided out",
-        "stubbable_imports": list(STUBBABLE_IMPORTS),
-    }
-    return theirs  # type: ignore[return-value]
+
+def climxa_their_code(path: Path | None = None) -> ClimxaCode:
+    """Their code from ``path`` (default ``external/haslebacher``), checked unmodified."""
+    path = Path(path) if path is not None else default_their_code_dir()
+    commit = their_code_commit(path)
+    return ClimxaCode(
+        climxa=import_climxa(path),
+        settings={
+            "function": "climxa.ERA5_seeing_calc",
+            "commit": commit,
+            "mean_insitu": 1.0,
+            "calibration": "divided out",
+            "stubbable_imports": list(STUBBABLE_IMPORTS),
+        },
+    )
 
 
 # --- ours ----------------------------------------------------------------------------------
 
 
 @dataclass
-class _Ours:
+class OurSeeing:
+    """Our hourly seeing for some columns, and the physics' QC counts."""
+
     seeing: np.ndarray
     qc: dict[str, dict[str, int]]
 
 
-def our_seeing(cols: SiteColumns) -> _Ours:
+def our_seeing(cols: SiteColumns) -> OurSeeing:
     """Hourly seeing (arcsec) from our physics, at Haslebacher's settings."""
     res = compute_profile(
         cols.z_m,
@@ -290,7 +301,7 @@ def our_seeing(cols: SiteColumns) -> _Ours:
         HASLEBACHER2022_MODEL,
         surface_height_m=cols.surface_height_m,
     )
-    return _Ours(seeing_with_convention(res.J, HASLEBACHER2022), res.qc.as_dict())
+    return OurSeeing(seeing_with_convention(res.J, HASLEBACHER2022), res.qc.as_dict())
 
 
 # --- the results ---------------------------------------------------------------------------
@@ -301,7 +312,8 @@ def _month_bounds(month: str) -> tuple[np.datetime64, np.datetime64]:
     return m.astype("datetime64[s]"), (m + np.timedelta64(1, "M")).astype("datetime64[s]")
 
 
-def _stores(setup: SiteSetup, data_root: Path) -> tuple[list[Path], Path]:
+def site_stores(setup: SiteSetup, data_root: Path) -> tuple[list[Path], Path]:
+    """The set-up's pressure-level stores and its one static store."""
     pl = sorted((data_root / "era5" / "pl" / setup.region).glob("*.zarr"))
     if not pl:
         raise FileNotFoundError(f"no pressure-level stores for region {setup.region!r}")
@@ -321,7 +333,7 @@ def _disjoint(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
 
 
 def _count(qc: dict[str, dict[str, int]], name: str) -> int:
-    return int(qc.get(name, {}).get("count", 0))
+    return int(qc[name]["count"])
 
 
 def _read(
@@ -330,6 +342,7 @@ def _read(
     static: Path,
     levels: list[float],
     month: str,
+    *,
     mask: bool,
     data_root: Path,
 ) -> SiteColumns:
@@ -354,17 +367,16 @@ def site_results(
     *,
     data_root: Path | None = None,
     their_code: TheirCode | None = None,
-    variants: Sequence[Variant] = VARIANT_GRID,
 ) -> list[GoldenResult]:
     """One golden result per month and variant for ``setup``."""
     data_root = Path(data_root) if data_root is not None else Paths.from_env().data_root
     theirs = their_code if their_code is not None else climxa_their_code()
-    pl, static = _stores(setup, data_root)
+    pl, static = site_stores(setup, data_root)
     levels = setup.levels_hpa()
 
     out: list[GoldenResult] = []
     for month in setup.months:
-        base = _read(setup, pl, static, levels, month, False, data_root)
+        base = _read(setup, pl, static, levels, month, mask=False, data_root=data_root)
         # Their level labels come from the columns themselves, so they can't fall out of
         # step with the data: bottom → top (pressure descending), as their code wants.
         levels_desc = [int(p) for p in base.p_hpa]
@@ -375,9 +387,9 @@ def site_results(
             raise ValueError(f"their code gave {eps_theirs.shape}, want {base.times.shape}")
         start_underground = int((base.z_m[:, 0] <= base.orography_m).sum())
 
-        for variant in variants:
+        for variant in VARIANT_GRID:
             cols = (
-                _read(setup, pl, static, levels, month, True, data_root)
+                _read(setup, pl, static, levels, month, mask=True, data_root=data_root)
                 if variant.mask_underground
                 else base
             )
@@ -398,6 +410,7 @@ def site_results(
                     "hours_start_level_underground": start_underground,
                     "unstable_layers": _count(ours.qc, "os_unstable_layers"),
                     "invalid_slabs": _count(ours.qc, "slab_invalid"),
+                    "level_nonfinite": _count(cols.qc.as_dict(), "level_nonfinite"),
                 }
             )
             out.append(
@@ -438,13 +451,14 @@ def paper_results(
     return [r for s in sites for r in site_results(s, data_root=data_root, their_code=theirs)]
 
 
-__all__: Sequence[str] = (
+__all__ = [
     "PAPER",
     "PARANAL",
     "SITES",
     "THEIR_LEVELS_HPA",
     "TOLERANCE",
     "VARIANT_GRID",
+    "ClimxaCode",
     "SiteSetup",
     "TheirCode",
     "Variant",
@@ -454,4 +468,5 @@ __all__: Sequence[str] = (
     "our_seeing",
     "paper_results",
     "site_results",
-)
+    "site_stores",
+]
