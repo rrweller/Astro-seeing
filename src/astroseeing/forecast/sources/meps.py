@@ -36,7 +36,7 @@ import datetime as dt
 import logging
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -54,11 +54,13 @@ from astroseeing.forecast.sources.dap2 import (
     parse_dods,
 )
 from astroseeing.forecast.sources.interface import (
+    Deadline,
     FetchedFile,
     FetchResult,
     FormatMismatch,
     RunFields,
     RunRef,
+    stop_before,
 )
 
 log = logging.getLogger(__name__)
@@ -350,34 +352,53 @@ class MepsAdapter:
         return None
 
     def fetch(
-        self, run: RunRef, area: Area, steps_h: tuple[int, ...], dest_dir: Path
+        self,
+        run: RunRef,
+        area: Area,
+        steps_h: tuple[int, ...],
+        dest_dir: Path,
+        deadline: Deadline | None = None,
+        have: Collection[Path] = (),
     ) -> FetchResult:
+        """The metadata (attributes, axes, the window's grid), then one request a step,
+        each step started only while ``deadline`` hasn't passed. Metadata in ``have`` and
+        still on disk is read from there, not asked for again (ticket #159)."""
         dest = Path(dest_dir)
+        steps_h = tuple(steps_h)
+        if deadline is not None and deadline.passed():
+            return FetchResult(run, area.id, dest, (), steps_h, {}, steps_h)
         files: list[FetchedFile] = []
+        held = {Path(p) for p in have}
 
-        def get(req: MepsRequest) -> Path:
-            d = self.http.download(self.base_url + req.target, dest / req.filename)
+        def get(req: MepsRequest, reuse: bool = False) -> Path:
+            path = dest / req.filename
+            if reuse and path in held and path.is_file():
+                return path  # fetched by an earlier tick of this run, and recorded there
+            d = self.http.download(self.base_url + req.target, path)
             files.append(FetchedFile(d.url, self.host.name, d.path, d.bytes, d.seconds, d.sha256))
             return d.path
 
         try:
-            das_path, axes_path = (get(r) for r in self.metadata_requests(run))
+            das_path, axes_path = (get(r, reuse=True) for r in self.metadata_requests(run))
             window = self.window(area, self._das(das_path), self._dods(axes_path, "axes"))
-            plan = self.request_plan(run, window, tuple(steps_h))
-            get(plan[0])
+            plan = self.request_plan(run, window, steps_h)
+            get(plan[0], reuse=True)
         except HttpError as e:
             why = f"metadata: {e}"
             log.warning("MEPS %s: %s", run.label, why)
-            return FetchResult(run, area.id, dest, tuple(files), tuple(steps_h),
+            return FetchResult(run, area.id, dest, tuple(files), steps_h,
                                dict.fromkeys(steps_h, why))  # fmt: skip
-        missing = {}
+        missing, not_reached = {}, []
         for req in plan[1:]:
+            if stop_before(deadline, req.step, not_reached):
+                continue  # the deadline passed before this step began
             try:
                 get(req)
             except HttpError as e:
                 missing[req.step] = str(e)
                 log.warning("MEPS %s step %d: %s", run.label, req.step, e)
-        return FetchResult(run, area.id, dest, tuple(files), tuple(steps_h), missing)
+        return FetchResult(run, area.id, dest, tuple(files), steps_h, missing,
+                           tuple(not_reached))  # fmt: skip
 
     def read(self, fetched: FetchResult) -> RunFields:
         run, model = fetched.run, self.model.id

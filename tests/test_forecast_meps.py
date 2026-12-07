@@ -16,7 +16,7 @@ import pytest
 from astroseeing.forecast.grid import nearest_point
 from astroseeing.forecast.http import HttpClient
 from astroseeing.forecast.settings import Area, Box, load_settings
-from astroseeing.forecast.sources import FetchResult, FormatMismatch
+from astroseeing.forecast.sources import Deadline, FetchResult, FormatMismatch
 from astroseeing.forecast.sources.dap2 import parse_das, parse_dods
 from astroseeing.forecast.sources.meps import (
     LambertConformal,
@@ -445,6 +445,42 @@ def test_failed_metadata_leaves_every_step_missing_with_the_reason(thredds, tmp_
     assert all("metadata" in why and "503" in why for why in fetched.missing_steps.values())
     with pytest.raises(FormatMismatch, match="no step was fetched"):
         meps.read(fetched)
+
+
+def test_steps_not_started_by_the_deadline_are_not_reached(thredds, tmp_path):
+    """Ticket #159: the metadata, then one request a step, each started only before the
+    deadline (here it passes during step 0's request)."""
+    meps = adapter_for(thredds)
+    serve_meps(thredds)
+    deadline = Deadline(at=4, clock=lambda: float(len(thredds.requests)))
+    fetched = meps.fetch(SAMPLE_RUN, sample_area("kongsberg"), (0, 1, 2), tmp_path / "raw",
+                         deadline=deadline)  # fmt: skip
+    assert fetched.not_reached == (1, 2) and not fetched.missing_steps
+    assert len(thredds.requests) == 4  # attributes, axes, the window's grid, step 0
+    assert meps.read(fetched).n_steps == 1
+
+
+def test_a_deadline_already_passed_asks_nothing_not_even_the_metadata(thredds, tmp_path):
+    meps = adapter_for(thredds)
+    serve_meps(thredds)
+    fetched = meps.fetch(SAMPLE_RUN, sample_area("kongsberg"), (0, 1), tmp_path / "raw",
+                         deadline=Deadline(at=0, clock=lambda: 0.0))  # fmt: skip
+    assert fetched.not_reached == (0, 1) and not fetched.files and not thredds.requests
+
+
+def test_the_metadata_already_held_is_not_downloaded_again(thredds, tmp_path):
+    """A run fetched over several ticks asks for its attributes, axes and grid once
+    (ticket #159 item 4); the copies on disk are read instead."""
+    meps = adapter_for(thredds)
+    serve_meps(thredds)
+    area = sample_area("kongsberg")
+    first = meps.fetch(SAMPLE_RUN, area, (0,), tmp_path / "raw")
+    thredds.requests.clear()
+    second = meps.fetch(SAMPLE_RUN, area, (1,), tmp_path / "raw",
+                        have=[f.path for f in first.files])  # fmt: skip
+    assert len(thredds.requests) == len(second.files) == 1  # step 1 only
+    both = FetchResult(SAMPLE_RUN, area.id, tmp_path / "raw", first.files + second.files, (0, 1))
+    assert meps.read(both).n_steps == 2
 
 
 def test_latest_published_is_the_newest_main_run_listed_with_all_its_steps(thredds):

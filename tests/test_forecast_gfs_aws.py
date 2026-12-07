@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 from astroseeing.forecast.http import HttpClient
-from astroseeing.forecast.sources import FormatMismatch
+from astroseeing.forecast.sources import Deadline, FormatMismatch
 from astroseeing.forecast.sources.gfs import GfsAdapter, RatePacer
 
 from fake_http import FakeHttpServer
@@ -121,6 +121,17 @@ def test_a_run_from_the_fallback_reads_the_same_as_from_nomads(tmp_path, hosts):
     assert sum(r.path.endswith(".idx") for r in gets) == 6
     assert all("Range" in r.headers for r in gets if not r.path.endswith(".idx"))
     assert len(nomads.requests) == asked_nomads
+
+
+def test_the_fallback_stops_starting_steps_at_the_deadline(tmp_path, hosts):
+    nomads, bucket = hosts
+    area, _, aws = adapters(tmp_path, nomads, bucket)
+    serve_aws_samples(bucket, (0, 1))
+    deadline = Deadline(at=1, clock=lambda: float(len(bucket.requests)))  # passes in step 0
+    fetched = aws.fetch(SAMPLE_RUN, area, (0, 1), tmp_path / "raw", deadline=deadline)
+    assert fetched.not_reached == (1,) and not fetched.missing_steps
+    assert not any("f001" in r.path for r in bucket.requests)
+    assert aws.read(fetched).n_steps == 1
 
 
 def test_a_failed_range_leaves_the_step_missing_with_the_reason(tmp_path, hosts):

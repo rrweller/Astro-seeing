@@ -162,6 +162,10 @@ class RunRules:
     file_retries: int
     retry_spacing_min: float
     fallback_after_main_failed_h: float
+    # how long a tick may go on starting downloads (ticket #159, D132): in all, and for
+    # one model in one area
+    tick_fetch_budget_s: float
+    model_fetch_budget_s: float
 
 
 @dataclass(frozen=True)
@@ -253,7 +257,11 @@ def _parse_settings(raw: Any, source: str) -> ForecastSettings:
         file_retries=rr.integer("file_retries", minimum=1),
         retry_spacing_min=rr.number("retry_spacing_min", positive=True),
         fallback_after_main_failed_h=rr.number("fallback_after_main_failed_h", positive=True),
+        tick_fetch_budget_s=rr.number("tick_fetch_budget_s", positive=True),
+        model_fetch_budget_s=rr.number("model_fetch_budget_s", positive=True),
     )
+    if run_rules.model_fetch_budget_s > run_rules.tick_fetch_budget_s:
+        raise rr.error("needs model_fetch_budget_s <= tick_fetch_budget_s")
     rr.done()
     al = root.node("alerts")
     alerts = Alerts(

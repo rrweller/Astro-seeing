@@ -10,7 +10,7 @@ import pytest
 
 from astroseeing.forecast.http import HttpClient
 from astroseeing.forecast.settings import load_settings
-from astroseeing.forecast.sources import FetchedFile, FetchResult, FormatMismatch
+from astroseeing.forecast.sources import Deadline, FetchedFile, FetchResult, FormatMismatch
 from astroseeing.forecast.sources.ifs import IfsAdapter, file_name, file_path
 
 from fake_http import FakeHttpServer
@@ -326,6 +326,26 @@ def test_a_failed_file_leaves_its_step_missing_with_the_reason(portal, tmp_path)
     assert set(fetched.missing_steps) == {3} and "503" in fetched.missing_steps[3]
     assert not (tmp_path / "raw" / file_name(RUN, 3, "grib2")).exists()
     assert ifs.read(fetched).n_steps == 1
+
+
+def test_steps_not_started_by_the_deadline_are_not_reached(portal, tmp_path):
+    """Ticket #159: checked before each step (its index, then its byte ranges)."""
+    ifs = adapter_for(portal)
+    serve_samples(portal, (0, 3, 6), "kongsberg")
+
+    def indexes_asked() -> float:  # the fake clock: one second a step begun
+        return float(sum(r.path.endswith(".index") for r in portal.requests))
+
+    fetched = ifs.fetch(RUN, KONGSBERG, (0, 3, 6), tmp_path / "raw",
+                        deadline=Deadline(at=1, clock=indexes_asked))  # fmt: skip
+    assert fetched.fetched_steps == (0,) and fetched.not_reached == (3, 6)
+    assert indexes_asked() == 1 and not fetched.missing_steps
+    assert ifs.read(fetched).n_steps == 1
+
+    portal.requests.clear()
+    gone = ifs.fetch(RUN, KONGSBERG, (3, 6), tmp_path / "raw",
+                     deadline=Deadline(at=0, clock=lambda: 0.0))  # fmt: skip
+    assert gone.not_reached == (3, 6) and not gone.files and not portal.requests
 
 
 def test_latest_published_is_the_newest_run_with_its_last_step_indexed(portal):

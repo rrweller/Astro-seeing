@@ -4,7 +4,8 @@ functions of the clock, the settings and a run's records. The tick applies them.
 - **Retries:** each step's files are tried at most ``file_retries`` (5) times in all,
   on any host and over any number of ticks, never sooner than ``retry_spacing_min``
   (1 min) after the step's last try. A step out of tries stays missing, with its
-  reason; the run is then final for it.
+  reason; the run is then final for it. A step a tick's fetch budget didn't reach has
+  no try (ticket #159): it is ``untried``, and the run isn't processed while any is.
 - **Late:** the newest run that should be out by now is late from its publish delay
   + ``late_after_delay_h`` (3 h) until it is seen. Logged only.
 - **Abandoned:** a run still fetching is given up when a newer run of the same model
@@ -35,6 +36,7 @@ class StepStatus:
     fetched: tuple[int, ...]  # a try succeeded
     pending: tuple[int, ...]  # not fetched, tries left
     reasons: Mapping[int, str]  # why each step not fetched is missing (out of tries too)
+    untried: tuple[int, ...] = ()  # no try yet (a part of ``pending``)
 
     @property
     def final(self) -> bool:
@@ -45,20 +47,21 @@ class StepStatus:
 def step_status(
     steps: Sequence[int], tries: Mapping[int, Sequence[StepTry]], rules: RunRules
 ) -> StepStatus:
-    fetched, pending, reasons = [], [], {}
+    fetched, pending, reasons, untried = [], [], {}, []
     for s in steps:
         ts = tries.get(s, ())
         if any(t.error is None for t in ts):
             fetched.append(s)
         elif not ts:
             pending.append(s)
+            untried.append(s)
             reasons[s] = "not tried yet"
         elif len(ts) >= rules.file_retries:
             reasons[s] = f"{len(ts)} tries failed; last: {ts[-1].error}"
         else:
             pending.append(s)
             reasons[s] = f"try {len(ts)} of {rules.file_retries} failed: {ts[-1].error}"
-    return StepStatus(tuple(fetched), tuple(pending), reasons)
+    return StepStatus(tuple(fetched), tuple(pending), reasons, tuple(untried))
 
 
 def ready_steps(
