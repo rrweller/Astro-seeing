@@ -87,6 +87,7 @@ class World:
         self.free_bytes = None  # /staging's free space, e.g. lambda path: 30e9
         self.page_http = None  # the client the served-page check uses
         self.notify = None  # the alert notifier, (message, title, priority)
+        self.fetch_clock = None  # the clock the fetch budget runs on (ticket #159)
 
     def clock(self) -> float:
         return self.now.timestamp()
@@ -112,6 +113,7 @@ class World:
             free_bytes=self.free_bytes,
             http=self.page_http,
             notify=self.notify,
+            clock=self.fetch_clock,
         )
 
     def adapters(self) -> dict:

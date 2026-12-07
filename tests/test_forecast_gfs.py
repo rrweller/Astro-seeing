@@ -14,7 +14,7 @@ import pytest
 
 from astroseeing.forecast.http import HttpClient
 from astroseeing.forecast.settings import load_settings
-from astroseeing.forecast.sources import FetchResult, FormatMismatch, RunRef
+from astroseeing.forecast.sources import Deadline, FetchResult, FormatMismatch, RunRef
 from astroseeing.forecast.sources.gfs import GfsAdapter, RatePacer
 
 from fake_http import FakeHttpServer
@@ -258,6 +258,18 @@ def test_a_failed_file_leaves_its_step_missing_with_the_reason(nomads, tmp_path)
     fetched = gfs.fetch(SAMPLE_RUN, KONGSBERG, (0, 1), tmp_path / "raw")
     assert set(fetched.missing_steps) == {0} and "503" in fetched.missing_steps[0]
     assert gfs.read(fetched).n_steps == 1
+
+
+def test_steps_not_started_by_the_deadline_are_not_reached(nomads, tmp_path):
+    """Ticket #159: checked before each step (two files a step), so a step once started
+    is finished; the later steps are not reached and not asked for."""
+    gfs = adapter_for(nomads)
+    serve_samples(nomads, gfs, KONGSBERG, (0, 1, 2), "kongsberg")
+    deadline = Deadline(at=3, clock=lambda: float(len(nomads.requests)))  # passes in step 1
+    fetched = gfs.fetch(SAMPLE_RUN, KONGSBERG, (0, 1, 2), tmp_path / "raw", deadline=deadline)
+    assert fetched.not_reached == (2,) and not fetched.missing_steps
+    assert len(fetched.files) == len(nomads.requests) == 4
+    assert gfs.read(fetched).n_steps == 2
 
 
 def test_latest_published_is_the_newest_run_with_its_last_step_indexed(nomads):

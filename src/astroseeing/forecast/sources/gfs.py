@@ -37,7 +37,7 @@ import math
 import re
 import time
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlencode
@@ -47,11 +47,13 @@ import numpy as np
 from astroseeing.forecast.http import HttpClient, HttpError, RatePacer
 from astroseeing.forecast.settings import Area, Model
 from astroseeing.forecast.sources.interface import (
+    Deadline,
     FetchedFile,
     FetchResult,
     FormatMismatch,
     RunFields,
     RunRef,
+    stop_before,
 )
 from astroseeing.forecast.store import write_atomic
 
@@ -334,12 +336,23 @@ class GfsAdapter:
         return True
 
     def fetch(
-        self, run: RunRef, area: Area, steps_h: tuple[int, ...], dest_dir: Path
+        self,
+        run: RunRef,
+        area: Area,
+        steps_h: tuple[int, ...],
+        dest_dir: Path,
+        deadline: Deadline | None = None,
+        have: Collection[Path] = (),  # GFS fetches nothing once a run
     ) -> FetchResult:
+        steps_h = tuple(steps_h)
         if self.on_aws:
-            return self._aws_fetch(run, area, steps_h, Path(dest_dir))
-        files, missing = [], {}
+            return self._aws_fetch(run, area, steps_h, Path(dest_dir), deadline)
+        files, missing, not_reached = [], {}, []
         for req in self.request_plan(run, area, steps_h):
+            if req.step in not_reached or (
+                req.part == "pgrb2" and stop_before(deadline, req.step, not_reached)
+            ):
+                continue  # the deadline passed before this step began (ticket #159)
             if req.step in missing:
                 continue  # the step's other file failed: the step is missing anyway
             self.pacer.wait()
@@ -350,14 +363,22 @@ class GfsAdapter:
                 log.warning("GFS %s step %d %s: %s", run.label, req.step, req.part, e)
                 continue
             files.append(FetchedFile(d.url, self.host.name, d.path, d.bytes, d.seconds, d.sha256))
-        return FetchResult(run, area.id, Path(dest_dir), tuple(files), tuple(steps_h), missing)
+        return FetchResult(run, area.id, Path(dest_dir), tuple(files), steps_h, missing,
+                           tuple(not_reached))  # fmt: skip
 
     def _aws_fetch(
-        self, run: RunRef, area: Area, steps_h: tuple[int, ...], dest_dir: Path
+        self,
+        run: RunRef,
+        area: Area,
+        steps_h: tuple[int, ...],
+        dest_dir: Path,
+        deadline: Deadline | None,
     ) -> FetchResult:
-        files, missing = [], {}
+        files, missing, not_reached = [], {}, []
         hh = run.run_time.strftime("%H")
         for step in steps_h:
+            if stop_before(deadline, step, not_reached):
+                continue  # the deadline passed before this step began (ticket #159)
             for part in ("pgrb2", "pgrb2b"):
                 dest = dest_dir / f"gfs.t{hh}z.{part}.0p25.f{step:03d}.grb2"
                 try:
@@ -366,7 +387,8 @@ class GfsAdapter:
                     missing[step] = f"{part}: {e}"
                     log.warning("GFS %s step %d %s (AWS): %s", run.label, step, part, e)
                     break  # the step is missing anyway
-        return FetchResult(run, area.id, dest_dir, tuple(files), tuple(steps_h), missing)
+        return FetchResult(run, area.id, dest_dir, tuple(files), steps_h, missing,
+                           tuple(not_reached))  # fmt: skip
 
     def read(self, fetched: FetchResult) -> RunFields:
         run, area = fetched.run, fetched.area

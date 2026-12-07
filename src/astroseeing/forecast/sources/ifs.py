@@ -39,7 +39,7 @@ import math
 import os
 import tempfile
 import time
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -49,11 +49,13 @@ from astroseeing.constants import G0
 from astroseeing.forecast.http import HttpClient, HttpError
 from astroseeing.forecast.settings import Area, Box, Host, Model
 from astroseeing.forecast.sources.interface import (
+    Deadline,
     FetchedFile,
     FetchResult,
     FormatMismatch,
     RunFields,
     RunRef,
+    stop_before,
 )
 
 log = logging.getLogger(__name__)
@@ -192,12 +194,21 @@ class IfsAdapter:
         return None
 
     def fetch(
-        self, run: RunRef, area: Area, steps_h: tuple[int, ...], dest_dir: Path
+        self,
+        run: RunRef,
+        area: Area,
+        steps_h: tuple[int, ...],
+        dest_dir: Path,
+        deadline: Deadline | None = None,
+        have: Collection[Path] = (),  # IFS fetches nothing once a run
     ) -> FetchResult:
         # Any steps may be asked for (the tick fetches a run one step at a time over as
         # many ticks as it needs, ticket #58); ``read`` refuses a run without step 0.
-        files, missing = [], {}
+        steps_h = tuple(steps_h)
+        files, missing, not_reached = [], {}, []
         for step in steps_h:
+            if stop_before(deadline, step, not_reached):
+                continue  # the deadline passed before this step began (ticket #159)
             try:
                 files.append(self._fetch_step(run, step, Path(dest_dir)))
             except HttpError as e:
@@ -209,7 +220,8 @@ class IfsAdapter:
                 for f in files:
                     Path(f.path).unlink(missing_ok=True)
                 raise
-        return FetchResult(run, area.id, Path(dest_dir), tuple(files), tuple(steps_h), missing)
+        return FetchResult(run, area.id, Path(dest_dir), tuple(files), steps_h, missing,
+                           tuple(not_reached))  # fmt: skip
 
     def _fetch_step(self, run: RunRef, step: int, dest_dir: Path) -> FetchedFile:
         t0 = time.monotonic()

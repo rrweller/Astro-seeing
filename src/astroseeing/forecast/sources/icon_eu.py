@@ -31,7 +31,7 @@ import datetime as dt
 import logging
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote
@@ -44,11 +44,13 @@ from astroseeing.forecast.http import HttpClient, HttpError
 from astroseeing.forecast.settings import Area, Model
 from astroseeing.forecast.sources.gfs import RatePacer
 from astroseeing.forecast.sources.interface import (
+    Deadline,
     FetchedFile,
     FetchResult,
     FormatMismatch,
     RunFields,
     RunRef,
+    stop_before,
 )
 
 log = logging.getLogger(__name__)
@@ -214,16 +216,31 @@ class IconEuAdapter:
 
     # -- SourceAdapter --------------------------------------------------------------------
     def fetch(
-        self, run: RunRef, area: Area, steps_h: tuple[int, ...], dest_dir: Path
+        self,
+        run: RunRef,
+        area: Area,
+        steps_h: tuple[int, ...],
+        dest_dir: Path,
+        deadline: Deadline | None = None,
+        have: Collection[Path] = (),
     ) -> FetchResult:
         """Download the whole-domain files of these steps (the cut to ``area`` is
         ``read``'s). A failed file leaves its step missing with the reason, and the rest
         of that step isn't asked for; without the model ground or the cell centres no step
-        is usable."""
+        is usable. A step is started only while ``deadline`` hasn't passed (the steps
+        after it are ``not_reached``); the ground and cell centres in ``have`` and still on
+        disk are not downloaded again (ticket #159)."""
         files: list[FetchedFile] = []
         missing: dict[int, str] = {}
-        plan = self.file_plan(run, tuple(steps_h))
+        steps_h = tuple(steps_h)
+        if deadline is not None and deadline.passed():
+            return FetchResult(run, area.id, Path(dest_dir), (), steps_h, {}, steps_h)
+        plan = self.file_plan(run, steps_h)
+        held = {Path(p) for p in have}
         for f in plan[:RUN_FILES]:
+            path = Path(dest_dir) / f.filename
+            if path in held and path.is_file():
+                continue  # fetched by an earlier tick of this run, and recorded there
             try:
                 files.append(self._download(f, dest_dir))
             except HttpError as e:
@@ -231,10 +248,16 @@ class IconEuAdapter:
                 missing = {s: f"{f.label}: {e}" for s in steps_h}
                 # the run-level files already downloaded stay in the result, so the tick
                 # records and deletes them and counts their bytes
-                return FetchResult(
-                    run, area.id, Path(dest_dir), tuple(files), tuple(steps_h), missing
-                )
+                return FetchResult(run, area.id, Path(dest_dir), tuple(files), steps_h, missing)
+        not_reached: list[int] = []
+        started = None
         for f in plan[RUN_FILES:]:
+            if f.step in not_reached:
+                continue
+            if f.step != started:  # the first file of a step: start it, or stop here
+                if stop_before(deadline, f.step, not_reached):
+                    continue
+                started = f.step
             if f.step in missing:
                 continue  # one of the step's files failed: the step is missing anyway
             try:
@@ -242,7 +265,12 @@ class IconEuAdapter:
             except HttpError as e:
                 missing[f.step] = f"{f.label}: {e}"
                 log.warning("ICON-EU %s step %d %s: %s", run.label, f.step, f.label, e)
-        return FetchResult(run, area.id, Path(dest_dir), tuple(files), tuple(steps_h), missing)
+        if not_reached:
+            log.info("ICON-EU %s: deadline reached; %d of %d steps left for a later tick",
+                     run.label, len(not_reached), len(steps_h))  # fmt: skip
+        return FetchResult(
+            run, area.id, Path(dest_dir), tuple(files), steps_h, missing, tuple(not_reached)
+        )
 
     def _download(self, f: IconFile, dest_dir: Path) -> FetchedFile:
         self.pacer.wait()

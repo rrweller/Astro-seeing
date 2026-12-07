@@ -2,20 +2,22 @@
 and raw-file deletion (F1 spec Modules 2 and 8; D51 items 5 and 7; tickets #51, #58).
 
 A run is worked over as many ticks as it needs. Each tick asks the adapter, in one
-``fetch``, for the steps the run rules say are ready (``verify.rules``: at most 5 tries
+``fetch`` with the tick's deadline (ticket #159, D132), for the steps the run rules say
+are ready (``verify.rules``: at most 5 tries
 per step, at least 1 min apart), from the host ``tick.hosts`` picked; a host that
 didn't answer the tick's first check isn't asked at all, so an outage costs no tries.
-Every try of every step is recorded in ``forecast_step_tries``.
+Every try of every step is recorded in ``forecast_step_tries``; a step the deadline kept
+the adapter from starting gets no try and waits for a later tick.
 
-A tick that fetched new steps reads, verifies and stores the run from **all** its
-fetched files, so a partial run counts for its verified steps at once and gains the
-others as they arrive. Its raw files stay on ``/staging`` while a step still has tries
-left, and go once the run is final (every step fetched or out of tries), always after
-its stored values have been read back and checked (D51 item 5). A failed run keeps its
-raw files (for the fix, D51 item 8) until it would have been abandoned; then they go.
-Only files recorded in the manifest and inside the run's own raw folder are ever
-deleted: nothing else under ``/staging`` is touched.
-"""
+Once every step has had a try, a tick that fetched new steps reads, verifies and stores
+the run from **all** its fetched files, so a partial run counts for its verified steps
+at once and gains the others as their retries succeed. A run part-way through its first
+tries (a slow host) isn't processed until it has them all. Its raw files stay on
+``/staging`` while a step still has tries left, and go once the run is final (every step
+fetched or out of tries), always after its stored values have been read back and checked
+(D51 item 5). A failed run keeps its raw files (for the fix, D51 item 8) until it would
+have been abandoned; then they go. Only files recorded in the manifest and inside the
+run's own raw folder are ever deleted: nothing else under ``/staging`` is touched."""
 
 from __future__ import annotations
 
@@ -34,6 +36,7 @@ from astroseeing.forecast.paranal.runs import PLACE_ID as PARANAL
 from astroseeing.forecast.publish.place_file import VERDICT_CN2
 from astroseeing.forecast.settings import Area, ForecastSettings, Model, Place
 from astroseeing.forecast.sources.interface import (
+    Deadline,
     FetchedFile,
     FetchResult,
     FormatMismatch,
@@ -76,6 +79,7 @@ class RunWork:
     free_bytes: Callable[[Path], float]
     areas: AreaStore  # the latest area grids, for the map (ticket #65)
     map_area: str  # the area on the map (the default saved place's)
+    fetch_until: Deadline  # the tick's fetch budget (ticket #159, D132)
 
     def work_model(
         self, model: Model, area: Area, places: list[Place], pick: HostPick
@@ -88,6 +92,8 @@ class RunWork:
             if have is None or have.run_time < pick.newest.run_time:
                 rec.seen(model.id, area.id, pick.newest.run_time, model.steps_h, at=self.now)
         out = []
+        # one budget for all of this model's runs in this area, within the tick's
+        deadline = self.fetch_until.sooner(self.settings.run_rules.model_fetch_budget_s)
         for run in rec.runs_in(model.id, area.id, OPEN_STATES):
             status = step_status(run.steps_expected, rec.tries(run.id), self.settings.run_rules)
             if run.state == "partial" and status.final:
@@ -103,7 +109,7 @@ class RunWork:
             if why is not None:
                 out.append(self._abandon(run, model, area, status, why))
                 continue
-            changed = self._work_run(run, model, area, places, pick)
+            changed = self._work_run(run, model, area, places, pick, deadline)
             if changed is not None:
                 out.append(changed)
         self._sweep_failed(model, area)
@@ -111,7 +117,13 @@ class RunWork:
 
     # -- one run --------------------------------------------------------------------
     def _work_run(
-        self, run: ForecastRun, model: Model, area: Area, places: list[Place], pick: HostPick
+        self,
+        run: ForecastRun,
+        model: Model,
+        area: Area,
+        places: list[Place],
+        pick: HostPick,
+        deadline: Deadline,
     ) -> dict | None:
         rec, rules = self.records, self.settings.run_rules
         ref = RunRef(model.id, run.run_time)
@@ -121,6 +133,10 @@ class RunWork:
         ready = (
             [] if pick.adapter is None else ready_steps(steps, rec.tries(run.id), rules, self.now)
         )
+        if ready and deadline.passed():
+            log.info("%s %s %s: the fetch budget is used up; %d step(s) wait for a later tick",
+                     model.id, area.id, ref.label, len(ready))  # fmt: skip
+            ready = []
         if ready and not self._enough_disk(ref):
             ready = []
         if ready:
@@ -129,8 +145,10 @@ class RunWork:
             else:
                 rec.count_attempt(run.id, at=self.now)
             tried = True
+            held = [f.path for f in rec.raw_files(run.id)]  # ICON-EU's ground and cells once
             try:
-                got = pick.adapter.fetch(ref, area, tuple(ready), dest)
+                got = pick.adapter.fetch(ref, area, tuple(ready), dest, deadline=deadline,
+                                         have=held)  # fmt: skip
             except FormatMismatch as e:
                 return self._fail(run.id, ref, area, places, str(e))
             except Exception as e:  # recorded and logged, never left half-done
@@ -138,6 +156,8 @@ class RunWork:
             for f in got.files:  # a failed step's other files too: fetched again whole
                 rec.add_file(run.id, f, at=self.now)
             for step in ready:
+                if step in got.not_reached:
+                    continue  # not started before the deadline: no try (ticket #159)
                 why = got.missing_steps.get(step)
                 rec.add_try(run.id, step, pick.host, self.now, why)
                 if why is None:
@@ -150,6 +170,8 @@ class RunWork:
 
         status = step_status(steps, rec.tries(run.id), rules)
         run = rec.get(run.id)
+        if status.untried and run.state not in ("fetched", "verified"):
+            return None  # processed once every step has had a try (ticket #159)
         if new or run.state in ("fetched", "verified") or (tried and status.final):
             return self._process(run, ref, area, places, status, dest)
         if tried and run.state == "partial":  # a retry failed: keep the reasons current
@@ -328,7 +350,10 @@ class RunWork:
         steps = dict(run.steps_verified or {})
         for s in run.steps_expected:
             if steps.get(s) != "ok":
-                before = status.reasons.get(s) or steps.get(s) or "not fetched"
+                if s in status.fetched and s not in steps:  # sliced, never processed
+                    before = "fetched, not yet processed"
+                else:
+                    before = status.reasons.get(s) or steps.get(s) or "not fetched"
                 steps[s] = f"abandoned ({why}): {before}"
         self.records.transition(
             run.id,

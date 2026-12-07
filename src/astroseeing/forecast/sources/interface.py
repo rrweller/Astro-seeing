@@ -18,7 +18,8 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
-from collections.abc import Mapping
+import time
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
@@ -90,8 +91,45 @@ class FetchedFile:
 
 
 @dataclass(frozen=True)
+class Deadline:
+    """When a fetch stops starting steps (ticket #159, D132): ``at`` on ``clock``'s scale
+    (default ``time.monotonic``; tests pass a fake clock). A step once started is
+    finished, so a fetch runs over its deadline by at most one step."""
+
+    at: float
+    clock: Callable[[], float] = time.monotonic
+
+    @classmethod
+    def after(cls, seconds: float, clock: Callable[[], float] = time.monotonic) -> Deadline:
+        return cls(clock() + seconds, clock)
+
+    def passed(self) -> bool:
+        return self.clock() >= self.at
+
+    def remaining(self) -> float:
+        return self.at - self.clock()
+
+    def sooner(self, seconds: float) -> Deadline:
+        """This deadline, or ``seconds`` from now on the same clock if that comes first."""
+        return Deadline(min(self.at, self.clock() + seconds), self.clock)
+
+
+def stop_before(deadline: Deadline | None, step: int, not_reached: list[int]) -> bool:
+    """Whether a fetch doesn't start ``step``: an earlier step wasn't started, or the
+    deadline has passed (ticket #159). Adapters call it once before each step, in order;
+    a step not started is added to ``not_reached``, once."""
+    if not_reached or (deadline is not None and deadline.passed()):
+        if step not in not_reached:
+            not_reached.append(step)
+        return True
+    return False
+
+
+@dataclass(frozen=True)
 class FetchResult:
-    """What ``fetch`` downloaded for a run: every file, and each step it could not get."""
+    """What ``fetch`` downloaded for a run: every file, each step it could not get, and
+    the steps it never started because the deadline had passed (``not_reached``: neither
+    fetched nor missing, so the tick records no try for them, ticket #159)."""
 
     run: RunRef
     area: str
@@ -99,11 +137,19 @@ class FetchResult:
     files: tuple[FetchedFile, ...]
     steps_h: tuple[int, ...]  # the steps asked for
     missing_steps: Mapping[int, str] = field(default_factory=dict)  # step → reason
+    not_reached: tuple[int, ...] = ()  # asked for, not started before the deadline
 
     def __post_init__(self) -> None:
         stray = sorted(set(self.missing_steps) - set(self.steps_h))
         if stray:
             raise ValueError(f"missing step {stray[0]} was not asked for (steps {self.steps_h})")
+        stray = sorted(set(self.not_reached) - set(self.steps_h))
+        if stray:
+            raise ValueError(f"step {stray[0]} not reached was not asked for "
+                             f"(steps {self.steps_h})")  # fmt: skip
+        both = sorted(set(self.not_reached) & set(self.missing_steps))
+        if both:
+            raise ValueError(f"step {both[0]} is both missing and not reached")
 
     @property
     def bytes(self) -> int:
@@ -111,7 +157,9 @@ class FetchResult:
 
     @property
     def fetched_steps(self) -> tuple[int, ...]:
-        return tuple(s for s in self.steps_h if s not in self.missing_steps)
+        return tuple(
+            s for s in self.steps_h if s not in self.missing_steps and s not in self.not_reached
+        )
 
 
 @dataclass(frozen=True, eq=False)
@@ -304,12 +352,19 @@ class SourceAdapter(Protocol):
         HEAD check (D51 item 1); ``None`` if none is found."""
         ...
 
-    def fetch(self, run: RunRef, area: Area, steps_h: tuple[int, ...],
-              dest_dir: Path) -> FetchResult:  # fmt: skip
+    def fetch(self, run: RunRef, area: Area, steps_h: tuple[int, ...], dest_dir: Path,
+              deadline: Deadline | None = None,
+              have: Collection[Path] = ()) -> FetchResult:  # fmt: skip
         """Download only the needed fields for the area and steps into ``dest_dir``,
         recording every file; one try per file, a failed file leaving its step missing
         with the reason (the tick's run rules retry, D51 item 7). Any subset of the
-        model's steps may be asked for: the tick asks for those still missing."""
+        model's steps may be asked for: the tick asks for those still missing.
+
+        ``deadline`` (ticket #159, D132) is checked before each step is started: once it
+        has passed, the steps not started go into ``not_reached``. ``have`` lists the
+        run's files the tick already holds (recorded, raw copy kept): files fetched once
+        a run (ICON-EU's ground and cell centres, MEPS's metadata) that are in it and
+        still on disk are read from there, not downloaded or returned again."""
         ...
 
     def read(self, fetched: FetchResult) -> RunFields:

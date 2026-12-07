@@ -29,14 +29,17 @@ Ticket #51 builds steps 1-5 of the spec's order, ticket #59 step 6, ticket #67 s
 A run's manifest row moves ``seen`` → ``fetching`` → ``fetched`` → ``verified`` →
 ``processed`` (or ``partial`` when some steps are missing, ``failed`` on a format
 mismatch or failed verification, ``abandoned`` when given up). The run rules of ticket
-#58 (D51 items 5, 7 and 14; D79) live beside the tick: ``tick.hosts`` picks each
-model's host (the fallback after the main host has failed for 1 h), ``tick.runs`` works
-each open run over as many ticks as it needs (each step tried at most 5 times, at least
-1 min apart; abandoned runs; raw files deleted once final), and ``verify.rules`` holds
-the rules themselves. A late run is logged (and listed in the report), never alerted.
-A failed run is not fetched again. An area with no saved place is not fetched: the map
-covers the default saved place's area only (``latest.json`` has one grid). A processed
-run of a global model in that area also stores its latest area grid
+#58 (D51 items 5, 7 and 14; D79) live beside the tick: ``tick.hosts`` picks each model's
+host (the fallback after the main host has failed for 1 h), ``tick.runs`` works each
+open run over as many ticks as it needs (each step tried at most 5 times, at least 1 min
+apart; abandoned runs; raw files deleted once final), and ``verify.rules`` holds the
+rules themselves. A tick starts downloads only within its fetch budget (ticket #159,
+D132): ``run_rules.tick_fetch_budget_s`` from its start and ``model_fetch_budget_s``
+from when it reaches each model in each area, so a slow host spreads a run over several
+ticks and every tick still publishes. A late run is logged (and listed in the report),
+never alerted. A failed run is not fetched again. An area with no saved place is not
+fetched: the map covers the default saved place's area only (``latest.json`` has one
+grid). A processed run of a global model in that area also stores its latest area grid
 (``store.areas``) for the map.
 
 Alerts (ticket #61, D82; ``forecast.alerts``): the tick checks ``/staging``'s free space
@@ -76,7 +79,7 @@ from astroseeing.forecast.settings import ForecastSettings, Place
 from astroseeing.forecast.sources.gfs import GfsAdapter
 from astroseeing.forecast.sources.icon_eu import IconEuAdapter
 from astroseeing.forecast.sources.ifs import IfsAdapter
-from astroseeing.forecast.sources.interface import RunRef, SourceAdapter
+from astroseeing.forecast.sources.interface import Deadline, RunRef, SourceAdapter
 from astroseeing.forecast.sources.meps import MepsAdapter
 from astroseeing.forecast.store import PlaceStore, utc_text
 from astroseeing.forecast.store.areas import AreaStore
@@ -241,6 +244,7 @@ def tick(
     notify: Notifier | None = None,
     day_stores: DayStores | None = None,
     eso: EsoFetcher | None = None,
+    clock: Callable[[], float] | None = None,
 ) -> TickReport:
     """One tick at ``now`` (UTC). ``ephemeris`` is ``solar.sun.load_ephemeris()``'s
     (eph, ts); ``free_bytes`` measures free space on /staging (default: the real disk);
@@ -248,7 +252,8 @@ def tick(
     skipped); ``notify`` sends the alerts (``None``: they are logged only);
     ``day_stores`` are the per-place daily stores (default: under ``paths.place_days``);
     ``eso`` is the shared ESO fetcher for the Paranal check (``None``: no ESO fetch is
-    made and no Night is recorded)."""
+    made and no Night is recorded); ``clock`` is what the fetch budget is measured on
+    (default ``time.monotonic``; ticket #159)."""
     report = TickReport(now)
     try:
         require_looked_up_heights(settings)  # ticket #54: never at a guessed height
@@ -272,6 +277,7 @@ def tick(
                 day_stores or DayStores(paths.place_days),
                 eso,
                 report,
+                clock or time.monotonic,
             )
     except TickLocked:
         report.skipped = "another tick holds the lock"
@@ -299,7 +305,10 @@ def _tick(
     day_stores,
     eso,
     report,
+    clock,
 ) -> None:
+    # the fetch budget runs from the tick's start (ticket #159, D132)
+    fetch_until = Deadline.after(settings.run_rules.tick_fetch_budget_s, clock)
     records = ForecastRecords(manifest)
     guard = NasGuard(settings.place_stores.nas_timeout_s)
     store = PlaceStore(paths.places, days=day_stores, guard=guard)
@@ -311,7 +320,7 @@ def _tick(
     # 1-3: each model's host and newest run; open runs fetched, verified and stored
     work = RunWork(
         now, settings, adapters, records, store, paths.raw_dir, paths.root, build, free_bytes,
-        areas, map_area.id,
+        areas, map_area.id, fetch_until,
     )  # fmt: skip
     picks, worked = {}, []
     for area in settings.areas.values():

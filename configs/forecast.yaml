@@ -158,6 +158,15 @@ run_rules:
   file_retries: 5
   retry_spacing_min: 1
   fallback_after_main_failed_h: 1
+  # How long one tick (every 15 min) goes on starting downloads (ticket #159, D132): a
+  # step is started only before both limits, so a slow host never holds the tick past
+  # its 15 min. In all, from the tick's start: leaves room for one more step, ICON-EU's
+  # processing (~3 min), the map layers and the Paranal step.
+  tick_fetch_budget_s: 480
+  # For one model in one area, from when the tick reaches it, so a slow ICON-EU leaves
+  # time for MEPS, IFS and Paranal; above GFS's paced ~100 s, so GFS, IFS and MEPS still
+  # fetch a run in one tick on a fast host.
+  model_fetch_budget_s: 240
 
 # Alerts (D51 item 9, D52 item 10), all high priority.
 alerts:

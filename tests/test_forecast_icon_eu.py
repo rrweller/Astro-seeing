@@ -17,7 +17,7 @@ import pytest
 from astroseeing.forecast.grid import SourceGrid, map_grid, nearest_point, to_map_grid
 from astroseeing.forecast.http import HttpClient
 from astroseeing.forecast.settings import Area, Box, load_settings
-from astroseeing.forecast.sources import FormatMismatch, RunRef
+from astroseeing.forecast.sources import Deadline, FormatMismatch, RunRef
 from astroseeing.forecast.sources.gfs import RatePacer
 from astroseeing.forecast.sources.icon_eu import IconEuAdapter
 from astroseeing.forecast.tick import default_adapters
@@ -145,6 +145,51 @@ def test_without_the_ground_or_the_cell_centres_no_step_is_fetched(dwd, tmp_path
     assert [f.path.name for f in fetched.files] == [
         f.filename for f in icon.file_plan(RUN, (0, 1))[: ("HSURF", "CLAT", "CLON").index(lacking)]
     ]
+
+
+def test_steps_not_started_by_the_deadline_are_not_reached_and_not_asked_for(dwd, tmp_path):
+    """Ticket #159: the deadline is checked before each step, so a step once started is
+    finished (one step is the granularity, D132) and the steps after it are returned as
+    not reached, neither fetched nor missing."""
+    icon = adapter_for(dwd)
+    plan = icon.file_plan(RUN, (0, 1, 2))
+    for f in plan:
+        dwd.route(f.path, b"x")
+    # one second a file on the fake clock; the deadline passes during step 0
+    deadline = Deadline(at=50, clock=lambda: float(len(dwd.requests)))
+    fetched = icon.fetch(RUN, KONGSBERG, (0, 1, 2), tmp_path / "raw", deadline=deadline)
+    assert fetched.not_reached == (1, 2) and not fetched.missing_steps
+    assert fetched.fetched_steps == (0,)
+    assert [r.path for r in dwd.requests] == [f.path for f in plan if f.step in (None, 0)]
+    assert len(fetched.files) == 3 + 106
+
+
+def test_a_deadline_already_passed_reaches_no_step_and_asks_nothing(dwd, tmp_path):
+    icon = adapter_for(dwd)
+    fetched = icon.fetch(RUN, KONGSBERG, (0, 1), tmp_path / "raw",
+                         deadline=Deadline(at=0, clock=lambda: 0.0))  # fmt: skip
+    assert fetched.not_reached == (0, 1) and fetched.files == () and dwd.requests == []
+
+
+def test_the_run_files_already_held_are_not_downloaded_again(dwd, tmp_path):
+    """A run fetched over several ticks gets the model ground and the cell centres once
+    (ticket #159 item 4): the files the tick already holds for the run are reused."""
+    icon = adapter_for(dwd)
+    for f in icon.file_plan(RUN, (0, 1)):
+        dwd.route(f.path, b"x")
+    first = icon.fetch(RUN, KONGSBERG, (0,), tmp_path / "raw")
+    held = frozenset(f.path for f in first.files)
+    dwd.requests.clear()
+    second = icon.fetch(RUN, KONGSBERG, (1,), tmp_path / "raw", have=held)
+    assert second.fetched_steps == (1,) and len(second.files) == 106
+    assert not any(r.path.split("/p/")[1].split("/")[0] in ("HSURF", "CLAT", "CLON")
+                   for r in dwd.requests)  # fmt: skip
+    # a held file gone from the disk is downloaded again, never assumed
+    (tmp_path / "raw" / icon.file_plan(RUN, (1,))[0].filename).unlink()
+    dwd.requests.clear()
+    third = icon.fetch(RUN, KONGSBERG, (1,), tmp_path / "raw", have=held)
+    assert third.files[0].path.name == icon.file_plan(RUN, (1,))[0].filename
+    assert len(third.files) == 1 + 106
 
 
 # -- read, against the saved samples -----------------------------------------------------
