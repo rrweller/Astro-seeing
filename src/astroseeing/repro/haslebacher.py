@@ -139,8 +139,9 @@ class SiteSetup:
                       reverse=True)  # fmt: skip
 
     def settings(self) -> dict[str, Any]:
+        # The site's name is the result's ``site``; the reader's settings hold its
+        # coordinates under "site".
         return {
-            "site": self.site,
             "region": self.region,
             "static_region": self.static_region,
             "start_level_hpa": self.start_level_hpa,
@@ -312,6 +313,13 @@ def _stores(setup: SiteSetup, data_root: Path) -> tuple[list[Path], Path]:
     return pl, static[0]
 
 
+def _disjoint(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
+    clash = set(a) & set(b)
+    if clash:
+        raise ValueError(f"settings {sorted(clash)} given twice")
+    return {**a, **b}
+
+
 def _count(qc: dict[str, dict[str, int]], name: str) -> int:
     return int(qc.get(name, {}).get("count", 0))
 
@@ -398,8 +406,7 @@ def site_results(
                     variant=f"{variant.name}/{month}",
                     status=variant.status,
                     settings={
-                        **cols.settings,
-                        **setup.settings(),
+                        **_disjoint(cols.settings, setup.settings()),
                         "month": month,
                         "statistic": "mean seeing over all hours of the month",
                         "model": asdict(HASLEBACHER2022_MODEL),

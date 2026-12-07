@@ -15,13 +15,14 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from astroseeing.constants import ARCSEC_PER_RAD
-from astroseeing.repro import HourGrid, meets_target
+from astroseeing.repro import HourGrid, check_golden, load_golden, meets_target
 from astroseeing.repro.haslebacher import (
     PARANAL,
     THEIR_LEVELS_HPA,
     VARIANT_GRID,
     SiteSetup,
     default_their_code_dir,
+    paper_results,
     site_results,
 )
 from astroseeing.synthetic import std_atmosphere_height
@@ -100,6 +101,7 @@ def test_their_code_and_ours_agree_month_by_month_to_the_arcsec_constant(tmp_pat
         assert r.settings["their_code"]["commit"] == "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760"
         assert r.settings["levels_hpa"][0] == 900.0 and r.settings["levels_hpa"][-1] == 50.0
         assert 70.0 not in r.settings["levels_hpa"]
+        assert r.settings["site"] == {"lat": -24.63, "lon": -70.40}
 
 
 # --- the underground mask (CI: a stand-in for their code) -------------------------------
@@ -221,3 +223,18 @@ def test_their_code_must_be_unmodified(tmp_path):
     (tmp_path / "climxa.py").write_text("x = 2\n")
     with pytest.raises(RuntimeError, match="modified"):
         their_code_commit(tmp_path)
+
+
+# --- the golden file (CT only) ----------------------------------------------------------
+
+GOLDEN = Path(__file__).parent / "golden" / "haslebacher2022.json"
+
+
+@pytest.mark.data
+@needs_their_code
+def test_the_golden_file_recomputes_from_the_nas_stores():
+    paper, recorded = load_golden(GOLDEN)
+    assert paper == "haslebacher2022"
+    gating = sorted(r.variant for r in recorded if r.status == "gating")
+    assert gating == [f"code_vs_code/{m}" for m in PARANAL.months]
+    assert check_golden(GOLDEN, paper_results()) == []
