@@ -44,6 +44,8 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C26` · **ready** · cloud · Model-level (ERA5 complete) requests: `plan-measure --kind ml`, field counts and verify · [#149](https://github.com/rrweller/Astro-seeing/issues/149)
 
+- `F1-26` · **ready** · cloud · Bound each tick's fetch time so a slow host can't stall the tick (F1-22's count waits for it) · [#159](https://github.com/rrweller/Astro-seeing/issues/159)
+
 - `F1-22` · **in-progress** · CT · CT: the 28-night run, size report and reports/f1.md · [#71](https://github.com/rrweller/Astro-seeing/issues/71)
 
 - `K3` · **needs-you** · CT · TMT login · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
@@ -120,6 +122,7 @@ flowchart LR
     C24["C24 · Experiment tools #133"]
     C25["C25 · W71 series #135"]
     C26["C26 · Model-level requests #149"]
+    F1_26["F1-26 · Bounded fetch per tick #159"]
   end
   subgraph ct["CT, at home"]
     K3["K3 · TMT login #14"]
@@ -152,6 +155,7 @@ flowchart LR
     F1_22["F1-22 · 28-night run, F1 report #71"]
   end
   C26 --> K4 --> K7
+  F1_26 --> F1_22
   K6 --> K7
   K9a --> K9b --> K9c --> K9d
   K5 --> K9e
@@ -243,6 +247,8 @@ flowchart LR
   %% ---
   class C26 ready
   %% ---
+  class F1_26 ready
+  %% ---
   class F1_22 inprogress
   %% ---
   class K3 needsyou
@@ -316,6 +322,7 @@ Items in a wave can run at the same time. A later wave usually depends on an ear
 | Wave | ID | Needs you? | Touches |
 |---|---|---|---|
 | 1 | C14 | no | `tests/test_forecast_map_page.py`; `web/forecast/` only if the page itself is at fault |
+| 1 | F1-26 | no | `forecast/tick/runs.py`, `forecast/verify/rules.py`, `forecast/sources/` (run-level files), `configs/forecast.yaml` (`run_rules`) |
 | 1 | C26 | no | `download/requests.py`, `verify/grib.py`, `notify.py` (field counts), `configs/era5.yaml`, `cli.py` (`plan-measure`), `docs/ct_runbook.md` §7 |
 | 4 | C15 | no | new `calibration/` package: matching |
 | 4 | C16 | no | `calibration/` site model series (reads `repro/` and `physics/`, changes neither) |
@@ -368,7 +375,7 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K14 | K13, K10a (the point fetch at the Chile sites), C25 (the W71 series) | no |
 | K15 | K14, your ground-layer choice (#124), K9a–K9g (every reproduction landed), K10f (the terrain experiment) | no |
 | K16 | K15 (your merge of its PR is the freeze) | no |
-| F1-22 | — | no |
+| F1-22 | F1-26 (the bounded fetch; until it's live no night can pass the count, D92) | no |
 
 ## Reserved D-numbers
 
@@ -384,6 +391,7 @@ Parallel sessions would otherwise take the same number.
 | D120–D127 | K10a to K10h, in order |
 | D128 | C26 |
 | D92 | F1-22 |
+| D132 | F1-26 |
 
 - D67 is this roadmap process; D70 is deleting finished items; D93 is agents merging into `dev` and the coordinator; D131 makes agent merges the default.
 - When an item is deleted, its row here goes too: its number is then on `dev`.
@@ -588,9 +596,23 @@ You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). W
 Task: work ticket #149. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. The CDS's cost estimator fails for this dataset, so the request format must rest on ECMWF's own documentation for retrieving ERA5 complete through the CDS API: cite the page, after checking it loads and says what you cite, and say in the PR which parts only the CT's first real request (K4) can confirm. Pressure-level and single-level behaviour stays exactly as it is. Log non-trivial choices as D128 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #149. Merge it yourself (D93, D131): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #149 with a comment linking the PR, and do the handoff's after-merge steps (K4 then becomes ready).
 ```
 
+### F1-26. Bound each tick's fetch time so a slow host can't stall the tick
+
+Ticket [#159](https://github.com/rrweller/Astro-seeing/issues/159). Doesn't need you. Found by F1-22's first day: ICON-EU's 00z run took 1 h 40 min to download from DWD at 03:00 UTC, the tick held everything else up, and the page wasn't refreshed for almost two hours. F1-22's 28-night count waits for it (D92).
+
+```text
+Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is F1-26.
+
+You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, ticket #159 with its comments, decisions D51 (items 1, 7–9 and 11), D71, D76, D92 and D129, src/astroseeing/forecast/tick/ (runs.py and __init__.py), src/astroseeing/forecast/verify/rules.py, the four adapters in src/astroseeing/forecast/sources/ with their tests and fakes, and configs/forecast.yaml.
+
+Skills: mattpocock-skills:tdd at the seams the ticket names; mattpocock-skills:code-review on your branch against origin/dev before the PR.
+
+Task: work ticket #159. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Nothing about what a late, stale, partial, failed or abandoned run means changes, and GFS, IFS and MEPS behave as now on a fast host. Log non-trivial choices as D132 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #159. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps. The CT's F1-22 session pulls it and checks the next slow ICON-EU run.
+```
+
 ### F1-22. CT: the 28-night run, size report and reports/f1.md
 
-Ticket [#71](https://github.com/rrweller/Astro-seeing/issues/71).
+Ticket [#71](https://github.com/rrweller/Astro-seeing/issues/71). The 28-night count waits for F1-26 (the bounded fetch): until it's live, a slow ICON-EU fetch stalls the tick for over an hour and no night can pass (D92).
 
 ```text
 Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is F1-22.
