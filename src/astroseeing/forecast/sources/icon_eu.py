@@ -265,9 +265,6 @@ class IconEuAdapter:
             except HttpError as e:
                 missing[f.step] = f"{f.label}: {e}"
                 log.warning("ICON-EU %s step %d %s: %s", run.label, f.step, f.label, e)
-        if not_reached:
-            log.info("ICON-EU %s: deadline reached; %d of %d steps left for a later tick",
-                     run.label, len(not_reached), len(steps_h))  # fmt: skip
         return FetchResult(
             run, area.id, Path(dest_dir), tuple(files), steps_h, missing, tuple(not_reached)
         )

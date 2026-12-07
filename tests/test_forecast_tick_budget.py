@@ -17,9 +17,11 @@ import json
 import pytest
 
 from astroseeing.forecast.settings import load_settings
+from astroseeing.forecast.sources import FetchResult, RunRef
 from astroseeing.forecast.sources.gfs import FILTERS
 from astroseeing.forecast.verify import ForecastRecords
 
+from forecast_samples import SAMPLE_RUN, SAMPLES, retime_samples
 from forecast_world import DAY, PUBLISHED, World
 from icon_eu_samples import IconWorld
 
@@ -161,6 +163,101 @@ def test_a_run_given_up_part_way_through_its_slices_is_abandoned_as_before(tmp_p
         assert len(files) == 10 and all(f["raw_deleted_at"] for f in files)
         # it stored nothing, so the page shows no GFS run, as for any such abandoned run
         assert "gfs" not in w.latest()["runs"]
+    finally:
+        w.close()
+
+
+def test_the_shared_tick_budget_runs_from_the_ticks_start(tmp_path, ephemeris):
+    """``tick_fetch_budget_s`` counts from the tick's start, so the publish check's two
+    index requests (two seconds here) come off it: with both budgets at 10 s, steps
+    start at 2, 4, 6 and 8 s, four steps instead of the five a model budget alone gives."""
+    w = slow_world(tmp_path, ephemeris, budget_s=10, **{"run_rules.tick_fetch_budget_s": 10})
+    try:
+        w.at(START)
+        assert sorted(tries(w)) == [0, 1, 2, 3]
+        assert sum(r.method == "HEAD" for r in w.server.requests) == 2
+    finally:
+        w.close()
+
+
+def test_a_tick_whose_budget_is_gone_records_no_attempt_and_no_try(tmp_path, ephemeris):
+    """Ticket #159 item 2: the publish check alone uses up a 1 s budget, so the run is
+    seen but nothing is fetched: no try, no attempt, and the next tick starts it."""
+    w = slow_world(tmp_path, ephemeris, budget_s=1, **{"run_rules.tick_fetch_budget_s": 1})
+    try:
+        w.at(START)
+        run = w.run(6)
+        assert run["state"] == "seen" and run["attempts"] == 0 and tries(w) == {}
+        assert gets(w.server) == 0
+    finally:
+        w.close()
+
+
+class StartsNothing:
+    """GFS whose fetch finds the deadline passed before its first step (as when ICON-EU's
+    run files use up the budget): every step comes back not reached."""
+
+    def __init__(self, gfs):
+        self.gfs, self.model, self.credit = gfs, gfs.model, gfs.credit
+
+    def latest_published(self, now):
+        return self.gfs.latest_published(now)
+
+    def on_fallback(self):
+        return self.gfs.on_fallback()
+
+    def fetch(self, run, area, steps_h, dest_dir, deadline=None, have=()):
+        return FetchResult(run, area.id, dest_dir, (), tuple(steps_h), {}, tuple(steps_h))
+
+    def read(self, fetched):
+        return self.gfs.read(fetched)
+
+
+def test_a_fetch_that_starts_no_step_counts_no_attempt(tmp_path, ephemeris):
+    w = World(tmp_path, ephemeris)
+    w.adapters = lambda: {"gfs": StartsNothing(w.gfs)}
+    try:
+        w.at(START)
+        run = w.run(6)
+        assert run["state"] == "seen" and run["attempts"] == 0 and tries(w) == {}
+    finally:
+        w.close()
+
+
+def test_a_sliced_run_is_abandoned_once_the_newer_run_is_complete(tmp_path, ephemeris):
+    """Newest first, as before: the 00z run gets five steps at 03:45; from 09:45 the 06z
+    run takes each tick's budget until it is processed, and then the 00z run, still
+    part-way through, is abandoned: raw files deleted, nothing stored for it."""
+    run00 = RunRef("gfs", DAY)
+    publish = [
+        (DAY + dt.timedelta(hours=3, minutes=40), run00, retime_samples(tmp_path / "s00", 0)),
+        (PUBLISHED, SAMPLE_RUN, SAMPLES / "box1deg"),
+    ]
+    w = World(tmp_path / "w", ephemeris, publish=publish,
+              settings_edits={"run_rules.model_fetch_budget_s": 10})  # fmt: skip
+    w.fetch_clock = lambda: float(len(w.server.requests))
+    try:
+        w.at(DAY + dt.timedelta(hours=3, minutes=45))
+        assert sorted(tries(w, 0)) == [0, 1, 2, 3, 4]
+        t, states = START, []
+        for _ in range(20):
+            states += [(r["run_time"][11:13], r["state"]) for r in w.at(t).runs]
+            if w.run(6)["state"] == "processed":
+                break
+            assert w.run(0)["state"] == "fetching"  # waiting, untouched, while 06z is sliced
+            assert sorted(tries(w, 0)) == [0, 1, 2, 3, 4]
+            t += TICK
+        assert states == [("06", "processed"), ("00", "abandoned")]
+        assert sorted(tries(w, 0)) == [0, 1, 2, 3, 4]  # no more tries for the old run
+        r00 = w.run(0)
+        why = "the newer run 2026-11-26T06Z is complete"
+        assert r00["state"] == "abandoned" and r00["last_error"] == f"abandoned: {why}"
+        assert (
+            json.loads(r00["steps_verified"])["4"]
+            == f"abandoned ({why}): fetched, not yet processed"
+        )
+        assert not any(w.paths.root.rglob("*.grb2"))
+        assert not (w.paths.places / "kongsberg" / "2026-11-26" / "gfs-20261126T00Z.json").exists()
     finally:
         w.close()
 

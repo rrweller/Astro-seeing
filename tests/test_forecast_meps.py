@@ -460,6 +460,14 @@ def test_steps_not_started_by_the_deadline_are_not_reached(thredds, tmp_path):
     assert meps.read(fetched).n_steps == 1
 
 
+def test_a_deadline_already_passed_asks_nothing_not_even_the_metadata(thredds, tmp_path):
+    meps = adapter_for(thredds)
+    serve_meps(thredds)
+    fetched = meps.fetch(SAMPLE_RUN, sample_area("kongsberg"), (0, 1), tmp_path / "raw",
+                         deadline=Deadline(at=0, clock=lambda: 0.0))  # fmt: skip
+    assert fetched.not_reached == (0, 1) and not fetched.files and not thredds.requests
+
+
 def test_the_metadata_already_held_is_not_downloaded_again(thredds, tmp_path):
     """A run fetched over several ticks asks for its attributes, axes and grid once
     (ticket #159 item 4); the copies on disk are read instead."""

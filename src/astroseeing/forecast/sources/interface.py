@@ -106,9 +106,6 @@ class Deadline:
     def passed(self) -> bool:
         return self.clock() >= self.at
 
-    def remaining(self) -> float:
-        return self.at - self.clock()
-
     def sooner(self, seconds: float) -> Deadline:
         """This deadline, or ``seconds`` from now on the same clock if that comes first."""
         return Deadline(min(self.at, self.clock() + seconds), self.clock)

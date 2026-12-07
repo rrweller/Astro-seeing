@@ -11,12 +11,14 @@ import pytest
 from astroseeing.forecast.settings import load_settings
 from astroseeing.forecast.sources import (
     CLOUD_TOLERANCE_PCT,
+    Deadline,
     FetchedFile,
     FetchResult,
     FormatMismatch,
     RunFields,
     RunRef,
 )
+from astroseeing.forecast.sources.interface import stop_before
 
 RUN = RunRef("gfs", dt.datetime(2026, 11, 26, 12, tzinfo=dt.UTC))
 LEVELS = np.array([1000.0, 850.0, 500.0, 200.0, 50.0])  # bottom → top
@@ -141,6 +143,36 @@ def test_fetch_result_records_each_file(tmp_path):
     with pytest.raises(ValueError, match="step 2"):
         FetchResult(run=RUN, area="kongsberg", dest_dir=tmp_path, files=(f,),
                     steps_h=(0, 1), missing_steps={2: "?"})  # fmt: skip
+
+
+def test_steps_not_reached_are_neither_fetched_nor_missing(tmp_path):
+    """Ticket #159: a step the deadline kept the adapter from starting."""
+    r = FetchResult(RUN, "kongsberg", tmp_path, (), (0, 1, 2), {0: "HTTP 503"}, (1, 2))
+    assert r.fetched_steps == () and set(r.missing_steps) == {0}
+    with pytest.raises(ValueError, match="step 3 not reached was not asked for"):
+        FetchResult(RUN, "kongsberg", tmp_path, (), (0, 1), {}, (3,))
+    with pytest.raises(ValueError, match="step 1 is both missing and not reached"):
+        FetchResult(RUN, "kongsberg", tmp_path, (), (0, 1), {1: "HTTP 503"}, (1,))
+
+
+def test_a_deadline_passes_on_its_own_clock_and_never_moves_later():
+    now = [100.0]
+    d = Deadline.after(10, clock=lambda: now[0])
+    assert d.at == 110 and not d.passed()
+    assert d.sooner(5).at == 105 and d.sooner(60).at == 110  # the earlier of the two
+    now[0] = 110.0
+    assert d.passed()
+
+
+def test_once_a_step_is_not_started_no_later_step_is():
+    """``stop_before`` is asked before each step in order: the first step after the
+    deadline and every later one are not reached, even if the clock reads earlier."""
+    times = iter([0.0, 5.0, 0.0])
+    d = Deadline(at=5, clock=lambda: next(times))
+    not_reached: list[int] = []
+    assert [stop_before(d, s, not_reached) for s in (0, 1, 2)] == [False, True, True]
+    assert not_reached == [1, 2]
+    assert not stop_before(None, 0, [])  # no deadline: every step is started
 
 
 # -- the cloud range rule (ticket #80, D95) ---------------------------------------------

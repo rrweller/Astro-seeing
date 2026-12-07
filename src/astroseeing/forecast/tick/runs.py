@@ -92,7 +92,7 @@ class RunWork:
             if have is None or have.run_time < pick.newest.run_time:
                 rec.seen(model.id, area.id, pick.newest.run_time, model.steps_h, at=self.now)
         out = []
-        # one budget for all of this model's runs in this area, within the tick's
+        # one budget for all of this model's runs in this area, and never past the tick's
         deadline = self.fetch_until.sooner(self.settings.run_rules.model_fetch_budget_s)
         for run in rec.runs_in(model.id, area.id, OPEN_STATES):
             status = step_status(run.steps_expected, rec.tries(run.id), self.settings.run_rules)
@@ -140,12 +140,7 @@ class RunWork:
         if ready and not self._enough_disk(ref):
             ready = []
         if ready:
-            if run.state == "seen":
-                rec.transition(run.id, ("seen",), "fetching", at=self.now, increment_attempts=True)
-            else:
-                rec.count_attempt(run.id, at=self.now)
-            tried = True
-            held = [f.path for f in rec.raw_files(run.id)]  # ICON-EU's ground and cells once
+            held = [f.path for f in rec.raw_files(run.id)]  # run-level files: fetched once
             try:
                 got = pick.adapter.fetch(ref, area, tuple(ready), dest, deadline=deadline,
                                          have=held)  # fmt: skip
@@ -155,6 +150,17 @@ class RunWork:
                 return self._fail(run.id, ref, area, places, f"fetch error: {e!r}")
             for f in got.files:  # a failed step's other files too: fetched again whole
                 rec.add_file(run.id, f, at=self.now)
+            if got.not_reached:
+                log.info("%s %s %s: fetch budget reached; %d of %d step(s) wait for a later "
+                         "tick", model.id, area.id, ref.label, len(got.not_reached),
+                         len(ready))  # fmt: skip
+            if len(got.not_reached) < len(ready):  # a step was started: one more attempt
+                tried = True
+                if run.state == "seen":
+                    rec.transition(run.id, ("seen",), "fetching", at=self.now,
+                                   increment_attempts=True)  # fmt: skip
+                else:
+                    rec.count_attempt(run.id, at=self.now)
             for step in ready:
                 if step in got.not_reached:
                     continue  # not started before the deadline: no try (ticket #159)
