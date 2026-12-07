@@ -44,7 +44,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C26` · **ready** · cloud · Model-level (ERA5 complete) requests: `plan-measure --kind ml`, field counts and verify · [#149](https://github.com/rrweller/Astro-seeing/issues/149)
 
-- `F1-26` · **ready** · cloud · Bound each tick's fetch time so a slow host can't stall the tick (F1-22's count waits for it) · [#159](https://github.com/rrweller/Astro-seeing/issues/159)
+- `F1-26` · **ready** · cloud · Limit how long each forecast update (every 15 min) spends downloading, so a slow server can't stall it; the 28-night count waits for it · [#159](https://github.com/rrweller/Astro-seeing/issues/159)
 
 - `F1-22` · **in-progress** · CT · CT: the 28-night run, size report and reports/f1.md · [#71](https://github.com/rrweller/Astro-seeing/issues/71)
 
@@ -122,7 +122,7 @@ flowchart LR
     C24["C24 · Experiment tools #133"]
     C25["C25 · W71 series #135"]
     C26["C26 · Model-level requests #149"]
-    F1_26["F1-26 · Bounded fetch per tick #159"]
+    F1_26["F1-26 · Download time limit per update #159"]
   end
   subgraph ct["CT, at home"]
     K3["K3 · TMT login #14"]
@@ -315,7 +315,7 @@ In the diagram, the class names are `review`, `inprogress`, `ready`, `needsyou` 
 
 Items in a wave can run at the same time. A later wave usually depends on an earlier one, or is simply lower priority.
 
-**F1 tickets (waves 4–9):** their "Touches" column and each ticket's "Can run alongside:" line show which can run at the same time; one-line additions to `cli.py` and the forecast config don't count as overlap. F1-1 to F1-3 are the first working slice (one forecast model, one place, the page shows data).
+**F1 tickets (waves 4–9; F1-26 is in wave 1 because F1-22's 28-night count waits for it):** their "Touches" column and each ticket's "Can run alongside:" line show which can run at the same time; one-line additions to `cli.py` and the forecast config don't count as overlap. F1-1 to F1-3 are the first working slice (one forecast model, one place, the page shows data).
 
 **Practical limit:** you can answer only one grilling session at a time. Coding sessions run on their own, but keep to about three at once so their PRs don't conflict much. The "Touches" column shows which ones overlap.
 
@@ -596,18 +596,18 @@ You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). W
 Task: work ticket #149. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. The CDS's cost estimator fails for this dataset, so the request format must rest on ECMWF's own documentation for retrieving ERA5 complete through the CDS API: cite the page, after checking it loads and says what you cite, and say in the PR which parts only the CT's first real request (K4) can confirm. Pressure-level and single-level behaviour stays exactly as it is. Log non-trivial choices as D128 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #149. Merge it yourself (D93, D131): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #149 with a comment linking the PR, and do the handoff's after-merge steps (K4 then becomes ready).
 ```
 
-### F1-26. Bound each tick's fetch time so a slow host can't stall the tick
+### F1-26. Limit how long each forecast update spends downloading
 
-Ticket [#159](https://github.com/rrweller/Astro-seeing/issues/159). Doesn't need you. Found by F1-22's first day: ICON-EU's 00z run took 1 h 40 min to download from DWD at 03:00 UTC, the tick held everything else up, and the page wasn't refreshed for almost two hours. F1-22's 28-night count waits for it (D92).
+Ticket [#159](https://github.com/rrweller/Astro-seeing/issues/159). Doesn't need you, and waits for nothing: ready now. Found on F1-22's first day: ICON-EU's midnight run took 1 h 40 min to download from DWD's server at 03:00 UTC. The 15-minute forecast update (the "tick") held everything else up while it did, and the page wasn't refreshed for almost two hours. F1-22's 28-night count waits for this (D92).
 
 ```text
 Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is F1-26.
 
-You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, ticket #159 with its comments, decisions D51 (items 1, 7–9 and 11), D71, D76, D92 and D129, src/astroseeing/forecast/tick/ (runs.py and __init__.py), src/astroseeing/forecast/verify/rules.py, the four adapters in src/astroseeing/forecast/sources/ with their tests and fakes, and configs/forecast.yaml.
+You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, ticket #159 with its comments, decisions D51 (items 1, 7–9 and 11), D71, D76, D92 and D129, src/astroseeing/forecast/tick/ (runs.py, hosts.py and __init__.py), src/astroseeing/forecast/verify/rules.py and records.py, src/astroseeing/forecast/sources/interface.py (FetchResult, the fetch signature) and the four adapters gfs.py, ifs.py, meps.py and icon_eu.py with their tests and fakes, and configs/forecast.yaml.
 
 Skills: mattpocock-skills:tdd at the seams the ticket names; mattpocock-skills:code-review on your branch against origin/dev before the PR.
 
-Task: work ticket #159. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Nothing about what a late, stale, partial, failed or abandoned run means changes, and GFS, IFS and MEPS behave as now on a fast host. Log non-trivial choices as D132 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #159. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps. The CT's F1-22 session pulls it and checks the next slow ICON-EU run.
+Task: work ticket #159. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Nothing about what a late, stale, partial, failed or abandoned run means changes, and GFS, IFS and MEPS behave as now on a fast host. Log non-trivial choices as D132 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #159. Merge it yourself once the handoff's merge conditions hold (D93, D131), then close ticket #159 with a comment linking the PR and do the handoff's after-merge steps. The CT's F1-22 session pulls it and checks the next slow ICON-EU run.
 ```
 
 ### F1-22. CT: the 28-night run, size report and reports/f1.md
