@@ -9,7 +9,9 @@ stored hour:
   J above the observer under the ``relocation`` ground-layer option so the lowest
   kilometre above the cell ground is never counted twice;
 * the unit ground-layer series: for ``relocation`` the model's J between the cell
-  ground and 1 km above it (D7), for ``constant`` 1;
+  ground and 1 km above it (D7), for ``constant`` 1, and, when given
+  :class:`~astroseeing.calibration.w71.W71Inputs`, for ``w71`` W71's J from the
+  instrument height to min(boundary-layer height, 1 km) (ticket #135, D119);
 * counts (masked levels, cells where the observer was clipped to the cell's model ground,
   unstable-layer firings), the input store ids and hashes, and its settings.
 
@@ -50,6 +52,7 @@ from typing import Any
 
 import numpy as np
 
+from astroseeing.calibration.w71 import W71_SURFACE_VARIABLES, W71Inputs, w71_blend
 from astroseeing.constants import OS_A, OS_SPLIT_HEIGHT
 from astroseeing.physics.cloud import (
     DEFAULT_OVERLAP_RULE,
@@ -152,6 +155,9 @@ class SiteModelSeries:
     cloud_above_observer: np.ndarray | None = None
     #: Surface values asked for by name (CDS names), per cell with its weight.
     surface: dict[str, SurfaceValues] = field(default_factory=dict)
+    #: The ``w71`` option's unit series (m^(1/3)), blended like ``unit_relocation``;
+    #: ``None`` unless :class:`W71Inputs` were given (``settings["w71"]`` says which).
+    unit_w71: np.ndarray | None = None
 
     @property
     def counts(self) -> dict[str, int]:
@@ -234,6 +240,7 @@ def site_model_series(
     surface: Sequence[str] = (),
     surface_stores: Sequence[Path] = (),
     data_root: Path | None = None,
+    w71: W71Inputs | None = None,
 ) -> SiteModelSeries:
     """The model's J at the site over [start, end), hour by hour.
 
@@ -266,6 +273,13 @@ def site_model_series(
     holds at a cell raises naming both; a missing or duplicate hour raises naming the
     first.
 
+    ``w71``: the instrument height and heat-flux sign convention (both without a
+    default) for the ``w71`` unit series, :attr:`SiteModelSeries.unit_w71`. Its five
+    surface variables (``calibration.w71.W71_SURFACE_VARIABLES``) are then read from
+    ``surface_stores`` like ``surface`` (and returned there too), W71's J is computed
+    in each cell and blended with the cells' weights; the hours it cannot serve are
+    counted in :attr:`SiteModelSeries.qc` (``calibration.w71``).
+
     Raises ``ValueError`` if a height read falls outside the table's grid (−500 m to
     9000 m), for example a site above 8000 m (its +1 km read would pass 9000 m).
     """
@@ -279,6 +293,8 @@ def site_model_series(
         raise ValueError(f"overlap must be one of {OVERLAP_RULES}, got {overlap!r}")
     cloud_length_m = resolve_decorrelation_length(cloud_rule, decorrelation_length_m)
     keep_levels = level_subset(levels)
+    if w71 is not None:
+        surface = tuple(dict.fromkeys([*surface, *W71_SURFACE_VARIABLES]))
 
     rule = Bilinear() if estimator == "product" else Nearest()
     stencil = site_stencil(stores, lat=lat, lon=lon, rule=rule, start=start, end=end)
@@ -390,6 +406,14 @@ def site_model_series(
             cloud = (0.0 if cloud is None else cloud) + w * cloud_here
 
     assert times is not None
+    weights_used = np.array([c.weight for c in cells])
+    unit_w71 = (
+        None
+        if w71 is None
+        else w71_blend(
+            {v: np.stack(surface_values[v]) for v in W71_SURFACE_VARIABLES}, weights_used, w71, qc
+        )
+    )
     settings = {
         "estimator": estimator,
         "cn2_model": cn2_model,
@@ -418,6 +442,7 @@ def site_model_series(
             if has_cc
             else {"status": "no cloud fraction", "rule": None, "decorrelation_length_m": None}
         ),
+        "w71": {"status": "not asked"} if w71 is None else w71.settings(),
     }
     if not has_cc:
         log.info("site (%s, %s): no cloud fraction in the stores; no C", lat, lon)
@@ -433,10 +458,11 @@ def site_model_series(
         surface={
             v: SurfaceValues(
                 points=tuple(c.point for c in cells),
-                weights=np.array([c.weight for c in cells]),
+                weights=weights_used,
                 values=np.stack(surface_values[v]),
             )
             for v in surface
         },
+        unit_w71=unit_w71,
         **totals,
     )

@@ -16,9 +16,9 @@ surface_pressure_points:
   sites: haslebacher2022  # a group in configs/sites.yaml; points from its era5_point
   start: 1979-01-01  # Haslebacher et al.'s ERA5 period (D27)
   end: 2020-12-31
-  # Calendar years per request. 42 = one request per site (D57 item 4); the CDS took
-  # all 8 such requests on 2026-12-10, ~25 s each (K5, D134). If it ever refuses or
-  # truncates one, replan with `astro fetch-sp --replan --chunk-years 1`.
+  # Calendar years per request. 42 = one request per site (D57 item 4); the CDS takes
+  # it (D134). If it ever refuses or truncates one, replan with
+  # `astro fetch-sp --replan --chunk-years 1`.
   chunk_years: 42
   # Under $ASTRO_DATA_ROOT: <store_dir>/<group>/<site>/<short_name>_<start>-<end>.zarr
   store_dir: era5/sl_timeseries

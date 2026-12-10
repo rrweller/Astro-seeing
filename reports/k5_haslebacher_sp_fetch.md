@@ -44,7 +44,7 @@ The main ERA5 slot was not used. The account's job list was empty before the fir
 
 Means are of every hour (float64 sum of the float32 values). Picking Table 4's level from them, with their code's rule and tie-breaking, is K9e's job (#113), not done here.
 
-**Stores:** `/data/astro/era5/sl_timeseries/haslebacher2022/<site>/sp_19790101-20201231.zarr`, about 1.45 MB each, 12 MB in all. **Raw files:** `/staging/timeseries/haslebacher2022__<site>__sp__19790101-20201231.download`, 4,433,908 bytes each (34 MB), kept: D62 leaves them on staging, nothing needs the space, and they are the evidence the stores were checked against.
+**Stores:** `/data/astro/era5/sl_timeseries/haslebacher2022/<site>/sp_19790101-20201231.zarr`, about 1.45 MB each, 11.6 MB in all. **Raw files:** `/staging/timeseries/haslebacher2022__<site>__sp__19790101-20201231.download`, 4,433,908 bytes each (35.5 MB in all), kept: the fetcher leaves verified files on staging, nothing needs the space, and they are the evidence the stores were checked against.
 
 Hashes: the raw file's SHA-256 (also in each store's `chunk_files_sha256` and the manifest's `ts_requests`) and the store's content SHA-256 (`ts_stores`, `astro fetch-sp --status`):
 
@@ -59,9 +59,25 @@ Hashes: the raw file's SHA-256 (also in each store's `chunk_files_sha256` and th
 | Sutherland | `8c6bcdfc8540928f421f7353a4ceb0ff01bec37f5ec9e2654e13231a62a78855` | `5115e27a4a9d786b3d02dafc8f760a120775d311fd137332c6aac4df66bbf7bc` |
 | San Pedro Mártir | `cdafe2708c29f2c359f034f5c759b57adff95f7f9d22e88fad37831a8ad2047d` | `180da68d65c1304c56477cb61a4cfebfdbf11035faf3e7dd9d8bd733c965c27b` |
 
+## Requests
+
+Times are the manifest's (`ts_requests.submitted_at`, and `updated_at` when the store was recorded), UTC on 2026-12-10.
+
+| `ts_requests` id | Site | CDS job id | Submitted | Stored |
+|---|---|---|---|---|
+| 1 | Paranal | `8159a2f7-b104-4851-9289-eb3e88333b37` | 21:13:30 | 21:14:03 |
+| 2 | Mauna Kea | `9b5ae292-0e3d-4a2a-8a71-9863d917edd7` | 21:14:19 | 21:14:56 |
+| 3 | La Silla | `828cc756-3a0f-4a60-8b98-2b5186bcd26c` | 21:14:47 | 21:15:17 |
+| 4 | Cerro Tololo | `aee0db45-0540-4e00-913d-f5808984d707` | 21:15:09 | 21:15:36 |
+| 5 | La Palma | `8b6f767d-4c37-45f4-ba91-0ea87405ef5b` | 21:15:28 | 21:15:53 |
+| 6 | Siding Spring | `a3eb877e-4a86-4e54-a114-33ad85321915` | 21:15:48 | 21:16:19 |
+| 7 | Sutherland | `d973f21b-bb59-4aab-8a21-d6767b09b0c6` | 21:16:14 | 21:16:39 |
+| 8 | San Pedro Mártir | `b0f7732a-2c4b-4209-b34d-737fe3741a3e` | 21:16:31 | 21:17:06 |
+
+The next site was submitted as soon as the previous job had finished at the CDS, while its file was still downloading and being checked; only one job was at the CDS at a time.
+
 ## What is uncertain
 
 - **Equality with gridded ERA5 not re-checked here.** D29 (RESEARCH §7, D62) found the time-series product matching our gridded data in a 22-month, 3-variable Paranal test in September 2026. Our gridded stores don't cover 1979–2020, so there is no overlap to re-check this fetch against. The file's GRIB metadata (`paramId 134`, analysis, 0.25° regular grid) is consistent with ERA5 `sp`.
 - **The product's provenance note** says it was converted from GRIB in September 2024 (`history` attribute). ERA5 for 1979–2020 is final, so later ERA5 updates should not differ, but the product is described as experimental (D62's sources), and a later re-fetch could return a different file. The stores record which file was used.
 - **Whether these means match Haslebacher et al.'s inputs** depends on their ERA5 grid point and period; that is K9e's comparison. Their code's level list and tie rule are not looked at here.
-- **La Palma's mean is 999.16 hPa,** 0.84 hPa from 1000 hPa and 24.16 hPa from 975 hPa. K9e decides what that means for the 1000-vs-975 question; the number itself is far from a tie.
