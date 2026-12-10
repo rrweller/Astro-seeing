@@ -168,7 +168,7 @@ Over the 16,104 hours (22 months, all 24 UTC hours, 0 missing and 0 duplicate; t
 
 Read in their `calc_model_seeing_values.py` at commit `1da37124f6dd41b9e4d1b24f4b289c02b4aaa760` (`external/haslebacher`, the ERA5 seeing loop; read, not run, and not copied):
 
-1. It opens the site's ERA5 `surface_pressure` NetCDF files, all of them. Their download scripts fetch these over a box round the site, 1979–2020 at four sites and 1984–2020 at Mauna Kea (§8.3); the three Chilean sites read the Paranal box, whose script doesn't show the span.
+1. It opens the site's ERA5 `surface_pressure` NetCDF files, all of them. Their download scripts fetch these over a box round the site, 1979–2020 at four sites and 1984–2020 at Mauna Kea (§8.3); the three Chilean sites read the Paranal box, and their Chile download script has no surface-pressure request at all, so the span of those files is unknown.
 2. It selects the nearest grid point to the site table's coordinates and takes the mean over all times, divided by 100 (Pa → hPa).
 3. It takes their 28-level list (`[50, 100, …, 975, 1000]`, no 70 hPa), reverses it so it runs from 1000 hPa up, and picks `min(list, key=|level − mean|)`.
 4. The seeing integral then runs from that level up to 50 hPa.
@@ -187,7 +187,7 @@ The paper doesn't describe this rule: its Table 4 lists the levels, and its note
 
 Tolerance `{"abs": 0, "on": ["level_hpa"]}`: the level, exactly (D19). `table4_level` is gating because the ticket gates one main run per site.
 
-**Added after the fact** (outside the committed grid, informational, D101 item 6): `table4_level_their_sp_download_period`, the mean over the years their download script fetched surface pressure for, where that isn't 1979–2020. Reading their download scripts while writing §8.4, I found that Mauna Kea's (`Full_Download_script_MaunaKea.py`) fetches surface pressure for 1984–1995, 1996–2007 and 2008–2020 only, while those for La Palma, Siding Spring, Sutherland and San Pedro Mártir fetch 1979–2020. The Chile script has no surface-pressure request, so the Chilean files' span is unknown. Mauna Kea is the closest call, so this variant tests it.
+**Added after the fact** (outside the committed grid, informational, D101 item 6): `table4_level_their_sp_download_period`, the mean over the years their download script fetched surface pressure for, where that isn't 1979–2020. Reading their download scripts while writing §8.4, I found that Mauna Kea's (`Full_Download_script_MaunaKea.py`) fetches surface pressure for 1984–1995, 1996–2007 and 2008–2020 only, while those for La Palma, Siding Spring, Sutherland and San Pedro Mártir fetch 1979–2020. The Chile script has no surface-pressure request, so the Chilean files' span is unknown. Mauna Kea is the closest call, so this variant tests it. The helper their script calls isn't in their repository, so whole calendar years 1984–2020 are assumed.
 
 | Site | Variant | Hours | Mean sp (hPa) | Picked (distance) | Runner-up (distance) | Margin (hPa) | Target | Match |
 |---|---|---|---|---|---|---|---|---|
@@ -230,13 +230,14 @@ The arithmetic and packing differences are about a hundred times smaller than Ma
 ### 8.5 What the paper doesn't state, and how we read it
 
 - **How the ERA5 seeing level was chosen:** not stated for ERA5. We follow their code (§8.2).
-- **Which grid point and period:** not stated. Their code takes the nearest grid point; their download scripts fetch 1979–2020 (the period we use) at four sites, 1984–2020 at Mauna Kea (tested after the fact, same level), and the Chile script doesn't show the span.
+- **Which grid point and period:** not stated. Their code takes the nearest grid point; their download scripts fetch 1979–2020 (the period we use) at four sites, 1984–2020 at Mauna Kea (tested after the fact, same level), and the Chile script has no surface-pressure request, so the Chilean span is unknown.
 - **La Palma:** the paper (1000 hPa) and their site table (975 hPa) disagree; the paper is the target, as the ticket says, and the data agree with it.
 
 ### 8.6 What is uncertain
 
 - **Their surface-pressure files** aren't published, so the means are ours, not theirs. The level depends only on which side of a midpoint the mean falls, and every site is at least 0.24 hPa from one (§8.4).
 - **The rule was read, not run.** It is a few lines inside a script, not a function, so it can't be imported without running their whole loop (which needs their files). The tests pin the rule on known answers instead.
+- **The grid point is itself a near-tie at two sites.** Sutherland's latitude (−32.376 in their site table) is 0.124° from −32.50 and 0.126° from −32.25; Paranal's (−24.63) is 0.12° from −24.75 and 0.13° from −24.50. Both are clear of a tie in exact arithmetic, and their code and ours pick the same points, but if their NetCDF coordinates had carried a rounding error of a few thousandths of a degree, Sutherland could have read the neighbouring point. That can't be checked without fetching it, which isn't needed: the level matches as it is.
 - **The time-series product** is described by the CDS as experimental (D62); a later re-fetch could differ. The stores record which file was used (D134).
 
 ### 8.7 Counts

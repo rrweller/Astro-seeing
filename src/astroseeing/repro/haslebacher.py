@@ -35,7 +35,7 @@ import types
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 import numpy as np
 
@@ -519,10 +519,22 @@ class LevelVariant:
     """One way of taking the mean and one level to judge it against."""
 
     name: str
-    status: str  # "gating" or "informational"
-    period: str  # "full" or "code"
-    target: str  # "table4" or "site_table"
+    status: Literal["gating", "informational"]
+    #: full: the site's whole period; code: their seeing comparison period; download:
+    #: their surface-pressure download years (added after the fact).
+    period: Literal["full", "code", "download"]
+    target: Literal["table4", "site_table"]
     description: str
+
+    def __post_init__(self) -> None:
+        # Literal isn't checked at run time; a misspelt value would skip a variant quietly.
+        for name, allowed in (
+            ("status", ("gating", "informational")),
+            ("period", ("full", "code", "download")),
+            ("target", ("table4", "site_table")),
+        ):
+            if getattr(self, name) not in allowed:
+                raise ValueError(f"{name} must be one of {allowed}, got {getattr(self, name)!r}")
 
 
 #: Fixed before the first real-data run (spec #107; the report cites the commit).
@@ -659,13 +671,14 @@ def level_results(
     out: list[GoldenResult] = []
     for site in sites:
         lon, lat = site.era5_point
+        first, after_last = _days(*site.period)
         series = read_surface(
             sp_stores(site, data_root),
             lat=lat,
             lon=lon,
             variables=["surface_pressure"],
-            start=_days(*site.period)[0],
-            end=_days(*site.period)[1],
+            start=first,
+            end=after_last,
             data_root=data_root,
         )
         sp = np.asarray(series.values["surface_pressure"])
@@ -675,20 +688,15 @@ def level_results(
                 and site.site_table_level_hpa == site.table4_level_hpa
             ):
                 continue
-            if variant.period == "code":
-                if site.code_period is None:
-                    continue
-                start, end = _days(*site.code_period)
-                sel = (series.times >= start) & (series.times < end)
-                days = site.code_period
-            elif variant.period == "download":
-                if site.site not in added:
-                    continue
-                days = added[site.site]
-                start, end = _days(*days)
-                sel = (series.times >= start) & (series.times < end)
-            else:
-                sel, days = np.ones(sp.shape, bool), site.period
+            days = {
+                "full": site.period,
+                "code": site.code_period,
+                "download": added.get(site.site),
+            }[variant.period]
+            if days is None:
+                continue  # no comparison period, or no different download period
+            start, end = _days(*days)
+            sel = (series.times >= start) & (series.times < end)
             target = (
                 site.table4_level_hpa if variant.target == "table4" else site.site_table_level_hpa
             )
@@ -742,6 +750,7 @@ __all__ = [
     "PAPER",
     "PARANAL",
     "SITES",
+    "SP_GROUP",
     "THEIR_LEVELS_HPA",
     "TOLERANCE",
     "VARIANT_GRID",

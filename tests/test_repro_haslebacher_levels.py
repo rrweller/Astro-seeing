@@ -24,8 +24,10 @@ from astroseeing.repro.haslebacher import (
     LEVEL_SITES,
     LEVEL_VARIANT_GRID,
     LEVEL_VARIANTS_ADDED,
+    SP_GROUP,
     THEIR_SITE_TABLE_COORDS,
     LevelSite,
+    LevelVariant,
     level_results,
     pick_level,
 )
@@ -102,7 +104,7 @@ TEST_SITE = LevelSite(
 def _store(root: Path, site: LevelSite, hpa_per_hour) -> Path:
     times = hourly(f"{site.period[0]}T00:00", len(hpa_per_hour))
     return write_point_store(
-        root / "era5" / "sl_timeseries" / "haslebacher2022" / site.site / "sp_test.zarr",
+        root / "era5" / "sl_timeseries" / SP_GROUP / site.site / "sp_test.zarr",
         times=times,
         values=np.asarray(hpa_per_hour, float) * 100.0,
         point=site.era5_point,
@@ -195,6 +197,11 @@ def test_a_variant_added_after_the_fact_runs_only_where_its_period_is_set(tmp_pa
     assert added.name not in {
         x.variant for x in level_results([site], data_root=tmp_path, added_periods={})
     }
+
+
+def test_a_misspelt_variant_setting_is_refused():
+    with pytest.raises(ValueError, match="period"):
+        LevelVariant("x", "informational", "ful", "table4", "typo")
 
 
 # --- the committed grid ------------------------------------------------------------------
