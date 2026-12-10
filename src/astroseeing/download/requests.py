@@ -24,6 +24,8 @@ from astroseeing.config import load_config
 from astroseeing.provenance import canonical_json
 
 ALL_HOURS = tuple(range(24))
+#: The model-level kind: ERA5 complete, MARS-style requests (D128).
+ML = "ml"
 
 
 def _cds_axes(dates) -> tuple[list[str], list[str], list[str]]:
@@ -97,7 +99,7 @@ class Area:
 
 @dataclass(frozen=True)
 class RequestSpec:
-    kind: str  # "pl" | "sl" | "static"
+    kind: str  # "pl" | "sl" | "static" | "ml" (model levels, ERA5 complete; D128)
     region: str
     dates: tuple[dt.date, ...]
     area: Area | None
@@ -147,13 +149,21 @@ class RequestSpec:
         Equal to ``n_fields`` for a request inside one month. Over several months it is
         the most the CDS could charge; whether it counts 30 February is the cost check's
         question (``astro cost-check``, D63), so planning limits use this upper bound.
+
+        A model-level (MARS) request names its dates as a list, not a product, so its
+        cost is ``n_fields``.
         """
+        if self.kind == ML:
+            return self.n_fields
         return self.fields_per_day * _product_size(self.dates)
 
     def check_cost_limit(self) -> None:
-        """Raise if ``cds_cost`` is over the CDS limit for the kind (:func:`max_fields`)."""
+        """Raise if ``cds_cost`` is over the CDS limit for the kind (:func:`max_fields`).
+
+        No limit is known for model levels (the CDS's estimator fails, D128): not checked.
+        """
         limit = max_fields(self.kind)
-        if self.cds_cost > limit:
+        if limit is not None and self.cds_cost > limit:
             raise ValueError(
                 f"{self.key} would cost {self.cds_cost} fields, over the CDS limit of {limit}"
             )
@@ -167,6 +177,8 @@ class RequestSpec:
         return load_config("era5")["datasets"][self.kind]["cds_name"]
 
     def cds_request(self) -> dict[str, Any]:
+        if self.kind == ML:
+            return self._mars_request()
         cfg = load_config("era5")
         ds = cfg["datasets"][self.kind]
         years, months, days = _cds_axes(self.dates)
@@ -184,6 +196,35 @@ class RequestSpec:
         }
         if self.levels is not None:
             req["pressure_level"] = [str(lv) for lv in sorted(self.levels)]
+        if self.area is not None:
+            self.area.validate(self.grid)
+            req["area"] = self.area.as_cds()
+        req.update(self.extra)
+        return req
+
+    def _mars_request(self) -> dict[str, Any]:
+        """A model-level request in MARS syntax, as ECMWF's ERA5-complete CDS API example
+        writes it (D128): fixed ``class``/``expver``/``stream``/``type``/``levtype``,
+        ``/``-separated ``param`` codes and levels, ``HH:MM:SS`` times, and ``grid`` and
+        ``area`` as lists. No format key: GRIB is the MARS default."""
+        ds = load_config("era5")["datasets"][ML]
+        allvars = {**ds["variables"], **ds.get("optional_variables", {})}
+        dates = sorted(set(self.dates))
+        if len(dates) != len(self.dates):
+            raise ValueError("dates must not repeat")
+        contiguous = (dates[-1] - dates[0]).days + 1 == len(dates)
+        if len(dates) > 1 and contiguous:
+            date = f"{dates[0].isoformat()}/to/{dates[-1].isoformat()}"
+        else:
+            date = "/".join(d.isoformat() for d in dates)
+        req: dict[str, Any] = {
+            **{k: str(v) for k, v in ds["mars"].items()},
+            "param": "/".join(str(allvars[v]["param_id"]) for v in self.variables),
+            "levelist": "/".join(str(lv) for lv in sorted(self.levels or ())),
+            "date": date,
+            "time": "/".join(f"{h:02d}:00:00" for h in sorted(self.hours)),
+            "grid": [self.grid, self.grid],
+        }
         if self.area is not None:
             self.area.validate(self.grid)
             req["area"] = self.area.as_cds()
@@ -234,6 +275,14 @@ class RequestSpec:
                 "nlon": nlon,
             }
         grid["step"] = self.grid
+        if self.kind == ML:  # model levels 1 (top) .. 137, on hybrid levels (D128)
+            return {
+                "short_names": short,
+                "level_type": "hybrid",
+                "levels": sorted(self.levels or ()),
+                "times": times,
+                "grid": grid,
+            }
         return {
             "short_names": short,
             "levels": sorted(self.levels, reverse=True) if self.levels is not None else None,
@@ -242,9 +291,57 @@ class RequestSpec:
         }
 
 
-def max_fields(kind: str) -> int:
-    """CDS per-request cost limit for a dataset kind (configs/era5.yaml, D23)."""
-    return int(load_config("era5")["request"]["max_fields"][kind])
+def _mars_scalar(token: str, axis: str) -> int:
+    """One MARS value as an integer on its axis: a day number, an hour, or a number."""
+    token = token.strip()
+    if axis == "date":
+        return dt.date.fromisoformat(
+            token if "-" in token else f"{token[:4]}-{token[4:6]}-{token[6:]}"
+        ).toordinal()
+    if axis == "time":
+        digits = token.replace(":", "")
+        return int(digits[:2]) if len(digits) >= 4 else int(digits)
+    return int(token)
+
+
+def mars_values(value: Any, axis: str = "number") -> list[int]:
+    """The values a MARS keyword names, as integers on their ``axis`` (``date`` in days,
+    ``time`` in hours, else numbers).
+
+    MARS takes ``/``-separated lists and ranges, ``49/to/137`` or ``0/to/23/by/6``
+    (ECMWF's ERA5 CDS API examples, D128); the CDS API also takes a Python list of values.
+    """
+    tokens = [str(v) for v in value] if isinstance(value, list | tuple) else str(value).split("/")
+    tokens = [t.strip() for t in tokens if t.strip()]
+    out: list[int] = []
+    i = 0
+    while i < len(tokens):
+        if tokens[i].lower() == "to":
+            first, last = out[-1], _mars_scalar(tokens[i + 1], axis)
+            step, i = 1, i + 2
+            if i < len(tokens) and tokens[i].lower() == "by":
+                step, i = int(tokens[i + 1]), i + 2
+            out.extend(range(first + step, last + 1, step))
+            continue
+        out.append(_mars_scalar(tokens[i], axis))
+        i += 1
+    return out
+
+
+def mars_fields(request: dict[str, Any]) -> int:
+    """Fields in a MARS-style request (ERA5 complete): params × levels × dates × times."""
+    params = request["param"]
+    n = len(params) if isinstance(params, list | tuple) else len(str(params).split("/"))
+    if "levelist" in request:
+        n *= len(mars_values(request["levelist"]))
+    return n * len(mars_values(request["date"], "date")) * len(mars_values(request["time"], "time"))
+
+
+def max_fields(kind: str) -> int | None:
+    """CDS per-request cost limit for a dataset kind (configs/era5.yaml, D23); None where
+    it is unknown (model levels: the CDS's cost estimator fails for them, D128)."""
+    limit = load_config("era5")["request"]["max_fields"][kind]
+    return None if limit is None else int(limit)
 
 
 def max_months(kind: str) -> int:
@@ -347,7 +444,15 @@ def plan_requests(
     ``day_step`` > 1 keeps only days 1, 1 + step, 1 + 2·step, … of each month (e.g.
     Priyatikanto et al.'s 20 years sampled every 4th day, D31); mark such plans in the
     region name (e.g. ``timau@every4d``) so their stores are never mistaken for full ones.
+
+    Model levels (``ml``) aren't planned here yet: only ``astro plan-measure`` plans them,
+    until the bulk download (roadmap K11) has measured limits to plan with (D128).
     """
+    if kind == ML:
+        raise ValueError(
+            "model-level requests are planned only with `astro plan-measure --kind ml` so "
+            "far; bulk planning waits for K4's measured cost limit (D128)"
+        )
     if day_step < 1:
         raise ValueError("day_step must be >= 1")
     cfg = load_config("era5")["datasets"][kind]
@@ -425,6 +530,37 @@ def static_request(
 MEASURE_PREFIX = "measure-"
 
 
+def model_levels(
+    variables: tuple[str, ...], levels: tuple[int, ...] | None = None
+) -> tuple[int, ...]:
+    """The model levels of an ``ml`` request: ``levels``, or the default 49–137 (D59 item 2).
+
+    MARS crosses every ``param`` with every ``levelist`` value, and z and lnsp exist on
+    model level 1 only (ECMWF: "2D fields, archived as model level 1"), so a request
+    holding either must ask for level 1 alone (D128).
+    """
+    ds = load_config("era5")["datasets"][ML]
+    if levels is None:
+        lo, hi = ds["default_levels"]["first"], ds["default_levels"]["last"]
+        levels = tuple(range(lo, hi + 1))
+    if len(set(levels)) != len(levels):
+        raise ValueError(f"model levels repeat: {levels}")
+    levels = tuple(sorted(levels))
+    top = int(ds["n_levels"])
+    if not levels or levels[0] < 1 or levels[-1] > top:
+        raise ValueError(f"model levels run from 1 to {top}, not {levels}")
+    allvars = {**ds["variables"], **ds.get("optional_variables", {})}
+    for v in variables:
+        only = allvars[v].get("only_level")
+        if only is not None and levels != (only,):
+            raise ValueError(
+                f"{allvars[v]['short_name']} exists on model level {only} only: plan it as "
+                f"a request of its own with levels {only} (MARS crosses every parameter with "
+                "every level)"
+            )
+    return levels
+
+
 def measurement_request(
     kind: str,
     date: dt.date,
@@ -438,13 +574,16 @@ def measurement_request(
     verified like any request, but never ingested and never reported as refused.
 
     ``area`` None means the whole globe. The default variables and levels are the
-    kind's defaults (pressure levels: z, t, u, v, cc on 29 levels). The region is
-    ``measure-<label>`` (default ``global``, or ``box`` with an area).
+    kind's defaults (pressure levels: z, t, u, v, cc on 29 levels; model levels: t, q,
+    u, v on levels 49–137). The region is ``measure-<label>`` (default ``global``, or
+    ``box`` with an area).
     """
     cfg = load_config("era5")["datasets"][kind]
     variables = tuple(variables or cfg["variables"].keys())
     if kind == "pl":
         levels = tuple(levels or cfg["levels_hpa"])
+    elif kind == ML:
+        levels = model_levels(variables, levels)
     elif levels is not None:
         raise ValueError(f"{kind} has no levels")
     label = label or ("global" if area is None else "box")
@@ -454,7 +593,7 @@ def measurement_request(
         dates=(date,),
         area=area,
         variables=variables,
-        levels=levels if kind == "pl" else None,
+        levels=levels if kind in ("pl", ML) else None,
         hours=tuple(hours),
         purpose="measure",
     )
