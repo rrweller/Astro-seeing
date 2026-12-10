@@ -1223,7 +1223,7 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 
 ## 2026-11-26 — Cloud session: the run rules (roadmap F1-9, ticket #58)
 
-### D79. Run rules: retries over ticks, the fallback host and its return, late, partial, abandoned and failed runs, GFS from AWS (ticket #58)
+### D79. Run rules: retries over ticks, the fallback host and its return, late, partial, abandoned and failed runs, GFS from AWS (ticket #58) *(Amended by D133: ICON-EU's per-file deadline, the processing rule and oldest-first order.)*
 - **Context:** ticket #58 (F1 spec #47, Module 1's `fetch` retries and fallback, Module 2's run and raw-file rules, Testing seam 1; D51 items 5, 7, 8, 14; D48 item 5) builds the rules every adapter shares, and asks for the fallback's return to the main host to be "a fixed, tested rule".
 - **Evidence (checked 2026-11-26 from this cloud session, generic User-Agent):**
   - The bucket `noaa-gfs-bdp-pds.s3.amazonaws.com` lists `gfs.20261126/06/atmos/gfs.t06z.pgrb2.0p25.fNNN` (533–537 MB for steps 1–4) with a `.idx` beside each. The `.idx` of step 12 (`pgrb2`, 743 lines; `pgrb2b`, 349) lists `n:offset:d=2026112606:VAR:level:forecast:`; every field we read is there once as `12 hour fcst`, the cloud layers also as `6-12 hour ave fcst`, and step 0's as `anl`. Both files are saved as fixtures (`tests/fixtures/forecast/gfs/aws-idx/`).
@@ -1801,7 +1801,7 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 
 ## 2026-12-07 — Cloud session: a time limit on each tick's downloads (roadmap F1-26, ticket #159)
 
-### D132. The fetch budget: how long a tick goes on starting downloads, where it is checked, and when a run is processed (ticket #159; follows D51 items 1, 7–9 and 11, D71, D129)
+### D132. The fetch budget: how long a tick goes on starting downloads, where it is checked, and when a run is processed (ticket #159; follows D51 items 1, 7–9 and 11, D71, D129) *(Amended by D133: ICON-EU's per-file deadline, the processing rule and oldest-first order.)*
 - **Context:** one tick fetched all of a run's waiting steps in one `fetch` call. On 2026-12-07 ICON-EU's 00z run took 5754 s from DWD at 03:00 UTC, so that tick lasted 1 h 40 min: the "no tick" alert fired, GFS's 00z waited until 04:46 and no page set was published for about two hours. Under D92 item 2.4 such a gap restarts F1's 28-night count, so F1-22 couldn't pass a night.
 - **Evidence (from the ticket, measured on the CT from `forecast_files.seconds`):** ICON-EU's three runs of 6–7 December, 4.27 GB and 5197 files each, took 580 s (0.06 s a file, 18z fetched at 22:45), 5754 s (0.79 s, 00z at 03:00) and 2878 s (0.40 s, 06z at 09:00). The fast tick of D92 item 1 lasted 13.6 min: 580 s of download, 177 s of ICON-EU processing, and about 60 s for everything else (the other models, the place files, the map layers at ~25–30 s, publishing and the Paranal step). One ICON-EU step is 106 files: ~84 s at 0.79 s a file, 106 s at 1 s. A GFS run is 98 requests paced at one a second on NOMADS (D51 item 14), so at least ~100 s.
 - **Choices (agent, provisional; nothing here changes what late, stale, partial, failed or abandoned mean, D51 items 7–8, D71):**
@@ -1837,7 +1837,9 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 ## 2026-12-10 — CT session: every tick bounded and every run finished while DWD is slow (roadmap F1-27, ticket #163)
 
 ### D133. A per-file deadline for ICON-EU, no processing mid-slice, each area's share of the budget, and oldest run first (ticket #163; follows D132, D92 item 2.5)
-- **Context:** on 2026-12-09 DWD served 2–12 s a file all day, and D132's budget didn't hold:
+- **Supersedes:** D132 item 2's one-step granularity for ICON-EU (item 1 below), D132 item 5's processing rule (item 2), and D79's newest-first order of open runs (item 4).
+- **Context:** the fetch budget (D132) went live on 2026-12-07; F1-22's daily checks on #71 measure it.
+- **Evidence:** on 2026-12-09 DWD served 2–12 s a file all day, and D132's budget didn't hold:
   - eight ticks ran 17–35 min, because one ICON-EU step (106 files), once started, ran up to 21 min. The page went 48.5 min without a set.
   - three runs were abandoned with no alert: ICON-EU 00z (3607 of 5197 files) and 12z (4667), both when a newer run completed, and IFS paranal 00z, which got no budget for 17 ticks. Under D92 item 2.5 each one restarts F1's 28-night count, and Riley confirmed they do (2026-12-10, #71).
   - after a timeout on its run file `CLON` failed all 49 steps at once, ICON-EU's 06z run was processed as `partial` in 22 ticks running, ~1–2 min each, out of the shared budget.
@@ -1845,7 +1847,7 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 - **Choices (agent, provisional, within the ticket's frame):**
   1. **ICON-EU checks the deadline before each file**, not each step (D132 item 2's granularity, kept for GFS, IFS and MEPS, whose steps are one or two requests). A step cut off part-way is `not_reached`: no try counted, and the files it got are returned and recorded. Any file of the run in `have` and still on disk is no longer downloaded, step files included, not only the run files (D132 item 7). So a cut-off step resumes where it stopped, and a retried step after a failure fetches only what it lacks. A tick's ICON-EU fetching then ends at most one file after its deadline: the longest single file on 2026-12-09 took 148 s.
      - *Rejected:* a second, later deadline for "a step may run until …". It would be another value to tune, and it still lets one step run for minutes.
-  2. **A run isn't processed in a tick that left any of its ready steps for later**: steps not reached, or the budget already gone before its fetch. D132 item 5 held back only untried steps. A run whose steps all failed once has no untried step, so each slice of its retries triggered processing. A tick that reaches every ready step processes as before, `partial` included, so a fast host's GFS, IFS or MEPS run with one failing step is still shown at once, without waiting for its retries.
+  2. **A run isn't processed in a tick that left any of its ready steps for later**: steps not reached, or the budget already gone before its fetch. When it is processed, it goes by the steps fetched and not yet processed, in this tick or an earlier slice, not only those fetched in this tick, so a last slice whose one step fails still shows the rest at once. D132 item 5 held back only untried steps. A run whose steps all failed once has no untried step, so each slice of its retries triggered processing. A tick that reaches every ready step processes as before, `partial` included, so a fast host's GFS, IFS or MEPS run with one failing step is still shown at once, without waiting for its retries.
   3. **Each area's share:** a new `run_rules.area_fetch_reserve_s`, set to 120.
      - An area stops starting downloads at the shared deadline minus the reserve for each area after it: Kongsberg at 360 s.
      - Once the tick reaches an area, it may start downloads for at least the reserve, even after the shared deadline: Paranal always gets ≥ 120 s. Within an area, the 240 s model budget still applies.
@@ -1856,5 +1858,10 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
      - *Cost:* on a slow day the newest ICON-EU run is shown later, after the remaining slices of the one before it.
      - *Why:* an abandoned run restarts the 28-night count (D92 item 2.5, Riley 2026-12-10); a later run doesn't.
      - The abandon rule itself is unchanged (D51 item 7, D79 item 5): a newer complete run, or 4 h before the online window ends.
+- **Known limits:**
+  - The reserve is per area, not per model. Within Paranal, GFS goes before IFS, so an open GFS paranal run (at most ~3 ticks every 6 h) can use Paranal's 120 s, and IFS then gets the rest of the shared budget, if any.
+  - If DWD stays slow for a whole day (below ~1 run per 6 h), runs fall behind under either order. Oldest first finishes runs in turn and wastes less: on 2026-12-09, 8274 files were fetched for the two abandoned runs. A run that still can't finish is abandoned at the window's end (20 h).
+  - A tick over 15 min isn't skipped. systemd starts the next one as soon as it ends (seen 2026-12-09, 03:17:21), so the cost is a later page set, not a lost one.
+  - Only one area is in the test world, so the two-area split is covered by a known-answer test of `Deadline.for_area` and a one-area test of the floor, not by a tick with both areas.
 - **Not changed:** the budgets' values (480 s and 240 s), what late, stale, partial, failed and abandoned mean, and the alerts. Abandoned runs still raise no alert.
 - **Who:** agent (provisional). Riley approved landing the fix during the run (2026-12-10). The values are in `configs/forecast.yaml`.

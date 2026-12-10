@@ -309,10 +309,11 @@ def _parse_settings(raw: Any, source: str) -> ForecastSettings:
     )
     ps.done()
     root.done()
-    kept_back = run_rules.area_fetch_reserve_s * (len(areas) - 1)
+    fetched = {p.area for p in places.values()}  # the tick fetches only these areas
+    kept_back = run_rules.area_fetch_reserve_s * (len(fetched) - 1)
     if kept_back >= run_rules.tick_fetch_budget_s:
         raise rr.error(
-            f"area_fetch_reserve_s ({run_rules.area_fetch_reserve_s:g}) x {len(areas) - 1} "
+            f"area_fetch_reserve_s ({run_rules.area_fetch_reserve_s:g}) x {len(fetched) - 1} "
             f"later area(s) leaves the first area no time of tick_fetch_budget_s "
             f"({run_rules.tick_fetch_budget_s:g})"
         )

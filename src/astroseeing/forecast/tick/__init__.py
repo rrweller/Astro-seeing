@@ -326,9 +326,12 @@ def _tick(
         areas, map_area.id, fetch_until,
     )  # fmt: skip
     picks, worked = {}, []
-    fetching = [a for a in settings.areas.values() if any(p.area == a.id for p in places.values())]
+    by_area = {
+        a.id: [p for p in places.values() if p.area == a.id] for a in settings.areas.values()
+    }
+    fetching = [a for a in settings.areas.values() if by_area[a.id]]  # areas with a place
     for k, area in enumerate(fetching):
-        area_places = [p for p in places.values() if p.area == area.id]
+        area_places = by_area[area.id]
         # each area's share of the budget (ticket #163, D133)
         area_work = dataclasses.replace(work, fetch_until=fetch_until.for_area(
             settings.run_rules.area_fetch_reserve_s, len(fetching) - 1 - k))  # fmt: skip

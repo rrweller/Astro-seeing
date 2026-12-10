@@ -174,7 +174,9 @@ def test_a_step_cut_off_by_the_deadline_is_not_reached_and_resumes_next_time(dwd
     assert len(second.files) == len(plan) - 50
 
 
-def test_a_deadline_passing_between_steps_reaches_the_next_step_not(dwd, tmp_path):
+def test_a_deadline_passing_between_steps_leaves_the_next_step_not_reached(dwd, tmp_path):
+    """Ticket #163: a deadline at the end of step 0 leaves step 0 whole and step 1 not
+    reached, as with the per-step check before (D132)."""
     icon = adapter_for(dwd)
     plan = icon.file_plan(RUN, (0, 1))
     for f in plan:

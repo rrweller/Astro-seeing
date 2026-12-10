@@ -136,7 +136,9 @@ def test_a_run_still_fetching_is_abandoned_when_the_next_run_is_complete(tmp_pat
     """A 00z run (the samples re-timed), out at 03:40, has a step 12 that keeps failing.
     The ticks at 03:45 and 04:00 try it twice; then the CT is off until 09:45, when the
     06z run is out and fetched whole, so the 00z run is abandoned there: it keeps its
-    stored steps, its raw files go, and the page shows the 06z run."""
+    stored steps, its raw files go, and the page shows the 06z run. Open runs are worked
+    oldest first (ticket #163, D133), so the 00z run's step 12 gets its third try in that
+    tick before the 06z run completes; it is given up in the same tick all the same."""
     run00 = RunRef("gfs", DAY)
     folder00 = retime_samples(tmp_path / "samples00", 0)
     publish = [
@@ -158,9 +160,9 @@ def test_a_run_still_fetching_is_abandoned_when_the_next_run_is_complete(tmp_pat
         why = "the newer run 2026-11-26T06Z is complete"
         assert r00["last_error"] == f"abandoned: {why}"
         verified = json.loads(r00["steps_verified"])
-        assert verified["12"].startswith(f"abandoned ({why}): try 2 of 5 failed")
+        assert verified["12"].startswith(f"abandoned ({why}): try 3 of 5 failed")
         assert all(verified[str(s)] == "ok" for s in range(49) if s != 12)
-        assert len(gets_of(w.server, step12)) == 2  # no try once abandoned
+        assert len(gets_of(w.server, step12)) == 3  # no try once abandoned
         assert {(r["run_time"], r["state"]) for r in report.runs} == {
             ("2026-11-26T06:00:00Z", "processed"),
             ("2026-11-26T00:00:00Z", "abandoned"),

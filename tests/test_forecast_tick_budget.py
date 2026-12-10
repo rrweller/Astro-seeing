@@ -284,16 +284,44 @@ def test_a_run_whose_steps_all_failed_is_not_processed_after_each_retry_slice(tm
         w.close()
 
 
-@pytest.mark.parametrize(("reserve_s", "steps"), [(0, [0, 1]), (6, [0, 1, 2])])
+def test_steps_fetched_in_earlier_slices_are_processed_when_the_last_slice_fails(
+    tmp_path, ephemeris
+):
+    """Ticket #163 item 2 (D133), from review: every step fails once; the next tick
+    fetches 48 of them and leaves step 48 for later; the tick after tries step 48 and it
+    fails. The 48 steps fetched earlier are processed then, as partial, without waiting
+    an hour for step 48's last try: processing goes by the steps fetched and not yet
+    processed, not only by the steps fetched in this tick."""
+    w = slow_world(tmp_path, ephemeris, budget_s=96)
+    w.server.fail(FILTERS["pgrb2"], status=503)
+    try:
+        w.fetch_clock = lambda: 0.0
+        w.at(START)
+        w.server.restore()
+        w.fetch_clock = lambda: float(len(w.server.requests))
+        w.at(START + TICK)
+        assert w.run(6)["state"] == "fetching" and len(tries(w)[48]) == 1
+        w.server.fail(FILTERS["pgrb2"], status=503, contains="pgrb2.0p25.f048")
+        report = w.at(START + 2 * TICK)
+        assert [r["state"] for r in report.runs] == ["partial"]
+        verified = json.loads(w.run(6)["steps_verified"])
+        assert sum(v == "ok" for v in verified.values()) == 48
+        assert verified["48"].startswith("not fetched: try 2 of 5 failed")
+    finally:
+        w.close()
+
+
+@pytest.mark.parametrize(("reserve_s", "steps"), [(0, []), (6, [0])])
 def test_an_area_gets_its_reserve_from_when_the_tick_reaches_it(
     tmp_path, ephemeris, reserve_s, steps
 ):
-    """Ticket #163 item 3 (D133): the publish check takes 2 s of a 6 s shared budget, so
-    alone it leaves steps starting at 2 and 4 s; with a 6 s reserve the area may start
-    downloads until 6 s after the tick reached it (2 + 6 = 8 s): one more step. On the
-    CT this is what keeps Paranal, the last area, from being starved for a whole run
-    (IFS paranal 00z, 2026-12-09: 17 ticks with nothing, then abandoned)."""
-    w = slow_world(tmp_path, ephemeris, budget_s=6, **{"run_rules.tick_fetch_budget_s": 6,
+    """Ticket #163 item 3 (D133): the publish check (two requests, 2 s on this clock) uses
+    up the whole 2 s shared budget, so alone the tick starts nothing. With a 6 s reserve
+    the area may start downloads until 6 s after the tick reached it; the model's own 2 s
+    budget from when it is reached (at 2 s) then lets one step start. On the CT this is
+    what keeps Paranal, the last area, from being starved for a whole run (IFS paranal
+    00z, 2026-12-09: 17 ticks with nothing, then abandoned)."""
+    w = slow_world(tmp_path, ephemeris, budget_s=2, **{"run_rules.tick_fetch_budget_s": 2,
                    "run_rules.area_fetch_reserve_s": reserve_s})  # fmt: skip
     try:
         w.at(START)
@@ -310,7 +338,7 @@ def test_an_earlier_area_stops_early_to_leave_the_reserve_to_those_after_it():
     assert tick.for_area(120, areas_after=0).at == 480.0  # Paranal, last
     now[0] = 600.0  # Paranal reached after the shared budget is gone
     assert tick.for_area(120, areas_after=0).at == 720.0
-    assert tick.for_area(0, areas_after=0).at == 480.0  # no reserve: as before (D132)
+    assert tick.for_area(0, areas_after=0).passed()  # no reserve: gone, as before (D132)
 
 
 @pytest.mark.slow  # ~1 min: the 5197 files of an ICON-EU run from the fake DWD
