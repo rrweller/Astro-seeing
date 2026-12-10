@@ -247,6 +247,38 @@ While only held requests remain, `run_boxes.sh` exits and the watcher may send
 "Finished (N on hold)"; that is expected. Once the timings are recorded, the raw file
 can be deleted by hand from `/staging/grib`.
 
+### 7.1 The model-level test request (ERA5 complete; roadmap K4, ticket #16, D128)
+
+The same steps 2–7, with step 1 replaced by the commands below. ERA5 complete comes from
+ECMWF's MARS tape archive through the CDS API: ECMWF says to "expect several hours to
+several days" per request. Its request is MARS-style (`param`, `levelist`, `date`,
+`time`, `grid`, `area`), following ECMWF's example script for ERA5 complete; the CDS's
+cost estimator fails for this dataset, so the first real submission is the test of the
+format. If the CDS rejects it, stop and report on #16; don't try variants (each
+rejection costs at least an hour's backoff under the one-job gate, D39).
+
+z and lnsp exist on model level 1 only, so they are a second, small request. Plan it
+only after the first one has ended `measured`, so a format problem costs one rejection,
+not two.
+
+```bash
+# 1a. t, q, u, v on model levels 49-137 over the 5x5 Paranal box, the 13 night hours
+#     of D59 (00-11 and 23 UTC): 4 x 89 x 13 = 4,628 fields
+pixi run astro plan-measure --kind ml --date 2023-06-21 \
+  --hours 0,1,2,3,4,5,6,7,8,9,10,11,23 --area=-24.25,-71,-25.25,-70 --label paranal
+
+# 1b. Only once 1a is `measured`: z and lnsp on model level 1, the same hours (26 fields)
+pixi run astro plan-measure --kind ml --date 2023-06-21 \
+  --hours 0,1,2,3,4,5,6,7,8,9,10,11,23 --area=-24.25,-71,-25.25,-70 \
+  --variables z,lnsp --levels 1 --label paranal-zlnsp
+```
+
+The box is the smoke test's `Area.around(-24.63, -70.40, 2)`. In step 7, the keys are
+`ml/measure-paranal/2023-06-21` and `ml/measure-paranal-zlnsp/2023-06-21`. Also note
+whether the job waited behind, or alongside, a pressure- or single-level job (whether
+ERA5 complete shares the one-job slot is one of #16's questions; the gate assumes it
+does).
+
 ## 8. Forecast page: web server, tick timer and deploy (F1-13, ticket #62; D52, D83)
 
 The page is served by nginx (conda-forge) on LAN port 8350, as a throwaway systemd
@@ -293,6 +325,16 @@ self-update`. Either way, log the pull as a comment on ticket #71. Don't restart
 redeploy anything in this section, edit `/staging/forecast/`, run a tick or an ESO fetch
 by hand, or switch the checkout's branch. Read-only commands are fine: `astro forecast
 status`, and `astro forecast size-report` with `--out` pointing into a worktree.
+Until then, CT sessions work in their own `git worktree` of `origin/dev`, with `pixi install
+--locked` there, and never check out, branch or commit in `/home/astro-seeing` (pull it only as above)
+(D92 item 7: Riley chose the separate copy on 2026-12-10; the rest of this paragraph is the
+agent's reading). That includes roadmap status commits: make them in the worktree and push
+them from there. A worktree shares the manifest and `/staging`, but has its own `logs/`. So:
+- don't run a tick, `astro web deploy` or a Paranal `astro eso fetch`/`eso night` from it.
+  Anything D92 item 2 lists counts the same there;
+- keep `/staging` well above the tick's 20 GB free-space guard (`staging_min_free_gb`);
+- copy the worktree's `logs/` into the live `logs/` before removing the worktree;
+- work that needs `astro-boxes` on newer code waits, because the unit runs the live checkout.
 
 Live checks (F1-21): `astro-web` starts (if it fails with `226/NAMESPACE`, the
 unprivileged CT can't set up the sandbox: see the next paragraph);

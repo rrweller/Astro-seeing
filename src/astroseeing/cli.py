@@ -285,6 +285,11 @@ def _area_plan(args, allow_global: bool = False):
         levels = tuple(int(x) for x in args.levels.split(","))
     region = args.name + (f"@every{args.day_step}d" if args.day_step > 1 else "")
     kinds = args.kinds.split(",")
+    if "ml" in kinds:  # never price or plan them here: the estimator fails for them (D128)
+        raise SystemExit(
+            "model levels (ml) are planned only with `astro plan-measure --kind ml` so far "
+            "(D128); nothing added"
+        )
     # Check every kind's variables before planning anything, so a bad name never
     # leaves a partial plan behind (D40).
     variables = {k: _parse_variables(k, args.variables) for k in kinds if k != "static"}
@@ -376,6 +381,18 @@ def cmd_cost_check(args, paths: Paths) -> int:
     return 1 if any(r.error or r.over_limit or r.counts == "other" for r in rows) else 0
 
 
+def _model_levels_arg(spec: str) -> tuple[int, ...]:
+    """``49-137``, ``1`` or a comma list of model levels (``--kind ml``, D128)."""
+    out: list[int] = []
+    try:
+        for part in spec.split(","):
+            lo, _, hi = part.partition("-")
+            out.extend(range(int(lo), int(hi or lo) + 1))
+    except ValueError as e:
+        raise SystemExit(f"bad model levels {spec!r}: use e.g. 49-137, 1 or 1,49-137") from e
+    return tuple(out)
+
+
 def cmd_plan_measure(args, paths: Paths) -> int:
     """One-off CDS test request (ticket #10): downloaded and verified, never ingested."""
     from astroseeing.download.requests import Area, measurement_request
@@ -385,13 +402,15 @@ def cmd_plan_measure(args, paths: Paths) -> int:
         n, w, s, e = (float(x) for x in args.area.split(","))
         area = Area(n, w, s, e)
     levels = None
-    if args.kind == "pl" and args.levels != "29":
+    if args.kind == "pl" and args.levels not in (None, "29"):
         cfg_pl = load_config("era5")["datasets"]["pl"]
         levels = (
             tuple(cfg_pl["levels_hpa_all"])
             if args.levels == "37"
             else tuple(int(x) for x in args.levels.split(","))
         )
+    elif args.kind == "ml" and args.levels is not None:
+        levels = _model_levels_arg(args.levels)
     try:
         spec = measurement_request(
             args.kind,
@@ -1175,12 +1194,22 @@ def main(argv: list[str] | None = None) -> int:
         "plan-measure",
         help="plan a one-off CDS test request: downloaded and verified, never ingested (#10)",
     )
-    p.add_argument("--kind", choices=("pl", "sl"), default="pl")
+    p.add_argument(
+        "--kind",
+        choices=("pl", "sl", "ml"),
+        default="pl",
+        help="pl, sl, or ml: model levels from ERA5 complete (MARS tape, D128)",
+    )
     p.add_argument("--date", required=True)
     p.add_argument("--hours", default="0", help="comma list of UTC hours (default 0)")
     p.add_argument("--area", default="", help="N,W,S,E in degrees (default: the whole globe)")
     p.add_argument("--variables", default="", help="comma list (default: the kind's defaults)")
-    p.add_argument("--levels", default="29", help="29 (default) | 37 | comma list of hPa")
+    p.add_argument(
+        "--levels",
+        default=None,
+        help="pl: 29 (default) | 37 | comma list of hPa. ml: model levels such as 49-137 "
+        "(default) or 1 (z and lnsp exist on level 1 only, so they need --levels 1)",
+    )
     p.add_argument("--label", default=None, help="region becomes measure-LABEL (default global)")
     p.set_defaults(fn=cmd_plan_measure)
     p = sub.add_parser("cancel", help="drop planned/held requests whose key starts with PREFIX")
