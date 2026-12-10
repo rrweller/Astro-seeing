@@ -67,7 +67,13 @@ class ClearCloudyTable:
         for lab in (*method, *observed):
             if lab not in (CLEAR, CLOUDY, None):
                 raise ValueError(f"unknown label {lab!r}: expected 'clear', 'cloudy' or None")
-        n = {"a": 0, "b": 0, "c": 0, "d": 0}
+        cell = {
+            (CLEAR, CLEAR): "both_clear",
+            (CLEAR, CLOUDY): "false_clear",
+            (CLOUDY, CLEAR): "missed_clear",
+            (CLOUDY, CLOUDY): "both_cloudy",
+        }
+        n = dict.fromkeys(cell.values(), 0)
         unpaired = {"method_missing": 0, "observed_missing": 0}
         for m, o in zip(method, observed, strict=True):
             if m is None:
@@ -75,12 +81,8 @@ class ClearCloudyTable:
             elif o is None:
                 unpaired["observed_missing"] += 1
             else:
-                n[
-                    {(CLEAR, CLEAR): "a", (CLEAR, CLOUDY): "b", (CLOUDY, CLEAR): "c"}.get(
-                        (m, o), "d"
-                    )
-                ] += 1
-        return cls(n["a"], n["b"], n["c"], n["d"], unpaired)
+                n[cell[(m, o)]] += 1
+        return cls(**n, unpaired=unpaired)
 
     @property
     def counts(self) -> dict[str, int]:

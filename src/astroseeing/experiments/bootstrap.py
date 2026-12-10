@@ -3,9 +3,11 @@ paired block-bootstrap interval (spec #128 item 6, ticket #133, D69 item 9, D118
 
 The blocks are the calibration's (D68, ticket #119): **7 consecutive calendar Nights
 within a site and year**, counted from the site's first Night of that year in the set.
-A Night's year is the year of its evening date. Blocks with no Night in the set are
-dropped. Each resample draws, for every site, as many blocks as that site has, with
-replacement, from that site's own blocks: a block never crosses a site or a year, and
+A Night's year is the year of its evening date. Blocks are built from the rows
+given, so a block with no row is dropped: **pass the rows of scored Nights only**,
+and D68's "blocks with no scored Night are dropped" holds. Each resample draws, for
+every site, as many blocks as that site has, with replacement, from that site's own
+blocks: a block never crosses a site or a year, and
 a site's weight never changes. 1,000 resamples, the 5th and 95th percentiles, and a
 fixed seed that is recorded in the result.
 
@@ -102,6 +104,8 @@ def paired_bootstrap_difference(
     resamples: int = RESAMPLES,
 ) -> PairedDifference:
     """A − B on all rows, and the 5th–95th percentile of A − B over paired resamples."""
+    if not len(sites):
+        raise ValueError("no rows: the bootstrap needs at least one scored Night")
     blocks = night_blocks(sites, evenings)
     by_site: dict[str, list[np.ndarray]] = {}
     for b in blocks:
@@ -124,14 +128,12 @@ def paired_bootstrap_difference(
     diffs: list[float] = []
     undefined = 0
     for _ in range(resamples):
-        idx = np.concatenate(
-            [
-                rows[i]
-                for site in sorted(by_site)
-                for rows in [by_site[site]]
-                for i in rng.integers(0, len(rows), len(rows))
-            ]
-        )
+        drawn: list[np.ndarray] = []
+        for site in sorted(by_site):
+            site_blocks = by_site[site]
+            for i in rng.integers(0, len(site_blocks), len(site_blocks)):
+                drawn.append(site_blocks[i])
+        idx = np.concatenate(drawn)
         ra, rb = _value(statistic_a, idx), _value(statistic_b, idx)
         if ra is None or rb is None:
             undefined += 1

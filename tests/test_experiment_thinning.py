@@ -25,6 +25,7 @@ def test_linear_fill_reproduces_a_series_linear_in_time_exactly():
         "nearest_before_first": 0,
         "nearest_after_last": 0,
         "no_kept_sample": 0,
+        "nan_from_kept": 0,
     }
 
 
@@ -102,6 +103,8 @@ def test_a_missing_kept_sample_is_never_bridged():
     out = thin(CloudSeries(hours("2023-06-15T00:00", 10), v), offset=0)
     assert np.isnan(out.series.values[1:6]).all()  # 01 02 (03) 04 05
     assert np.isfinite(out.series.values[[0, 6, 7, 8, 9]]).all()
+    assert out.counts["nan_from_kept"] == 4  # 01 02 04 05 were not filled
+    assert out.counts["interpolated"] == 2  # 07 08
 
 
 def test_height_axes_are_filled_hour_by_hour():

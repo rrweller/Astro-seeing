@@ -5,14 +5,15 @@ Spec #128 item 6, ticket #133, D118. Of an hourly series, the hours whose UTC ho
 filled from the kept samples, either by linear interpolation in time or by the nearest
 kept sample.
 
-* The fill works within a **stored window**: a run of consecutive hh:00 hours (a store's
-  night window, such as Chile's 23–11 UTC). It never reaches across a gap between two
-  windows.
+* The fill works within a **night window**: a run of consecutive hh:00 hours that a
+  store holds, such as Chile's 23–11 UTC. It never reaches across a gap between two
+  night windows.
 * Hours before a window's first kept sample, or after its last, take the nearest kept
   sample, and are counted (``nearest_before_first``, ``nearest_after_last``).
 * A window with no kept sample at all is left NaN and counted (``no_kept_sample``).
 * A kept sample that is NaN stays NaN, and so does every hour filled from it: nothing is
-  bridged over a missing value.
+  bridged over a missing value. Such hours are counted as ``nan_from_kept``, never as
+  filled.
 
 Only J (the turbulence integral, m^(1/3)) and C (cloud cover above a height, 0–1) may be
 thinned: the one public function takes a :class:`JSeries` or a :class:`CloudSeries`
@@ -41,6 +42,7 @@ COUNT_KEYS = (
     "nearest_before_first",
     "nearest_after_last",
     "no_kept_sample",
+    "nan_from_kept",
 )
 
 
@@ -117,6 +119,10 @@ def thin(series: JSeries | CloudSeries, *, offset: int, fill: Fill = "linear") -
     for idx in np.split(np.arange(hours.size), breaks):
         _fill_window(idx, hours, kept, series.values, out, fill, counts)
 
+    if counts["nan_from_kept"]:
+        log.warning(
+            "thinning: %d hour(s) left NaN by a missing kept sample", counts["nan_from_kept"]
+        )
     if counts["no_kept_sample"]:
         log.warning(
             "thinning: %d hour(s) in windows with no kept sample left NaN", counts["no_kept_sample"]
@@ -124,7 +130,7 @@ def thin(series: JSeries | CloudSeries, *, offset: int, fill: Fill = "linear") -
     edge = counts["nearest_before_first"] + counts["nearest_after_last"]
     if edge:
         log.info("thinning: %d hour(s) outside the kept samples took the nearest sample", edge)
-    filled = type(series)(series.times, out)
+    filled = type(series)(series.times, out)  # same type: J stays J, C stays C
     settings = {"offset": offset, "fill": fill, "step_hours": STEP_HOURS}
     return Thinned(series=filled, counts=counts, settings=settings)
 
@@ -147,18 +153,15 @@ def _fill_window(
     for i in idx[~kept[idx]]:
         h = hours[i]
         if h < hours[k[0]]:
-            out[i] = values[k[0]]
-            counts["nearest_before_first"] += 1
+            out[i], how = values[k[0]], "nearest_before_first"
         elif h > hours[k[-1]]:
-            out[i] = values[k[-1]]
-            counts["nearest_after_last"] += 1
+            out[i], how = values[k[-1]], "nearest_after_last"
         else:
             pos = np.searchsorted(hours[k], h)
             lo, hi = k[pos - 1], k[pos]
             w = (h - hours[lo]) / (hours[hi] - hours[lo])
             if fill == "linear":
-                out[i] = (1.0 - w) * values[lo] + w * values[hi]
-                counts["interpolated"] += 1
+                out[i], how = (1.0 - w) * values[lo] + w * values[hi], "interpolated"
             else:
-                out[i] = values[lo] if w < 0.5 else values[hi]
-                counts["nearest_between"] += 1
+                out[i], how = (values[lo] if w < 0.5 else values[hi]), "nearest_between"
+        counts["nan_from_kept" if np.isnan(out[i]).any() else how] += 1

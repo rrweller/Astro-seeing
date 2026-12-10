@@ -38,11 +38,11 @@ from typing import Any, Literal
 
 import numpy as np
 
-from astroseeing.calibration.matching import SitePosition, dark_hours
+from astroseeing.calibration.matching import SitePosition, dark_hours, sun_table_for_nights
 from astroseeing.experiments.thinning import CloudSeries, JSeries
 from astroseeing.physics.optics import seeing_arcsec
 from astroseeing.solar.darkness import dark_minutes
-from astroseeing.solar.sun import SunTable, load_ephemeris
+from astroseeing.solar.sun import SunTable
 
 log = logging.getLogger(__name__)
 
@@ -87,9 +87,9 @@ D59_THRESHOLD_SETS: tuple[ThresholdSet, ...] = tuple(
 class NightOutcome:
     """One Night: its dark time, status, and per threshold set its counts and verdicts.
 
-    ``clear`` and ``clear_hours`` are None without a cloud series. ``median_seeing`` is
-    the median over the dark hours, taken in J (None for an incomplete Night or one with
-    no dark hour).
+    ``clear`` and ``clear_dark_hours`` are None without a cloud series. ``median_seeing`` is
+    the median over the dark hours, taken in J, for a scored Night only (None for a
+    short-dark or incomplete Night).
     """
 
     evening: dt.date
@@ -100,7 +100,7 @@ class NightOutcome:
     median_j: float | None
     good_hours: dict[ThresholdSet, int]
     good: dict[ThresholdSet, bool]
-    clear_hours: dict[ThresholdSet, int] | None
+    clear_dark_hours: dict[ThresholdSet, int] | None
     clear: dict[ThresholdSet, bool] | None
 
     @property
@@ -118,15 +118,20 @@ class YearCount:
     incomplete: int
     good: int
     clear: int | None
-    median_seeing: float | None  # median of the nightly medians, in J
+    median_seeing: float | None  # arcsec: the median of the nightly medians, taken in J
 
 
 @dataclass(frozen=True)
 class GoodNightCounts:
     site: SitePosition
-    label: str
+    has_cloud: bool
     threshold_sets: tuple[ThresholdSet, ...]
     nights: tuple[NightOutcome, ...]
+
+    @property
+    def label(self) -> str:
+        """ "good nights", or "dark and good seeing" when no cloud series was given."""
+        return LABEL_GOOD if self.has_cloud else LABEL_NO_CLOUD
 
     def by_year(self) -> dict[int, dict[ThresholdSet, YearCount]]:
         """Per year of the evening date, per threshold set."""
@@ -145,9 +150,9 @@ class GoodNightCounts:
                     short_dark=status["short_dark"],
                     incomplete=status["incomplete"],
                     good=sum(n.good[ts] for n in ns),
-                    clear=None
-                    if self.label == LABEL_NO_CLOUD
-                    else sum(bool(n.clear and n.clear[ts]) for n in ns),
+                    clear=sum(bool(n.clear and n.clear[ts]) for n in ns)
+                    if self.has_cloud
+                    else None,
                     median_seeing=median,
                 )
                 for ts in self.threshold_sets
@@ -176,7 +181,7 @@ def count_good_nights(
             raise ValueError(f"{name} must be one value per hour at the site")
     sets = tuple(threshold_sets)
     if sun is None and nights:
-        sun = _sun_for(nights)
+        sun = sun_table_for_nights(nights)
     j_at = dict(zip(j.times.astype(np.int64).tolist(), j.values.tolist(), strict=True))
     c_at = (
         None
@@ -192,7 +197,7 @@ def count_good_nights(
     )
     result = GoodNightCounts(
         site=site,
-        label=LABEL_NO_CLOUD if cloud is None else LABEL_GOOD,
+        has_cloud=cloud is not None,
         threshold_sets=sets,
         nights=outcomes,
     )
@@ -223,7 +228,7 @@ def _night(
         status = "incomplete"
     else:
         status = "scored"
-    median_j = float(np.median(js)) if keys and not missing else None
+    median_j = float(np.median(js)) if status == "scored" else None
 
     seeing = seeing_arcsec(np.where(have, js, np.inf))
     counts_good, counts_clear = {}, {}
@@ -241,16 +246,8 @@ def _night(
         median_j=median_j,
         good_hours=counts_good,
         good={ts: scored and counts_good[ts] >= ts.good_hours for ts in sets},
-        clear_hours=None if cs is None else counts_clear,
+        clear_dark_hours=None if cs is None else counts_clear,
         clear=None
         if cs is None
         else {ts: scored and counts_clear[ts] >= ts.good_hours for ts in sets},
     )
-
-
-def _sun_for(nights: Sequence[dt.date]) -> SunTable:
-    eph, ts = load_ephemeris()
-    first, last = min(nights), max(nights)
-    start = dt.datetime(first.year, first.month, first.day, tzinfo=dt.UTC)
-    end = dt.datetime(last.year, last.month, last.day, tzinfo=dt.UTC) + dt.timedelta(days=2)
-    return SunTable.build(start, end, eph, ts)

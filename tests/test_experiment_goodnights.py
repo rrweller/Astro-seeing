@@ -99,8 +99,8 @@ def test_one_hand_worked_night_for_every_threshold_set(sun):
         assert night.good[ts] is (n_good >= ts.good_hours), ts
         # clear hours: C ≤ c₀ only (the remaining dark hours are 0.5 cloud)
         assert night.clear[ts] is True
-    assert night.clear_hours[ThresholdSet(1.0, 0.1, 2)] == 5
-    assert night.clear_hours[ThresholdSet(1.0, 0.2, 2)] == 8
+    assert night.clear_dark_hours[ThresholdSet(1.0, 0.1, 2)] == 5
+    assert night.clear_dark_hours[ThresholdSet(1.0, 0.2, 2)] == 8
 
 
 def test_exactly_n0_good_hours_is_a_good_night(sun):
@@ -121,6 +121,7 @@ def test_under_two_hours_of_dark_time_is_never_good(sun):
     assert night.status == "short_dark"
     assert not any(night.good.values())
     assert not any(night.clear.values())
+    assert night.median_seeing is None  # only scored Nights shape the year's median
 
 
 def test_without_a_cloud_series_the_count_is_dark_and_good_seeing(sun):
