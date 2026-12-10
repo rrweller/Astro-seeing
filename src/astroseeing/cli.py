@@ -517,27 +517,47 @@ def cmd_build_landmask(args, paths: Paths) -> int:
 
 def cmd_fetch_sp(args, paths: Paths) -> int:
     """Surface pressure at the Haslebacher sites from the CDS time-series product (D62)."""
+    return _fetch_point_campaign(args, paths, "surface_pressure_points", "fetch-sp")
+
+
+def cmd_fetch_points(args, paths: Paths) -> int:
+    """One named setting of configs/timeseries.yaml, fetched and stored (D62, D113)."""
+    from astroseeing.download.timeseries import setting_names
+
+    if args.setting not in setting_names():
+        log.error("no setting %r in configs/timeseries.yaml (known: %s)", args.setting,
+                  ", ".join(setting_names()))  # fmt: skip
+        return 2
+    return _fetch_point_campaign(args, paths, args.setting, f"fetch-points {args.setting}")
+
+
+def _fetch_point_campaign(args, paths: Paths, setting: str, command: str) -> int:
+    """Plan (idempotent), run and store one setting's points (D62 items 9; D113)."""
     from astroseeing.download.timeseries import (
         PlanConflict,
         PointFetchConfig,
         PointFetcher,
-        site_points,
+        group_points,
     )
     from astroseeing.paths import probe_responsive
 
-    cfg = PointFetchConfig.from_config()
+    cfg = PointFetchConfig.from_config(setting)
     m = _manifest(paths)
     if args.status:
         return _print_ts_status(m)
-    points = site_points(cfg.sites)
+    points = group_points(cfg)
     if args.sites:
+        # A site is named bare (``paranal``) or as ``group/site``; a point is kept when
+        # it serves any named site.
+        known = list(dict.fromkeys(ref.split("/")[1] for p in points for ref in p.serves))
         wanted = args.sites.split(",")
-        unknown = sorted(set(wanted) - {p.site for p in points})
+        unknown = sorted(set(wanted) - set(known) - {r for p in points for r in p.serves})
         if unknown:
-            log.error("not in %s: %s (known: %s)", cfg.sites, ", ".join(unknown),
-                      ", ".join(p.site for p in points))  # fmt: skip
+            log.error("not in %s: %s (known: %s)", cfg.sites or cfg.point_group,
+                      ", ".join(unknown), ", ".join(known))  # fmt: skip
             return 2
-        points = [p for p in points if p.site in wanted]
+        points = [p for p in points
+                  if any(r in wanted or r.split("/")[1] in wanted for r in p.serves)]  # fmt: skip
     probe_responsive(paths.data_root)
     fetcher = PointFetcher(m, _backend(), paths.staging, paths.data_root / cfg.store_dir)
     try:
@@ -551,21 +571,39 @@ def cmd_fetch_sp(args, paths: Paths) -> int:
         return _print_ts_status(m)
     max_s = args.max_hours * 3600 if args.max_hours else None
     s = fetcher.run(poll_seconds=args.poll, max_seconds=max_s)
-    log.info("fetch-sp finished: %s", s)
+    log.info("%s finished: %s", command, s)
     _print_ts_status(m)
     if s.paused:
         log.error("CDS submissions are paused (D39); see `astro status`")
         return 3
     if s.failed or s.rejected or s.store_errors:
         log.error(
-            "%d chunk(s) failed, %d rejected, %d store(s) not written; see `astro fetch-sp "
-            "--status`", s.failed, s.rejected, len(s.store_errors),
+            "%d chunk(s) failed, %d rejected, %d store(s) not written; see `astro %s "
+            "--status`", s.failed, s.rejected, len(s.store_errors), command,
         )  # fmt: skip
         return 1
     if s.left.get("planned") or s.left.get("submitted"):
         log.warning("time ran out with chunks left; run the command again to continue")
         return 2
     return 0
+
+
+def _point_campaign_args(p) -> None:
+    """The options ``fetch-sp`` and ``fetch-points`` share (D62 item 9)."""
+    p.add_argument("--chunk-years", type=int, help="calendar years per request (default: "
+                   "configs/timeseries.yaml)")  # fmt: skip
+    p.add_argument(
+        "--replan",
+        action="store_true",
+        help="replace unfinished chunks planned with another chunk size",
+    )
+    p.add_argument("--retry-failed", action="store_true", help="plan failed chunks again first")
+    p.add_argument(
+        "--plan-only", action="store_true", help="plan, print the status, submit nothing"
+    )
+    p.add_argument("--status", action="store_true", help="print chunks and stores (read only)")
+    p.add_argument("--poll", type=float, default=10.0, help="seconds between polls")
+    p.add_argument("--max-hours", type=float, default=6.0, help="stop after this long (0: never)")
 
 
 def _print_ts_status(m) -> int:
@@ -1110,21 +1148,17 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("fetch-sp", help="surface pressure at the Haslebacher sites, 1979-2020, "
                        "from the CDS time-series product (own CDS slot; D57, D62)")  # fmt: skip
     p.add_argument("--sites", help="comma-separated sites of the group (default: all 8)")
-    p.add_argument("--chunk-years", type=int, help="calendar years per request (default: "
-                   "configs/timeseries.yaml)")  # fmt: skip
-    p.add_argument(
-        "--replan",
-        action="store_true",
-        help="replace unfinished chunks planned with another chunk size",
-    )
-    p.add_argument("--retry-failed", action="store_true", help="plan failed chunks again first")
-    p.add_argument(
-        "--plan-only", action="store_true", help="plan, print the status, submit nothing"
-    )
-    p.add_argument("--status", action="store_true", help="print chunks and stores (read only)")
-    p.add_argument("--poll", type=float, default=10.0, help="seconds between polls")
-    p.add_argument("--max-hours", type=float, default=6.0, help="stop after this long (0: never)")
+    _point_campaign_args(p)
     p.set_defaults(fn=cmd_fetch_sp)
+
+    p = sub.add_parser("fetch-points", help="one named setting of configs/timeseries.yaml: "
+                       "one variable at a group's points, from the CDS time-series product "
+                       "(own CDS slot; D62, D113)")  # fmt: skip
+    p.add_argument("setting", help="a setting's name, e.g. chile_total_cloud")
+    p.add_argument("--sites", help="comma-separated sites: only the points serving them "
+                   "(default: every point of the setting)")  # fmt: skip
+    _point_campaign_args(p)
+    p.set_defaults(fn=cmd_fetch_points)
 
     p = sub.add_parser("cds-smoke-test", help="phase 1 step 2: one hour, small box")
     p.add_argument("--date", default="2023-06-21")

@@ -139,8 +139,12 @@ class Clock:
 #: "partial" (the data stop at the end of June of the first year), "nan" (3 NaN
 #: values), "gap" (one hour missing), "wrong_point" (a neighbouring grid point),
 #: "lost" (the CDS forgets the job, HTTP 404, every time), "lost_once" (once),
-#: "reject" (the CDS rejects it), "bare" (a bare NetCDF file instead of a zip).
-TS_BEHAVIOURS = ("partial", "nan", "gap", "wrong_point", "lost", "lost_once", "reject", "bare")
+#: "reject" (the CDS rejects it), "bare" (a bare NetCDF file instead of a zip),
+#: "wrong_units" (a units string the setting doesn't expect), "wrong_name" (the
+#: variable under another NetCDF name), "duplicate" (one hour twice), "over_one" (one
+#: value of 1.0002, as a total cloud packing artefact might give).
+TS_BEHAVIOURS = ("partial", "nan", "gap", "wrong_point", "lost", "lost_once", "reject", "bare",
+                 "wrong_units", "wrong_name", "duplicate", "over_one")  # fmt: skip
 
 
 def write_point_netcdf(
@@ -155,6 +159,8 @@ def write_point_netcdf(
     zipped: bool = True,
     behaviour: str | None = None,
     lon_0_360: bool = False,
+    mean: float = 74300.0,
+    amplitude: float = 80.0,
 ) -> None:
     """A file shaped like the time-series product's NetCDF: ``<var>(valid_time)``.
 
@@ -172,13 +178,21 @@ def write_point_netcdf(
         t1 = np.datetime64(f"{start.year}-07-01", "h")
     times = np.arange(t0, t1, np.timedelta64(1, "h")).astype("datetime64[ns]")
     if behaviour == "gap":
-        times = np.delete(times, 100)
+        times = np.delete(times, 100 % times.size)
+    if behaviour == "duplicate":
+        times = np.insert(times, 30, times[30])
     hours = np.arange(times.size)
-    values = (74300.0 + 80.0 * np.sin(2 * np.pi * hours / 24)).astype("float32")
+    values = (mean + amplitude * np.sin(2 * np.pi * hours / 24)).astype("float32")
     if behaviour == "nan":
         values[[5, 6, 2000 % values.size]] = np.nan
+    if behaviour == "over_one":
+        values[7] = 1.0002
     if behaviour == "wrong_point":
         lon += 0.25
+    if behaviour == "wrong_units":
+        units = "wrong-units"
+    if behaviour == "wrong_name":
+        short_name = "wrong_name"
     if lon_0_360:
         lon %= 360.0
     ds = xr.Dataset(
@@ -197,7 +211,16 @@ def write_point_netcdf(
 
 
 #: CDS variable name → NetCDF short name, for the fake time-series files.
-TS_SHORT_NAMES = {"surface_pressure": "sp", "2m_temperature": "t2m"}
+TS_SHORT_NAMES = {"surface_pressure": "sp", "2m_temperature": "t2m", "total_cloud_cover": "tcc",
+                  "boundary_layer_height": "blh"}  # fmt: skip
+#: Per CDS variable: the units string and a plausible daily cycle (mean, amplitude) the
+#: fake returns. The units are the settings' expectations, not confirmed live (K10a).
+TS_FAKE_FIELDS = {
+    "surface_pressure": ("Pa", 74300.0, 80.0),
+    "2m_temperature": ("K", 283.0, 6.0),
+    "total_cloud_cover": ("(0 - 1)", 0.5, 0.45),
+    "boundary_layer_height": ("m", 600.0, 400.0),
+}
 
 
 class FakeTimeseriesBackend:
@@ -260,9 +283,14 @@ class FakeTimeseriesBackend:
         job = self.jobs[request_id]
         req = job["request"]
         start, end = (dt.date.fromisoformat(d) for d in req["date"][0].split("/"))
+        (variable,) = req["variable"]  # one variable per request (D62, #129)
+        units, mean, amplitude = TS_FAKE_FIELDS[variable]
         write_point_netcdf(
             target,
-            short_name=TS_SHORT_NAMES[req["variable"][0]],
+            short_name=TS_SHORT_NAMES[variable],
+            units=units,
+            mean=mean,
+            amplitude=amplitude,
             lon=req["location"]["longitude"],
             lat=req["location"]["latitude"],
             start=start,
