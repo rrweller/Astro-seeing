@@ -1,0 +1,54 @@
+# The calibration split (D58 item 4; spec #108 item 4; ticket #119; D106).
+#
+# Which site-nights may fit or choose anything (fit) and which are scored once, after
+# the freeze (held_out). A Night is named by its evening date, and its year is that
+# date's year (D68). A site-year in neither role is in neither set: the fit refuses it.
+# A role lists, per site, its years or `all` (every Night of that site).
+#
+# This file's SHA-256 goes into every matched table, fit result, freeze file and report.
+# Changing anything here after a fit means refitting; Riley merges every change.
+
+# Which plan is in force. It changes only on Riley's word, given on the stage-1 ticket
+# (#122, D68): `full` with the TMT sites, `no_tmt` if the TMT login doesn't arrive.
+in_force: full
+
+# Every site either plan names, with the source of its measurements:
+#   eso: ESO's ambient-conditions archive (Paranal: mass_paranal, dimm_paranal;
+#        La Silla: ambient_lasilla; configs/eso.yaml);
+#   tmt: the TMT site-testing database (DIMM seeing_6pt, MASS fixed_seecn; D68 item 4).
+# Names follow configs/sites.yaml.
+sites:
+  paranal: {source: eso}
+  la_silla: {source: eso}
+  cerro_armazones: {source: tmt}
+  cerro_tolar: {source: tmt}
+  cerro_tolonchar: {source: tmt}
+  san_pedro_martir: {source: tmt}
+  mauna_kea_13n: {source: tmt}
+
+plans:
+  # D58 item 4: "Fit set: ESO Paranal and La Silla in 2021, 2023 and 2025; TMT
+  # Armazones, Tolar and Tolonchar, 2006–2007. Held-out set: ESO Paranal and La Silla
+  # in 2022 and 2024 ...; TMT San Pedro Mártir and Mauna Kea 13N, both years."
+  full:
+    fit:
+      paranal: [2021, 2023, 2025]
+      la_silla: [2021, 2023, 2025]
+      cerro_armazones: [2006, 2007]
+      cerro_tolar: [2006, 2007]
+      cerro_tolonchar: [2006, 2007]
+    held_out:
+      paranal: [2022, 2024]
+      la_silla: [2022, 2024]
+      san_pedro_martir: [2006, 2007]
+      mauna_kea_13n: [2006, 2007]
+
+  # D58 item 4, the fallback without the TMT login (#14): "fit set = Paranal 2021,
+  # 2023 and 2025 for both stages; held-out set = Paranal 2022 and 2024 ... and all of
+  # La Silla's available nights 2021–2025". The result is provisional (D58 item 8).
+  no_tmt:
+    fit:
+      paranal: [2021, 2023, 2025]
+    held_out:
+      paranal: [2022, 2024]
+      la_silla: [2021, 2022, 2023, 2024, 2025]
