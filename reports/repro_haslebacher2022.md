@@ -1,6 +1,8 @@
-# Haslebacher et al. 2022 (a): their code vs ours at Paranal, month by month
+# Haslebacher et al. 2022 (a): their code vs ours, month by month
 
-Roadmap item K9a, ticket #109, spec #107. Decisions: D19, D27, D28 (a), D57 item 9, D61, D97.
+Roadmap items K9a (Paranal, ticket #109, D97) and K9f (Mauna Kea and San Pedro Mártir, ticket #114, D102); spec #107. Decisions: D19, D27, D28 (a), D57 item 9, D61.
+
+**Sites run so far (part (a)):** Paranal, Mauna Kea and San Pedro Mártir: 70 gating months, all within 0.1 %. **Not run, no data:** La Silla, Cerro Tololo, La Palma, Siding Spring and Sutherland (D57 item 9: no pressure-level stores for their periods; all eight would be a separate download request for Riley). §1–§7 are the Paranal run; §8 adds the two TMT sites.
 
 **Outcome: passed.** In all 22 months, April 2016 to January 2018, our monthly mean seeing is within 0.1 % of their code's on the same input. Every month differs by −9.39 × 10⁻⁷ (relative), and no single hour differs by more. That number is exactly the ratio of the two codes' radian-to-arcsecond constants: they use 206265, we use the exact 206264.806. So the two codes agree to rounding, as the one-hour smoke test did (9.4 × 10⁻⁷, 2026-09-27), now over 16,104 hours.
 
@@ -56,7 +58,7 @@ Monthly means (uncalibrated, k = 1, arcsec):
 - **Gating: 22 of 22 months within 0.1 %.** The largest hourly relative difference is 9.39 × 10⁻⁷ in every month.
 - **Masked (informational): 0 of 22 within 0.1 %.** It is 1.9–3.8 % lower every month, and up to 18 % lower in a single hour. This is expected, not a fault: the mask removes the 900→875 hPa slab in the hours when 900 hPa is underground (§4), and Cₙ² is never negative, so removing a slab can only lower J. Their method has no mask, so this variant isn't a test of their code.
 
-![Monthly means and relative differences](figures/haslebacher2022_monthly.png)
+![Monthly means and relative differences at Paranal](figures/haslebacher2022_monthly_paranal.png)
 
 ## 3. Differences and their causes
 
@@ -129,9 +131,187 @@ Over the 16,104 hours (22 months, all 24 UTC hours, 0 missing and 0 duplicate; t
 ## 7. Files
 
 - `src/astroseeing/repro/haslebacher.py`: the paper module (`site_results`, `paper_results`, `VARIANT_GRID`, `PARANAL`). It can be pointed at another site's region, static store, start level and months (`SiteSetup`). Ticket #114 reuses it for Mauna Kea and San Pedro Mártir.
-- `notebooks/haslebacher2022.py`: runs the module, writes the golden file, prints the table above and draws the figure (~90 s on the CT).
-- `tests/golden/haslebacher2022.json`: 44 results, 22 gating and 22 informational (schema `astro-golden/1`).
+- `notebooks/haslebacher2022.py`: runs the module for all three sites, writes the golden file, prints the tables and draws one figure per site (`reports/figures/haslebacher2022_monthly_<site>.png`; ~5 min on the CT).
+- `tests/golden/haslebacher2022.json`: 140 results for part (a), 70 gating and 70 informational (Paranal 44, Mauna Kea 48, San Pedro Mártir 48; schema `astro-golden/1`).
 - `tests/test_repro_haslebacher.py`:
-  - the golden test (marked `data`, skips without `/data` or without their code). It recomputes all 44 results from the NAS, and `check_golden` must report no differences;
-  - synthetic-store tests: the arcsec constant as a known answer with their real code; the underground-hour count as a known answer (100 of 744 hours); a property test that masking never raises seeing and that higher ground hides no fewer hours; the target being their code's mean; the committed grid; refusing modified code.
+  - the golden test (marked `data`, skips without `/data` or without their code). It recomputes every result from the NAS, and `check_golden` must report no differences;
+  - synthetic-store tests: the arcsec constant as a known answer with their real code; the underground-hour count as a known answer (100 of 744 hours); a property test that masking never raises seeing and that higher ground hides no fewer hours; the target being their code's mean; the committed grids (Paranal, and the two TMT set-ups with their Table 1 coordinates and `era5_point`s); a store of night hours only at an 800 hPa start, agreeing to the arcsec constant (#114); refusing modified code.
 - The one-hour smoke-test notebook `notebooks/haslebacher2022_code_vs_code.py` is retired (one notebook per paper, AGENTS.md): this notebook replaces it, and it stays in git history. Its result, `reports/haslebacher2022_code_vs_code.json`, stays as the record of that first check.
+
+## 8. Mauna Kea and San Pedro Mártir (ticket #114, roadmap K9f)
+
+**Outcome: passed.** All 48 months (24 per site, January 2006 to December 2007) are within 0.1 %: every month and every hour differ by −9.39 × 10⁻⁷, the same radian-to-arcsecond ratio as at Paranal (§3). Nothing else differs at that level. Over the 18,980 hours, 0 were dropped as non-finite.
+
+### 8.1 Settings, and the commit that fixed them
+
+- **Grid fixed in commit `e6a214a`** on branch `k9f-haslebacher`, pushed before the first real-data run (it stays readable from the pull request that closes #114 after the squash merge). It adds `MAUNA_KEA` and `SAN_PEDRO_MARTIR` to `SITES` in `src/astroseeing/repro/haslebacher.py`. The variant grid (`VARIANT_GRID`, §2) is unchanged, and so are the site reader, physics and constants. Nothing changed after that commit except the notebook, this report and the golden file.
+- **Their code:** as §1, commit `1da37124f6dd41b9e4d1b24f4b289c02b4aaa760`, unmodified.
+- **Sites:** Table 1 coordinates as in `configs/sites.yaml` (`haslebacher2022`): Mauna Kea 19.82, −155.47; San Pedro Mártir 31.04, −115.46. The nearest grid points, which their code also picks, are (19.75, −155.50) and (31.00, −115.50): the `era5_point`s in `configs/sites.yaml`, and a unit test checks that. For Mauna Kea it is also the nearest point to TMT's 13N (19.833, −155.481).
+- **Start levels (Table 4):** Mauna Kea 800 hPa (20 of their levels, 19 slabs); San Pedro Mártir 850 hPa (22 levels, 21 slabs); up to 50 hPa, no 70 hPa.
+- **Input:** K2's TMT boxes, `era5/pl/tmt_mauna_kea/*.zarr` and `era5/pl/tmt_spm/*.zarr`, one store per month, 2006-01 … 2007-12; static stores `era5/static/tmt_mauna_kea/2023-01-01.zarr` and `era5/static/tmt_spm/2023-01-01.zarr`. Each month's ids and `content_sha256` are in the golden file; the full list is below.
+- **Hours:** the stored night hours of the TMT boxes (D58): Mauna Kea 04–16 UTC, San Pedro Mártir 02–14 UTC, 13 hours a day, every day. The reader refuses a missing or duplicate hour; none was found.
+- **Physics, k, statistic:** as §1 (k = 1 in both codes, their calibration divided out, monthly mean of hourly seeing).
+
+### 8.2 The variant grid against target and tolerance
+
+The grid is §2's: `code_vs_code` gating, `ours_masked` informational, both judged against their code's monthly mean on the same input, tolerance `{"rel": 0.001, "on": ["mean_seeing"]}`. `code_vs_code` is gating for the same reason as at Paranal.
+
+**Not run:** a check that the stored night hours change anything. Both codes see identical input, so which hours they see doesn't matter to a code-vs-code check; the all-hours comparison at Paranal (§2) already covers day and night hours. The means below are therefore night-hour means and are not comparable with Paranal's all-hour means.
+
+**Mauna Kea** (UTC hours 4–16):
+
+| Month | Hours | Theirs | Ours (gating) | Rel. diff | Start level underground (h) | Ours, masked | Rel. diff, masked |
+|---|---|---|---|---|---|---|---|
+| 2006-01 | 403 | 0.158902 | 0.158902 | -9.39e-07 | 403 | 0.154306 | -2.89 % |
+| 2006-02 | 364 | 0.184335 | 0.184335 | -9.39e-07 | 364 | 0.182461 | -1.02 % |
+| 2006-03 | 403 | 0.154092 | 0.154092 | -9.39e-07 | 403 | 0.152013 | -1.35 % |
+| 2006-04 | 390 | 0.151218 | 0.151218 | -9.39e-07 | 390 | 0.147185 | -2.67 % |
+| 2006-05 | 403 | 0.152106 | 0.152106 | -9.39e-07 | 403 | 0.149005 | -2.04 % |
+| 2006-06 | 390 | 0.143790 | 0.143790 | -9.39e-07 | 390 | 0.138210 | -3.88 % |
+| 2006-07 | 403 | 0.144483 | 0.144483 | -9.39e-07 | 403 | 0.138906 | -3.86 % |
+| 2006-08 | 403 | 0.130164 | 0.130164 | -9.39e-07 | 403 | 0.125463 | -3.61 % |
+| 2006-09 | 390 | 0.126222 | 0.126222 | -9.39e-07 | 390 | 0.122558 | -2.90 % |
+| 2006-10 | 403 | 0.125373 | 0.125373 | -9.39e-07 | 403 | 0.123160 | -1.77 % |
+| 2006-11 | 390 | 0.137626 | 0.137626 | -9.39e-07 | 390 | 0.133960 | -2.66 % |
+| 2006-12 | 403 | 0.144723 | 0.144723 | -9.39e-07 | 403 | 0.138264 | -4.46 % |
+| 2007-01 | 403 | 0.174885 | 0.174885 | -9.39e-07 | 403 | 0.171135 | -2.14 % |
+| 2007-02 | 364 | 0.183151 | 0.183151 | -9.39e-07 | 364 | 0.179280 | -2.11 % |
+| 2007-03 | 403 | 0.159927 | 0.159927 | -9.39e-07 | 403 | 0.157128 | -1.75 % |
+| 2007-04 | 390 | 0.153732 | 0.153732 | -9.39e-07 | 390 | 0.149512 | -2.75 % |
+| 2007-05 | 403 | 0.138563 | 0.138563 | -9.39e-07 | 403 | 0.134839 | -2.69 % |
+| 2007-06 | 390 | 0.119269 | 0.119269 | -9.39e-07 | 390 | 0.114444 | -4.05 % |
+| 2007-07 | 403 | 0.143089 | 0.143088 | -9.39e-07 | 403 | 0.137204 | -4.11 % |
+| 2007-08 | 403 | 0.126074 | 0.126074 | -9.39e-07 | 403 | 0.121854 | -3.35 % |
+| 2007-09 | 390 | 0.129409 | 0.129409 | -9.39e-07 | 390 | 0.125848 | -2.75 % |
+| 2007-10 | 403 | 0.123923 | 0.123923 | -9.39e-07 | 403 | 0.119001 | -3.97 % |
+| 2007-11 | 390 | 0.130968 | 0.130968 | -9.39e-07 | 390 | 0.127869 | -2.37 % |
+| 2007-12 | 403 | 0.152793 | 0.152793 | -9.39e-07 | 403 | 0.147975 | -3.15 % |
+
+**San Pedro Mártir** (UTC hours 2–14):
+
+| Month | Hours | Theirs | Ours (gating) | Rel. diff | Start level underground (h) | Ours, masked | Rel. diff, masked |
+|---|---|---|---|---|---|---|---|
+| 2006-01 | 403 | 0.201200 | 0.201199 | -9.39e-07 | 301 | 0.194877 | -3.14 % |
+| 2006-02 | 364 | 0.207631 | 0.207631 | -9.39e-07 | 312 | 0.202303 | -2.57 % |
+| 2006-03 | 403 | 0.221601 | 0.221600 | -9.39e-07 | 392 | 0.214380 | -3.26 % |
+| 2006-04 | 390 | 0.210530 | 0.210530 | -9.39e-07 | 390 | 0.203460 | -3.36 % |
+| 2006-05 | 403 | 0.138011 | 0.138011 | -9.39e-07 | 402 | 0.129639 | -6.07 % |
+| 2006-06 | 390 | 0.117113 | 0.117113 | -9.39e-07 | 361 | 0.110571 | -5.59 % |
+| 2006-07 | 403 | 0.105057 | 0.105056 | -9.39e-07 | 337 | 0.100037 | -4.78 % |
+| 2006-08 | 403 | 0.104902 | 0.104902 | -9.39e-07 | 385 | 0.099852 | -4.81 % |
+| 2006-09 | 390 | 0.142139 | 0.142139 | -9.39e-07 | 343 | 0.137589 | -3.20 % |
+| 2006-10 | 403 | 0.173768 | 0.173768 | -9.39e-07 | 375 | 0.168421 | -3.08 % |
+| 2006-11 | 390 | 0.155008 | 0.155007 | -9.39e-07 | 309 | 0.148656 | -4.10 % |
+| 2006-12 | 403 | 0.211362 | 0.211362 | -9.39e-07 | 202 | 0.207790 | -1.69 % |
+| 2007-01 | 403 | 0.241596 | 0.241596 | -9.39e-07 | 338 | 0.235602 | -2.48 % |
+| 2007-02 | 364 | 0.221292 | 0.221292 | -9.39e-07 | 259 | 0.214951 | -2.87 % |
+| 2007-03 | 403 | 0.198427 | 0.198426 | -9.39e-07 | 344 | 0.192320 | -3.08 % |
+| 2007-04 | 390 | 0.192779 | 0.192779 | -9.39e-07 | 389 | 0.181525 | -5.84 % |
+| 2007-05 | 403 | 0.149918 | 0.149917 | -9.39e-07 | 403 | 0.141171 | -5.83 % |
+| 2007-06 | 390 | 0.128879 | 0.128879 | -9.39e-07 | 362 | 0.122059 | -5.29 % |
+| 2007-07 | 403 | 0.094985 | 0.094985 | -9.39e-07 | 383 | 0.088487 | -6.84 % |
+| 2007-08 | 403 | 0.090296 | 0.090296 | -9.39e-07 | 392 | 0.084456 | -6.47 % |
+| 2007-09 | 390 | 0.140261 | 0.140261 | -9.39e-07 | 390 | 0.134513 | -4.10 % |
+| 2007-10 | 403 | 0.164997 | 0.164997 | -9.39e-07 | 296 | 0.158750 | -3.79 % |
+| 2007-11 | 390 | 0.161241 | 0.161240 | -9.39e-07 | 373 | 0.155882 | -3.32 % |
+| 2007-12 | 403 | 0.233005 | 0.233004 | -9.39e-07 | 306 | 0.226090 | -2.97 % |
+
+- **Gating: 24 of 24 months within 0.1 % at each site** (48 of 48). The largest hourly relative difference is 9.39 × 10⁻⁷ in every month at both sites.
+- **Masked (informational): 0 of 48 within 0.1 %.** Mauna Kea is 1.0–4.5 % lower each month (up to 18 % in a single hour), San Pedro Mártir 1.7–6.8 % lower (up to 31 % in one hour). As at Paranal, the mask removes the start-level slab in the hours when that level is underground (§8.3), and removing a slab can only lower J. Their method has no mask, so this variant judges nothing.
+
+![Mauna Kea: monthly means and relative differences](figures/haslebacher2022_monthly_mauna_kea.png)
+
+![San Pedro Mártir: monthly means and relative differences](figures/haslebacher2022_monthly_san_pedro_martir.png)
+
+### 8.3 Counts
+
+| Count | Mauna Kea, gating | Mauna Kea, masked | SPM, gating | SPM, masked |
+|---|---|---|---|---|
+| Hours used | 9,490 | 9,490 | 9,490 | 9,490 |
+| Non-finite hours dropped | 0 | 0 | 0 | 0 |
+| Hours with the start level at or below the cell's model ground | 9,490 (100 %) | 9,490 | 8,344 (87.9 %) | 8,344 |
+| Masked level values | 0 | 9,490 (only ever the start level) | 0 | 8,344 (only ever 850 hPa) |
+| Invalid slabs | 0 | 9,490 | 0 | 8,344 |
+| Unstable slabs (Δθ ≤ 0; both codes use \|Δθ\|) | 46 | 46 | 317 | 317 |
+| Non-finite level values (`level_nonfinite`) | 0 | 0 | 0 | 0 |
+
+- **Mauna Kea's model ground** in the nearest cell is 2185.2 m (static z/g₀); the summit is at 4200 m. 800 hPa lies at 1981–2112 m (median 2051 m), so it is below the model ground in every hour. 775 hPa (2245–2378 m) never is. Table 4's 800 hPa still follows from their rule: K9e (#113, PR #187) finds the cell's 1979–2020 mean surface pressure is 787.7 hPa, 12.3 hPa from 800 and 12.7 hPa from 775 (San Pedro Mártir: 847.2 hPa, so 850). Both views agree: the cell's ground lies above the 800 hPa surface and almost halfway to 775 hPa (134 m above 800 hPa's median height, 131 m below 775 hPa's), so their rule's pick is close to a tie.
+- **San Pedro Mártir's model ground** is 1536.2 m; the observatory is at 2800 m. 850 hPa lies at 1392–1606 m (median 1507 m), below the ground in 87.9 % of hours; 825 hPa (1631–1859 m) never is.
+- **Unstable slabs** are rare at Mauna Kea (46 of 180,310 slab-hours) and more common at San Pedro Mártir (317 of 199,290); San Pedro Mártir's cluster in June–September of both years (22–58 a month). Both codes take |Δθ|, so they agree on them.
+- **D57 item 1's height-vs-pressure check** was run only at Paranal (§4), as D57 asks; it isn't repeated here.
+
+  <details><summary>Mauna Kea: stores read</summary>
+
+  | Store | content_sha256 |
+  |---|---|
+  | `era5/pl/tmt_mauna_kea/2006-01.zarr` | `aade47936dddeb643478eb1021c8b60954883b75c468b6c1b9c2063784941110` |
+  | `era5/pl/tmt_mauna_kea/2006-02.zarr` | `3b998dc60c1ff804f221f6febc65a887f3f6ffed07cdde62ba3c8dde458a39a5` |
+  | `era5/pl/tmt_mauna_kea/2006-03.zarr` | `0aa8992cc8a56aa6d9bbe0cc3eb190bf8ed338f668c88c51ee46591115c22d11` |
+  | `era5/pl/tmt_mauna_kea/2006-04.zarr` | `df8e1361acda2173a97eced2ed3ca841471d08a0cd413bc66631cca08ca0b388` |
+  | `era5/pl/tmt_mauna_kea/2006-05.zarr` | `7bea04cb1f3225ef6e0181893f5be047b3a162274927dc5604c4d5268eb59215` |
+  | `era5/pl/tmt_mauna_kea/2006-06.zarr` | `ef3f8cf908d4237eee23ee86f185d1a8e248f085f336d6f7c848b91aefa47cd7` |
+  | `era5/pl/tmt_mauna_kea/2006-07.zarr` | `d8e26f7fa105696014e325a45d3cc7811ce5ce2b1a2d979d6e0b224c385999e8` |
+  | `era5/pl/tmt_mauna_kea/2006-08.zarr` | `c02f79cbe2a6adb68d5b50a7462d682492b8caa88c1b4a0f02814c69f9360b20` |
+  | `era5/pl/tmt_mauna_kea/2006-09.zarr` | `a744ba5249ecb54e764b51acafda5d25344f6d21bde3546b6178d6d5b826bee8` |
+  | `era5/pl/tmt_mauna_kea/2006-10.zarr` | `0e6546e5311b3c910813090658f8f3cb2ef50c1117e92109fdf4d748fd52c432` |
+  | `era5/pl/tmt_mauna_kea/2006-11.zarr` | `594669a09ccaa1645de2538eb603d2399be0b8194e27d1734e92c451bbef1160` |
+  | `era5/pl/tmt_mauna_kea/2006-12.zarr` | `df4137a637ff49a974de9efaf799cfdcae207d9870d223a9b87016560228f05e` |
+  | `era5/pl/tmt_mauna_kea/2007-01.zarr` | `5b6d06b2d5e6f55dbc54ba267af155e97d503eb4def8b2598d4fda42891cc7f7` |
+  | `era5/pl/tmt_mauna_kea/2007-02.zarr` | `b8e72cec2ddab307a1ebf1dd8af91ba72fce9c041807073021f582a67711c3da` |
+  | `era5/pl/tmt_mauna_kea/2007-03.zarr` | `cafe6b2b60326c46c47c2eb74e9f394c0d4823f4646288faf8c5f1d51e1437eb` |
+  | `era5/pl/tmt_mauna_kea/2007-04.zarr` | `719b24f37ff2dd7a29e8e73e7d89e258b8c3e56475d2e02dfbe1917cbf3c08dd` |
+  | `era5/pl/tmt_mauna_kea/2007-05.zarr` | `c030ba45f1047b8b34568ab9b21b720223d33031e9a9cb37bc04827d7555d347` |
+  | `era5/pl/tmt_mauna_kea/2007-06.zarr` | `7ccfe9003e85ea7c83835838f47c566a40a7c70f4bc34504cfc7ee64c4bd7fdc` |
+  | `era5/pl/tmt_mauna_kea/2007-07.zarr` | `8ff60d537b6e0455b140b33f5fc8ff6833abbe7dc1c16c9337beff79286ddc05` |
+  | `era5/pl/tmt_mauna_kea/2007-08.zarr` | `ad86fa253e43af0a30817a3a03ea05cfc2682ff06ef475821c6be0269d7987b7` |
+  | `era5/pl/tmt_mauna_kea/2007-09.zarr` | `18e341594d904d9abb8712dfe64071f1aa7202740741f9d788dde2cc66b8adb2` |
+  | `era5/pl/tmt_mauna_kea/2007-10.zarr` | `fb0a075ce37ec8a8bc069f2be6d890f24cc31fd4ad4749c101c06dc85f0d6d51` |
+  | `era5/pl/tmt_mauna_kea/2007-11.zarr` | `75ed93925f397ee897cbdd066c42c4f1f03fb1766e84471cfc9cb652c1ae9e30` |
+  | `era5/pl/tmt_mauna_kea/2007-12.zarr` | `1e6dd482da24a5695efb3a4ef62e145a2fe54dab1cb9fab071e0bef6d4358c3a` |
+  | `era5/static/tmt_mauna_kea/2023-01-01.zarr` | `8e31f18a296f3b35f934475aa1bdb3192be8cffa979c545ea6baceab0796213f` |
+
+  </details>
+
+  <details><summary>San Pedro Mártir: stores read</summary>
+
+  | Store | content_sha256 |
+  |---|---|
+  | `era5/pl/tmt_spm/2006-01.zarr` | `6def02febd2b53b281702b398b83ab16846dcec72d31e4b67b7be7d19d077637` |
+  | `era5/pl/tmt_spm/2006-02.zarr` | `7b88c410da20e5f425d0e2733742e80af8b5195ce31e1a07e43aaa38477dd0bf` |
+  | `era5/pl/tmt_spm/2006-03.zarr` | `f3d87158593f5ab376141a6ba45592460f2db1908365149b2ba346743bd1f33b` |
+  | `era5/pl/tmt_spm/2006-04.zarr` | `c5ccb80e551ab1e41b1a9c04ce5fc685536d1429f2f0c611c4a529acefc0647e` |
+  | `era5/pl/tmt_spm/2006-05.zarr` | `c2b1052f81e6400dabc9584a399b46c1e8fd70eac0cec56889be4c33d436e96b` |
+  | `era5/pl/tmt_spm/2006-06.zarr` | `ccd45a25a76627b9cea5d3c2fbe8fb9a2317e1ab12d8e55d62f6a5a86518bf52` |
+  | `era5/pl/tmt_spm/2006-07.zarr` | `57ce323197de338c60f8932e94c7726e23b541d5d3e6709b42c37a86ebea01a2` |
+  | `era5/pl/tmt_spm/2006-08.zarr` | `df612fcbf6dd73fa722292c499ad8e5e057d4123c3a96f583172092c8d1af57b` |
+  | `era5/pl/tmt_spm/2006-09.zarr` | `3af79c75a90ec065e1addb256dfe61bea6499ab15744e8f13695f18c22232432` |
+  | `era5/pl/tmt_spm/2006-10.zarr` | `16b6774342683412ff6052cb84e620e1941742988b05465c73639cc74a73b414` |
+  | `era5/pl/tmt_spm/2006-11.zarr` | `e7e7dffe20ba2464414ac4eec7a61435ae86150930065bc93b8b5179e0684917` |
+  | `era5/pl/tmt_spm/2006-12.zarr` | `12367c2dc311e87ea76a5f28d95fd56cde920ebaab0dfb482ab678e37ff3832b` |
+  | `era5/pl/tmt_spm/2007-01.zarr` | `4c30faae4f14337bfbfb62dafd412828aad13e0887839eb1b9f6c40973bc10e7` |
+  | `era5/pl/tmt_spm/2007-02.zarr` | `4897d83bffa51d0dfd1c452520212d9129451558585f60032261df8d665a2bf4` |
+  | `era5/pl/tmt_spm/2007-03.zarr` | `222ba9dcc942433836a4312a01644ee3a1ef53da7df6ebdb837a89c8548c1174` |
+  | `era5/pl/tmt_spm/2007-04.zarr` | `afd09d1f83fec53229d1b8dde22b1ce8ec5ab13c7d75066fde0c8886841b2451` |
+  | `era5/pl/tmt_spm/2007-05.zarr` | `07fdc5b7c4d951102bfb5b100c16ae5d2566a720d77a85fc0146600046b8aac4` |
+  | `era5/pl/tmt_spm/2007-06.zarr` | `aa552779d9d0fbfd02b31357a72c287813030ff34e772a759411c55395ab996c` |
+  | `era5/pl/tmt_spm/2007-07.zarr` | `f4824dcbdc0d751e5f9fa59f27b77e12069a8c0381fc8a3bbb980512319a3121` |
+  | `era5/pl/tmt_spm/2007-08.zarr` | `9849023a6822d3306b2c4c7d0aa7493d7649e87692c2de1e12e07f8604e575b4` |
+  | `era5/pl/tmt_spm/2007-09.zarr` | `5bd3265ecca5e5db4da9d9d30f8d2b1e8848bb9016ff3779f9d8d78302829896` |
+  | `era5/pl/tmt_spm/2007-10.zarr` | `b990b346ea625f29b01b3392ec92e39a96ec10b712ef4c11fd26adcfc37bd3b5` |
+  | `era5/pl/tmt_spm/2007-11.zarr` | `05f10d0343d4b2bcc89a3aa4773e6d740ace78249ce5277996f745f8c97109e0` |
+  | `era5/pl/tmt_spm/2007-12.zarr` | `db102704d67aff770e7b8898328fd3ff4e1410ad7c0d90d7034ccfbdcebb8bdf` |
+  | `era5/static/tmt_spm/2023-01-01.zarr` | `b79d82c4f1e4493be59ddbc360f6b230ec839db0db3a1c1e099c9befec46c9b6` |
+
+  </details>
+
+
+### 8.4 What the paper doesn't state, and how we read it
+
+- **The period:** the paper compares ERA5 with in-situ seeing over each site's own period (their code: Mauna Kea 2010–2019, San Pedro Mártir 2005–2008). 2006–2007 is the period of our TMT stores (D57 item 9), not theirs. For a code-vs-code check the period only has to be the same for both codes.
+- **Everything else** (grid point, levels, k, integration) is read as in §5.
+
+### 8.5 What is uncertain
+
+- As §6: the check covers their seeing function, not their NetCDF reader or calibration.
+- **Night hours only:** the TMT boxes hold 13 night hours a day, so these monthly means aren't their code's monthly means over all hours. That doesn't affect the check (both codes see the same hours), but these numbers can't be set beside the paper's all-hour climatology.
+- **The start level is underground at both sites** (always at Mauna Kea), as at Paranal. Their method integrates from it regardless; our product's mask would drop it. The masked variant shows the size of that choice here (1–7 % of the monthly mean), which is a question for our product's design, not for this check.

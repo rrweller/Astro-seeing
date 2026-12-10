@@ -2161,3 +2161,16 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 - **Choice (agent, provisional):** (a). The raw files are ESO's answers byte for byte and write-once (D65 item 4); the split is a fact about dates, not about the files, so a second copy would add nothing and (c) would throw away data. **Any use of `lasilla-dimm` must treat rows up to 2023-09-30 (DIMM2) and from 2025-05-02 (RINGSS) as two instruments**, and must not pool them until it is checked that their seeing is defined the same way (zenith or line of sight, ground-layer sensitivity). Paranal DIMM and MASS are unaffected. The table name and `configs/eso.yaml` stay as they are; the forecast's nightly step fetches only Paranal.
 - **Also noted for K13 (not decided here):** Paranal MASS `MASS Turb Altitude` has 124 values above 30 km (up to 172.8 km), and its yearly median moves from 7.2–7.6 km (2021–2022) to 9.1 km (2023–2025); La Silla has 240 seeing values of exactly 0 (left out as `nonpositive` by D89 item 2's hour values). Nothing is clipped.
 - **Who:** agent (provisional), within roadmap K8.
+
+## 2026-12-10 — CT session: Haslebacher (a) at Mauna Kea and San Pedro Mártir (roadmap K9f, ticket #114)
+
+### D102. Haslebacher (a) at the TMT sites: which coordinates, hours and figures (ticket #114; follows D57 item 9, D58, D61, D97)
+- **Context:** ticket #114 reruns #109's code-vs-code check (D97) at Mauna Kea and San Pedro Mártir on K2's TMT boxes, 2006–2007, gating each month's mean within 0.1 % (D19). Report: `reports/repro_haslebacher2022.md` §8.
+- **Evidence:** the TMT boxes hold monthly stores with 13 hours a day (Mauna Kea 04–16, San Pedro Mártir 02–14 UTC, D58), 29 levels and a 5 × 5 grid that contains both nearest points; Haslebacher et al.'s Table 1 coordinates (`configs/sites.yaml`, `haslebacher2022`) and TMT's own site coordinates (`tmt2009`) give the same nearest grid points, (19.75, −155.50) and (31.00, −115.50). Run on 2026-12-10: 48 of 48 months at −9.39 × 10⁻⁷, the arcsec-constant ratio.
+- **Choices (agent, provisional):**
+  1. **Site coordinates:** Table 1's (as their code and the Paranal set-up use), not TMT's; both give the same grid point, which a unit test checks against `era5_point`.
+  2. **Hours:** the `HourGrid` of the stored night hours, so the reader insists on exactly those hours (no missing or duplicate hour) rather than all 24. Both codes see the same hours, so the hour set doesn't matter for the check; no hour-set variant is run (the ticket says so).
+  3. **Grid fixed in commit `e6a214a`** before the first real-data run; the variant grid is D97's unchanged.
+  4. **One figure per site,** `reports/figures/haslebacher2022_monthly_<site>.png`; Paranal's figure moves from `haslebacher2022_monthly.png` to `haslebacher2022_monthly_paranal.png` (same content, regenerated). The notebook now runs all three sites (~5 min on the CT).
+- **Outcome:** passed, 48 of 48 months (D61's "passed").
+- **Who:** agent (provisional), within ticket #114 and D57 item 9.
