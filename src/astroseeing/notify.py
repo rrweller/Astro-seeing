@@ -84,7 +84,15 @@ def send_ntfy(url: str, message: str, title: str = "astro-seeing", priority: str
 
 
 def request_fields(request: dict[str, Any]) -> int:
-    """CDS cost of a stored request: variables × levels × times × days × months × years."""
+    """CDS cost of a stored request: variables × levels × times × days × months × years.
+
+    A MARS-style request (ERA5 complete, D128) names ``param``, ``levelist``, ``date``
+    and ``time`` instead, with ``/`` lists and ``to`` ranges; it is counted as such.
+    """
+    if "param" in request:
+        from astroseeing.download.requests import mars_fields
+
+        return mars_fields(request)
     n = 1
     for key in ("variable", "time", "day", "month", "year"):
         n *= max(1, len(request.get(key) or []))
