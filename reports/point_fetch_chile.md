@@ -17,6 +17,8 @@ Points: the grid points around each of the six Chile validation sites (`point_gr
 | Cerro Tolar | W070.25_S22.00, W070.25_S21.75, W070.00_S22.00, W070.00_S21.75 |
 | Cerro Tolonchar | W068.00_S24.00, W068.00_S23.75, W067.75_S24.00, W067.75_S23.75 |
 
+**The slots.** The time-series jobs and the main slot were told apart on the live job list, as D62 and D134 have it. K4's main-slot job stayed at the CDS for the whole of this work. The fetcher submits only when `active_timeseries_jobs()` is empty, and a job the list didn't name by `processID` would have counted there (D62 item 2). So the 84 submissions, with K4's job listed throughout, show that the list named each job's dataset. The CDS names of the four variables were checked on the live request form on 2026-12-10 (D113); this work didn't re-read the form, and the requests it accepted used those names.
+
 The main ERA5 slot was not used. Before the first request, `astro status` showed one main-slot job (K4's) and the time-series job list was empty. The manifest's `requests` table (the main slot) gained no row between 21:50 and the end of this work (its newest row is from 21:13 UTC, another session's).
 
 ## First requests, one at a time
@@ -45,7 +47,16 @@ Each file: a zip holding one NetCDF4 file (CF-1.7, converted from ERA5 GRIB by c
 | blh | 20 (1 in the first requests) | 21:53:12 | 22:26:07 | 17 / 25 / 56 |
 | check month (4 variables, Paranal) | 4 | 22:26:34 | 22:29:38 | 22 / 41 / 68 |
 
-"Submit to verified" covers the CDS queue, the run and the download (541 kB per 5-year file, 24 kB per check-month file). The CDS job states in the log show about 5–15 s as `accepted` before `running`. Verified to stored took about 1 s each. **84 requests in 37 min 41 s of wall time. There were no rejections, lost jobs, retries or failed checks** (`ts_events`: 84 each of planned, submitted, verified and stored; no failed or rejected event).
+"Submit to verified" covers the CDS queue, the run and the download (541 kB per 5-year file, 24 kB per check-month file). Verified to stored took about 1 s each.
+
+**Queue and run times per request.** These come from the CDS job states in the command logs (`logs/k10a_*.log` on the CT). The fetcher polls every 5 s, so each time is good to about ±5 s.
+
+| Requests | Queue: submitted to first seen `running` (s), min / median / max | Run: `running` to `successful` (s) | Submitted to `successful` (s) |
+|---|---|---|---|
+| 80 Chile | 11 / 15 / 66 (54 requests seen running) | 5 / 6 / 11 | 13 / 20 / 71 |
+| 4 check month | 17 / 31.5 / 46 (2 seen running) | 6 / 6.5 / 7 | 19 / 38 / 65 |
+
+The other requests went from `accepted` to `successful` between two polls. **84 requests in 37 min 41 s of wall time. There were no rejections, lost jobs, retries or failed checks** (`ts_events`: 84 each of planned, submitted, verified and stored; no failed or rejected event).
 
 ## Stores: every grid point and variable
 
@@ -123,7 +134,7 @@ At the hours the Chile single-level stores hold (`/data/astro/era5/sl/chile@vars
 | Cerro Tolar | 4 | 94,952 | **0** |
 | Cerro Tolonchar | 4 | 94,952 | **0** |
 
-At every point, the largest shortfall max(lcc, mcc, hcc) − tcc over all hours is 0.0: total cloud is never below the largest layer, not even by rounding. The two shared points count for both Paranal and Armazones.
+A site's count adds up the hours of all its surrounding points, so a point shared by Paranal and Armazones counts for both; the per-point counts are in the JSON (`consistency.per_point`). At every point, the largest shortfall max(lcc, mcc, hcc) − tcc over all hours is 0.0: total cloud is never below the largest layer, not even by rounding. The two shared points count for both Paranal and Armazones.
 
 ## Provenance
 

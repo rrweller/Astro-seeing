@@ -106,3 +106,43 @@ def test_total_at_least_the_largest_layer_is_never_counted(rows):
     assert 0 <= c.below <= c.hours - c.nan_hours
     lifted = np.maximum(tcc, np.maximum.reduce([lcc, mcc, hcc]))
     assert count_total_below_layers(lifted, lcc, mcc, hcc).below == 0
+
+
+def test_a_repeated_point_hour_is_refused_not_overwritten():
+    with pytest.raises(ValueError, match="2017-06-01T01:00Z"):
+        compare_hourly([T0, T0 + H, T0 + H], [1.0, 2.0, 3.0], [T0, T0 + H], [1.0, 2.0])
+
+
+def test_grid_point_series_refuses_a_box_coordinate_given_twice():
+    arrays = {"time": np.array([T0]), "latitude": np.array([-24.75, -24.75]),
+              "longitude": np.array([-70.5]), "sp": np.zeros((1, 2, 1))}  # fmt: skip
+    with pytest.raises(KeyError, match="2 latitudes"):
+        grid_point_series(arrays, "sp", lon=-70.5, lat=-24.75)
+
+
+finite = st.floats(-1e5, 1e5, allow_nan=False, width=32)
+
+
+@given(st.lists(finite, min_size=1, max_size=48), st.randoms(use_true_random=False))
+def test_the_comparison_ignores_the_grid_order_and_a_series_matches_itself(vals, rnd):
+    t = T0 + H * np.arange(len(vals))
+    v = np.array(vals, np.float32)
+    assert compare_hourly(t, v, t, v).max_abs_diff == 0.0
+    shifted = v + np.float32(1.0)
+    order = list(range(len(vals)))
+    rnd.shuffle(order)
+    a = compare_hourly(t, v, t, shifted)
+    b = compare_hourly(t, v, t[order], shifted[order])
+    assert (a.hours, a.max_abs_diff, a.missing_in_point) == (b.hours, b.max_abs_diff, 0)
+
+
+@given(st.integers(1, 5), st.integers(1, 5), st.data())
+def test_grid_point_series_returns_the_asked_column_of_a_box(nlat, nlon, data):
+    lat = -20.0 - 0.25 * np.arange(nlat)
+    lon = -71.0 + 0.25 * np.arange(nlon)
+    v = np.arange(3 * nlat * nlon, dtype=np.float32).reshape(3, nlat, nlon)
+    i = data.draw(st.integers(0, nlat - 1))
+    j = data.draw(st.integers(0, nlon - 1))
+    arrays = {"time": T0 + H * np.arange(3), "latitude": lat, "longitude": lon, "sp": v}
+    _, s = grid_point_series(arrays, "sp", lon=float(lon[j]), lat=float(lat[i]))
+    assert s.tolist() == v[:, i, j].tolist()
