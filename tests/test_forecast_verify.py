@@ -132,6 +132,8 @@ def test_an_old_manifest_gains_the_forecast_tables_and_nothing_else_changes(tmp_
         "forecast_paranal_nights",  # the Paranal check (D90)
         "forecast_paranal_refused",
         "forecast_paranal_reports",
+        "terrain_tiles",  # GLO-30 tiles for the sites (D114)
+        "terrain_tile_lists",
     }
     assert {k: after_schema[k] for k in before_schema} == before_schema
     assert after_rows == before_rows
