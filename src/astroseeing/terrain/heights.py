@@ -8,7 +8,7 @@ spec #128 Implementation Decision 2; D69 item 8; choices in D114).
   from its stored tile (``SiteTiles.height``) and writes it into the committed heights
   file with its provenance, as the forecast does for its saved places (D75). It logs
   each height's difference from the site's published elevation, flagged above the
-  limit. A site whose height can't be read gets no entry and keeps any it had.
+  limit. A site whose height can't be read gets no entry (an earlier one is removed).
 """
 
 from __future__ import annotations
@@ -106,8 +106,9 @@ def write_site_heights(settings: TerrainSettings, tiles: SiteTiles) -> HeightsRe
     """Read every listed site's height and write the heights file (atomically, once).
 
     Entries already in the file for other sites are kept; a site whose height can't
-    be read (its tile missing or not stored) is listed in ``failed`` and its entry, if
-    any, is left as it was. Nothing is written if no site's height could be read.
+    be read (its tile missing, not stored or refused) is listed in ``failed``, gets no
+    entry, and loses any earlier one (logged), so the file never holds a height that
+    can't be read now.
     """
     written, failed = [], {}
     for site in settings.sites:
@@ -118,8 +119,8 @@ def write_site_heights(settings: TerrainSettings, tiles: SiteTiles) -> HeightsRe
             log.error("%s: no height written: %s", site.key, e)
             continue
         written.append(_compare(site, h, settings.flag_published_difference_m))
-    if written:
-        _write(settings, written)
+    if written or (failed and settings.heights_file.exists()):
+        _write(settings, written, failed)
     return HeightsResult(written, failed)
 
 
@@ -170,17 +171,24 @@ def _written_by(settings: TerrainSettings, site: Site, git: dict, versions: dict
     }
 
 
-def _write(settings: TerrainSettings, written: list[HeightWritten]) -> None:
+def _write(settings: TerrainSettings, written: list[HeightWritten],
+           failed: dict[str, str]) -> None:  # fmt: skip
     path = settings.heights_file
     old = (yaml.safe_load(path.read_text()) or {}).get("sites", {}) if path.exists() else {}
     by_key = {s.key: s for s in settings.sites}
     new = dict(old)
+    for key in failed:  # a height that can't be read now is not kept from an earlier run
+        if new.pop(key, None) is not None:
+            log.warning("%s: earlier entry removed from %s; its height can't be read now",
+                        key, path)  # fmt: skip
     git, versions = git_state(), software_versions()
     for w in written:
         site = by_key[w.height.site]
         new[site.key] = _entry(site, w, _written_by(settings, site, git, versions))
     # entries keep their place; sites new to the file follow, in the site list's order
-    order = list(old) + [s.key for s in settings.sites if s.key in new and s.key not in old]
+    order = [k for k in old if k in new] + [
+        s.key for s in settings.sites if s.key in new and s.key not in old
+    ]
     body = yaml.safe_dump({"sites": {k: new[k] for k in order}}, sort_keys=False,
                           allow_unicode=True, width=100)  # fmt: skip
     text = _HEADER + body

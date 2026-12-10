@@ -569,3 +569,17 @@ def test_a_hung_nas_stops_the_command_with_a_clear_message(world, ct, settings_f
     assert code == 1
     assert "did not respond" in capsys.readouterr().err
     assert world.bucket.requests == []
+
+
+def test_a_site_whose_height_now_fails_loses_its_earlier_entry(world, settings, caplog):
+    world.put(59, 9)
+    world.put(-25, -71, cols=36)
+    tiles = world.tiles()
+    tiles.fetch(settings.sites)
+    write_site_heights(settings, tiles)
+    (world.root / f"{tile_name(59, 9)}.tif").write_bytes(b"changed")  # now refused
+    with caplog.at_level(logging.WARNING, logger="astroseeing.terrain.heights"):
+        result = write_site_heights(settings, tiles)
+    assert list(result.failed) == ["test/kongsberg"]
+    assert list(_read(settings.heights_file)["sites"]) == ["test/paranal"]
+    assert any("earlier entry removed" in r.getMessage() for r in caplog.records)
