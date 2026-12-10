@@ -32,7 +32,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C23` · **blocked** · cloud · Cloud at a site, on the site model series · [#134](https://github.com/rrweller/Astro-seeing/issues/134)
 
-- `C24` · **in-progress** · cloud · Experiment tools: thinning, good-night counts, cloud scores · [#133](https://github.com/rrweller/Astro-seeing/issues/133)
+- `C24` · **review** · cloud · Experiment tools: thinning, good-night counts, cloud scores · [#133](https://github.com/rrweller/Astro-seeing/issues/133), PR [#170](https://github.com/rrweller/Astro-seeing/pull/170)
 
 - `C25` · **blocked** · cloud · The W71 ground-layer series for calibration stage 2 · [#135](https://github.com/rrweller/Astro-seeing/issues/135)
 
@@ -215,7 +215,7 @@ flowchart LR
   %% ---
   class C23 blocked
   %% ---
-  class C24 inprogress
+  class C24 review
   %% ---
   class C25 blocked
   %% ---
