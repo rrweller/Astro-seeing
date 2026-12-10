@@ -36,11 +36,13 @@ apart; abandoned runs; raw files deleted once final), and ``verify.rules`` holds
 rules themselves. A tick starts downloads only within its fetch budget (ticket #159,
 D132): ``run_rules.tick_fetch_budget_s`` from its start and ``model_fetch_budget_s``
 from when it reaches each model in each area, so a slow host spreads a run over several
-ticks and every tick still publishes. A late run is logged (and listed in the report),
-never alerted. A failed run is not fetched again. An area with no saved place is not
-fetched: the map covers the default saved place's area only (``latest.json`` has one
-grid). A processed run of a global model in that area also stores its latest area grid
-(``store.areas``) for the map.
+ticks and every tick still publishes. Each area has a share of it
+(``area_fetch_reserve_s``, ticket #163, D133); a model's open runs are worked oldest
+first; and a run is processed once its slices are done, not after each one. A late run
+is logged (and listed in the report), never alerted. A failed run is not fetched again.
+An area with no saved place is not fetched: the map covers the default saved place's
+area only (``latest.json`` has one grid). A processed run of a global model in that area
+also stores its latest area grid (``store.areas``) for the map.
 
 Alerts (ticket #61, D82; ``forecast.alerts``): the tick checks ``/staging``'s free space
 before any fetch, and after publishing fetches the served ``latest.json`` (spec step 9)
@@ -51,6 +53,7 @@ last, which the download watcher checks for "no tick for 1 h".
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import fcntl
 import json
@@ -323,10 +326,12 @@ def _tick(
         areas, map_area.id, fetch_until,
     )  # fmt: skip
     picks, worked = {}, []
-    for area in settings.areas.values():
+    fetching = [a for a in settings.areas.values() if any(p.area == a.id for p in places.values())]
+    for k, area in enumerate(fetching):
         area_places = [p for p in places.values() if p.area == area.id]
-        if not area_places:
-            continue
+        # each area's share of the budget (ticket #163, D133)
+        area_work = dataclasses.replace(work, fetch_until=fetch_until.for_area(
+            settings.run_rules.area_fetch_reserve_s, len(fetching) - 1 - k))  # fmt: skip
         for model_id in area.models:
             adapter = adapters.get(model_id)
             if adapter is None:
@@ -335,7 +340,7 @@ def _tick(
             worked.append((model, area.id))
             if model_id not in picks:  # one host check per model and tick
                 picks[model_id] = pick_host(model, adapter, records, settings.run_rules, now)
-            report.runs += work.work_model(model, area, area_places, picks[model_id])
+            report.runs += area_work.work_model(model, area, area_places, picks[model_id])
             report.late += _late(model, area.id, records, settings, now)
 
     # 4-5: the place files, the map layers and latest.json, published when anything changed

@@ -46,6 +46,8 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `F1-22` · **in-progress** · CT · CT: the 28-night run, size report and reports/f1.md · [#71](https://github.com/rrweller/Astro-seeing/issues/71)
 
+- `F1-27` · **in-progress** · CT · Every tick bounded and every run finished while DWD is slow · [#163](https://github.com/rrweller/Astro-seeing/issues/163)
+
 - `K3` · **needs-you** · CT · TMT login · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
 - `K4` · **blocked** · CT · One model-level (ERA5 complete) test request · [#16](https://github.com/rrweller/Astro-seeing/issues/16)
@@ -147,6 +149,7 @@ flowchart LR
     K15["K15 · Freeze #125"]
     K16["K16 · Held-out run, calibration report #126"]
     F1_22["F1-22 · 28-night run, F1 report #71"]
+    F1_27["F1-27 · Ticks bounded, runs finished #163"]
   end
   C26 --> K4 --> K7
   K6 --> K7
@@ -239,6 +242,8 @@ flowchart LR
   class C26 ready
   %% ---
   class F1_22 inprogress
+  %% ---
+  class F1_27 inprogress
   %% ---
   class K3 needsyou
   %% ---
@@ -361,6 +366,7 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K15 | K14, your ground-layer choice (#124), K9b–K9g (every reproduction landed), K10f (the terrain experiment) | no |
 | K16 | K15 (your merge of its PR is the freeze) | no |
 | F1-22 | — | no |
+| F1-27 | — | no |
 
 ## Reserved D-numbers
 
@@ -376,6 +382,7 @@ Parallel sessions would otherwise take the same number.
 | D120–D127 | K10a to K10h, in order |
 | D128 | C26 |
 | D92 | F1-22 |
+| D133 | F1-27 |
 
 - D67 is this roadmap process; D70 is deleting finished items; D93 is agents merging into `dev` and the coordinator; D131 makes agent merges the default.
 - When an item is deleted, its row here goes too: its number is then on `dev`.
@@ -578,6 +585,20 @@ Skills: this message starts implement, and ticket #149 is its spec. Build test-f
 You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, ticket #149 with its comments, ticket #16 (the CT test this unblocks) and its latest comment, and decisions D29, D39, D50, D59 (item 2) and D63. Also read src/astroseeing/download/requests.py (RequestSpec, measurement_request), the plan-measure command in src/astroseeing/cli.py, src/astroseeing/verify/grib.py, notify.request_fields, configs/era5.yaml, docs/ct_runbook.md §7 and their tests with the fake CDS backend.
 
 Task: work ticket #149. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. The CDS's cost estimator fails for this dataset, so the request format must rest on ECMWF's own documentation for retrieving ERA5 complete through the CDS API: cite the page, after checking it loads and says what you cite, and say in the PR which parts only the CT's first real request (K4) can confirm. Pressure-level and single-level behaviour stays exactly as it is. Log non-trivial choices as D128 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #149. Merge it yourself (D93, D131): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #149 with a comment linking the PR, and do the handoff's after-merge steps (K4 then becomes ready).
+```
+
+### F1-27. CT: every tick bounded and every run finished while DWD is slow
+
+Ticket [#163](https://github.com/rrweller/Astro-seeing/issues/163). Doesn't need you: you approved landing it during the 28-night run (2026-12-10, #71). Started in the F1-22 session.
+
+```text
+Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is F1-27.
+
+Skills: mattpocock-skills:tdd for the changes; mattpocock-skills:code-review on your branch against origin/dev before merging.
+
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /staging and the manifest. Read AGENTS.md, CLAUDE.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, D92, D132 and ticket #163 with its comments, and #71's comments from 2026-12-09 on. Run git fetch origin and branch from origin/dev.
+
+Task: work ticket #163. Its acceptance criteria are the bar. Log non-trivial choices as D133 (reserved for this item). Run the full test suite and ruff, then open a PR into dev that closes #163. Merge it yourself (D93, D131), then fast-forward the live checkout between ticks after D92 item 2.3's check, log the pull on #71 with the new night 1, and do the handoff's after-merge steps.
 ```
 
 ### F1-22. CT: the 28-night run, size report and reports/f1.md

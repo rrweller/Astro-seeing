@@ -85,7 +85,9 @@ class RunWork:
         self, model: Model, area: Area, places: list[Place], pick: HostPick
     ) -> list[dict]:
         """Record the newest published run, then work every open run of the model in
-        the area, newest first; return one entry per run whose state changed."""
+        the area, oldest first, so a slow run is finished rather than abandoned when a
+        newer one completes (ticket #163, D133); return one entry per run whose state
+        changed."""
         rec = self.records
         if pick.newest is not None:
             have = rec.newest(model.id, area.id)
@@ -94,7 +96,7 @@ class RunWork:
         out = []
         # one budget for all of this model's runs in this area, and never past the tick's
         deadline = self.fetch_until.sooner(self.settings.run_rules.model_fetch_budget_s)
-        for run in rec.runs_in(model.id, area.id, OPEN_STATES):
+        for run in reversed(rec.runs_in(model.id, area.id, OPEN_STATES)):  # oldest first
             status = step_status(run.steps_expected, rec.tries(run.id), self.settings.run_rules)
             if run.state == "partial" and status.final:
                 continue  # done: out of tries for its missing steps
@@ -129,14 +131,14 @@ class RunWork:
         ref = RunRef(model.id, run.run_time)
         dest = self.raw_dir(ref, area.id)
         steps = run.steps_expected
-        new, tried = [], False
+        new, tried, waiting = [], False, False
         ready = (
             [] if pick.adapter is None else ready_steps(steps, rec.tries(run.id), rules, self.now)
         )
         if ready and deadline.passed():
             log.info("%s %s %s: the fetch budget is used up; %d step(s) wait for a later tick",
                      model.id, area.id, ref.label, len(ready))  # fmt: skip
-            ready = []
+            ready, waiting = [], True
         if ready and not self._enough_disk(ref):
             ready = []
         if ready:
@@ -151,6 +153,7 @@ class RunWork:
             for f in got.files:  # a failed step's other files too: fetched again whole
                 rec.add_file(run.id, f, at=self.now)
             if got.not_reached:
+                waiting = True
                 log.info("%s %s %s: fetch budget reached; %d of %d step(s) wait for a later "
                          "tick", model.id, area.id, ref.label, len(got.not_reached),
                          len(ready))  # fmt: skip
@@ -176,8 +179,10 @@ class RunWork:
 
         status = step_status(steps, rec.tries(run.id), rules)
         run = rec.get(run.id)
-        if status.untried and run.state not in ("fetched", "verified"):
-            return None  # processed once every step has had a try (ticket #159)
+        if (status.untried or waiting) and run.state not in ("fetched", "verified"):
+            # processed once every step has had a try (ticket #159), and not in a tick
+            # that left ready steps for later: once, when the slices are done (#163)
+            return None
         if new or run.state in ("fetched", "verified") or (tried and status.final):
             return self._process(run, ref, area, places, status, dest)
         if tried and run.state == "partial":  # a retry failed: keep the reasons current

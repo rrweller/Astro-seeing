@@ -227,9 +227,11 @@ class IconEuAdapter:
         """Download the whole-domain files of these steps (the cut to ``area`` is
         ``read``'s). A failed file leaves its step missing with the reason, and the rest
         of that step isn't asked for; without the model ground or the cell centres no step
-        is usable. A step is started only while ``deadline`` hasn't passed (the steps
-        after it are ``not_reached``); the ground and cell centres in ``have`` and still on
-        disk are not downloaded again (ticket #159)."""
+        is usable. A file is asked for only while ``deadline`` hasn't passed: the step it
+        belongs to and every step after it are then ``not_reached``, and the files already
+        got are in the result, so one slow step can't hold the tick (ticket #163, D133).
+        Any file in ``have`` and still on disk, a step's or the run's, is not downloaded
+        again, so a step cut off part-way resumes where it stopped (tickets #159, #163)."""
         files: list[FetchedFile] = []
         missing: dict[int, str] = {}
         steps_h = tuple(steps_h)
@@ -237,10 +239,14 @@ class IconEuAdapter:
             return FetchResult(run, area.id, Path(dest_dir), (), steps_h, {}, steps_h)
         plan = self.file_plan(run, steps_h)
         held = {Path(p) for p in have}
-        for f in plan[:RUN_FILES]:
+
+        def holds(f: IconFile) -> bool:  # fetched by an earlier tick, recorded there
             path = Path(dest_dir) / f.filename
-            if path in held and path.is_file():
-                continue  # fetched by an earlier tick of this run, and recorded there
+            return path in held and path.is_file()
+
+        for f in plan[:RUN_FILES]:
+            if holds(f):
+                continue
             try:
                 files.append(self._download(f, dest_dir))
             except HttpError as e:
@@ -250,16 +256,13 @@ class IconEuAdapter:
                 # records and deletes them and counts their bytes
                 return FetchResult(run, area.id, Path(dest_dir), tuple(files), steps_h, missing)
         not_reached: list[int] = []
-        started = None
         for f in plan[RUN_FILES:]:
-            if f.step in not_reached:
+            if f.step in not_reached or f.step in missing:
+                continue  # stopped, or one of the step's files failed: missing anyway
+            if holds(f):
                 continue
-            if f.step != started:  # the first file of a step: start it, or stop here
-                if stop_before(deadline, f.step, not_reached):
-                    continue
-                started = f.step
-            if f.step in missing:
-                continue  # one of the step's files failed: the step is missing anyway
+            if stop_before(deadline, f.step, not_reached):
+                continue  # checked before each file asked for (ticket #163)
             try:
                 files.append(self._download(f, dest_dir))
             except HttpError as e:

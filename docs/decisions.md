@@ -1833,3 +1833,28 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
   7. **Reusable set-up:** `SiteSetup(site, lat, lon, region, static_region, start_level_hpa, first_month, last_month, hours)` points the module at another site's stores, start level, period and hour grid. Ticket #114 adds Mauna Kea and San Pedro Mártir to `SITES`.
 - **Outcome:** passed, 22 of 22 months (D61's "passed").
 - **Who:** agent (provisional), within ticket #109 and D57 item 9.
+
+## 2026-12-10 — CT session: every tick bounded and every run finished while DWD is slow (roadmap F1-27, ticket #163)
+
+### D133. A per-file deadline for ICON-EU, no processing mid-slice, each area's share of the budget, and oldest run first (ticket #163; follows D132, D92 item 2.5)
+- **Context:** on 2026-12-09 DWD served 2–12 s a file all day, and D132's budget didn't hold:
+  - eight ticks ran 17–35 min, because one ICON-EU step (106 files), once started, ran up to 21 min. The page went 48.5 min without a set.
+  - three runs were abandoned with no alert: ICON-EU 00z (3607 of 5197 files) and 12z (4667), both when a newer run completed, and IFS paranal 00z, which got no budget for 17 ticks. Under D92 item 2.5 each one restarts F1's 28-night count, and Riley confirmed they do (2026-12-10, #71).
+  - after a timeout on its run file `CLON` failed all 49 steps at once, ICON-EU's 06z run was processed as `partial` in 22 ticks running, ~1–2 min each, out of the shared budget.
+  - Riley asked for the fix to land at once (2026-12-10): the count had already restarted, so the pull that D92 item 2.3 counts costs no extra nights.
+- **Choices (agent, provisional, within the ticket's frame):**
+  1. **ICON-EU checks the deadline before each file**, not each step (D132 item 2's granularity, kept for GFS, IFS and MEPS, whose steps are one or two requests). A step cut off part-way is `not_reached`: no try counted, and the files it got are returned and recorded. Any file of the run in `have` and still on disk is no longer downloaded, step files included, not only the run files (D132 item 7). So a cut-off step resumes where it stopped, and a retried step after a failure fetches only what it lacks. A tick's ICON-EU fetching then ends at most one file after its deadline: the longest single file on 2026-12-09 took 148 s.
+     - *Rejected:* a second, later deadline for "a step may run until …". It would be another value to tune, and it still lets one step run for minutes.
+  2. **A run isn't processed in a tick that left any of its ready steps for later**: steps not reached, or the budget already gone before its fetch. D132 item 5 held back only untried steps. A run whose steps all failed once has no untried step, so each slice of its retries triggered processing. A tick that reaches every ready step processes as before, `partial` included, so a fast host's GFS, IFS or MEPS run with one failing step is still shown at once, without waiting for its retries.
+  3. **Each area's share:** a new `run_rules.area_fetch_reserve_s`, set to 120.
+     - An area stops starting downloads at the shared deadline minus the reserve for each area after it: Kongsberg at 360 s.
+     - Once the tick reaches an area, it may start downloads for at least the reserve, even after the shared deadline: Paranal always gets ≥ 120 s. Within an area, the 240 s model budget still applies.
+     - The settings refuse a negative reserve, or one that leaves the first area no time.
+     - *Worst tick:* Kongsberg fetches until 360 s plus one file (~150 s on 2026-12-09's worst), then processes ICON-EU (~180 s, once a run under item 2), then Paranal's ≥ 120 s plus one step, then the map and publishing (~60 s). That's ~870–900 s, so a tick can still pass 15 min on a day like 2026-12-09. A tick over 15 min isn't on D92 item 2's list, and the 1 h page rule (item 2.4) has a wide margin. The tick lengths are checked daily on #71.
+     - *Rejected:* alternating the area order each tick, which halves Kongsberg's time on every other tick, and a per-area fixed split, which caps Kongsberg even when Paranal has nothing to fetch.
+  4. **A model's open runs are worked oldest first** (newest first since F1, D79). A slow run now finishes before the newer one starts, instead of waiting until the newer one completes and then being abandoned.
+     - *Cost:* on a slow day the newest ICON-EU run is shown later, after the remaining slices of the one before it.
+     - *Why:* an abandoned run restarts the 28-night count (D92 item 2.5, Riley 2026-12-10); a later run doesn't.
+     - The abandon rule itself is unchanged (D51 item 7, D79 item 5): a newer complete run, or 4 h before the online window ends.
+- **Not changed:** the budgets' values (480 s and 240 s), what late, stale, partial, failed and abandoned mean, and the alerts. Abandoned runs still raise no alert.
+- **Who:** agent (provisional). Riley approved landing the fix during the run (2026-12-10). The values are in `configs/forecast.yaml`.
