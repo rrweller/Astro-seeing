@@ -46,7 +46,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K10a` · **ready** · CT · Fetch surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites, 2021–2025 · [#136](https://github.com/rrweller/Astro-seeing/issues/136)
 
-- `K10b` · **in-progress** · CT · GLO-30 tiles and site heights for the experiment sites · [#137](https://github.com/rrweller/Astro-seeing/issues/137)
+- `K10b` · **needs-you** · CT · GLO-30 tiles and site heights for the experiment sites · needs you: choose how to fix five Chile site positions (heights 90–370 m low), PR [#185](https://github.com/rrweller/Astro-seeing/pull/185) · [#137](https://github.com/rrweller/Astro-seeing/issues/137)
 
 - `K10c` · **ready** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag (asks you if its check fails) · [#138](https://github.com/rrweller/Astro-seeing/issues/138)
 
@@ -181,7 +181,7 @@ flowchart LR
   %% ---
   class K10a ready
   %% ---
-  class K10b in-progress
+  class K10b needs-you
   %% ---
   class K10c ready
   %% ---
