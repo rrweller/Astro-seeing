@@ -284,8 +284,8 @@ journalctl -u astro-web -n 20; tail /var/log/astro-web/access.log
 journalctl -u astro-forecast -n 20; tail logs/forecast_tick.log
 ```
 
-**The 28-night run (F1-22, D92), nights of 2026-12-07 to 2027-01-03; its rules hold until
-18:00 UTC on 2027-01-08:** any manual step on the forecast restarts F1's count (D92 item 2).
+**The 28-night run (F1-22, D92), nights of 2026-12-11 to 2027-01-07 (restarted, D92 item 6);
+its rules hold until 18:00 UTC on 2027-01-12:** any manual step on the forecast restarts F1's count (D92 item 2).
 Before fast-forwarding the live checkout, run the check in D92 item 2.3. If it says the
 pull changes what the tick runs, ask Riley first, because the pull restarts the count. If
 it doesn't, pull but skip the update steps' `systemctl restart astro-notify` and any `pixi
