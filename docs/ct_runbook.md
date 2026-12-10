@@ -293,6 +293,16 @@ self-update`. Either way, log the pull as a comment on ticket #71. Don't restart
 redeploy anything in this section, edit `/staging/forecast/`, run a tick or an ESO fetch
 by hand, or switch the checkout's branch. Read-only commands are fine: `astro forecast
 status`, and `astro forecast size-report` with `--out` pointing into a worktree.
+Until then, CT sessions work in their own `git worktree` of `origin/dev`, with `pixi install
+--locked` there, and never check out, branch or commit in `/home/astro-seeing` (pull it only as above)
+(D92 item 7: Riley chose the separate copy on 2026-12-10; the rest of this paragraph is the
+agent's reading). That includes roadmap status commits: make them in the worktree and push
+them from there. A worktree shares the manifest and `/staging`, but has its own `logs/`. So:
+- don't run a tick, `astro web deploy` or a Paranal `astro eso fetch`/`eso night` from it.
+  Anything D92 item 2 lists counts the same there;
+- keep `/staging` well above the tick's 20 GB free-space guard (`staging_min_free_gb`);
+- copy the worktree's `logs/` into the live `logs/` before removing the worktree;
+- work that needs `astro-boxes` on newer code waits, because the unit runs the live checkout.
 
 Live checks (F1-21): `astro-web` starts (if it fails with `226/NAMESPACE`, the
 unprivileged CT can't set up the sandbox: see the next paragraph);
