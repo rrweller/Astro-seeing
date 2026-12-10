@@ -50,11 +50,14 @@ from astroseeing.qc import QCCounts
 
 OVERLAP_RULES = ("random", "maximum", "max-random", "exp-random")
 
+#: The rule used when none is named; it stays ``max-random`` until Riley decides (D6).
+DEFAULT_OVERLAP_RULE = "max-random"
+
 #: Decorrelation length (m) of ``exp-random`` when none is given (D59 item 6, D69 item 7).
 DEFAULT_DECORRELATION_LENGTH_M = 2000.0
 
 
-def _resolve_decorrelation_length(rule: str, decorrelation_length_m: float | None) -> float | None:
+def resolve_decorrelation_length(rule: str, decorrelation_length_m: float | None) -> float | None:
     """The length ``exp-random`` uses (default 2 km); refuse one given to another rule."""
     if rule != "exp-random":
         if decorrelation_length_m is not None:
@@ -86,7 +89,7 @@ def clean_cloud_fraction(
 
 def suffix_cover(
     cc: np.ndarray,
-    rule: str = "max-random",
+    rule: str = DEFAULT_OVERLAP_RULE,
     z_m: np.ndarray | None = None,
     decorrelation_length_m: float | None = None,
 ) -> np.ndarray:
@@ -99,7 +102,7 @@ def suffix_cover(
     """
     if rule not in OVERLAP_RULES:
         raise ValueError(f"rule must be one of {OVERLAP_RULES}, got {rule!r}")
-    L = _resolve_decorrelation_length(rule, decorrelation_length_m)
+    L = resolve_decorrelation_length(rule, decorrelation_length_m)
     cc = np.asarray(cc, dtype=np.float64)
     if rule == "exp-random":
         if z_m is None:
@@ -175,7 +178,7 @@ def cloud_cover_above(
     cc: np.ndarray,
     z_m: np.ndarray,
     level_valid: np.ndarray | None = None,
-    rule: str = "max-random",
+    rule: str = DEFAULT_OVERLAP_RULE,
     qc: QCCounts | None = None,
     decorrelation_length_m: float | None = None,
 ) -> np.ndarray:
@@ -193,7 +196,7 @@ def cloud_cover_above(
         ``exp-random`` only: L in metres, default ``DEFAULT_DECORRELATION_LENGTH_M``.
         Refused (``ValueError``) with any other rule, and when not finite and > 0.
     """
-    _resolve_decorrelation_length(rule, decorrelation_length_m)  # refuse before counting into qc
+    resolve_decorrelation_length(rule, decorrelation_length_m)  # refuse before counting into qc
     ccc = clean_cloud_fraction(cc, level_valid, qc)
     z = np.asarray(z_m, dtype=np.float64)
     cover = suffix_cover(ccc, rule, z_m=z, decorrelation_length_m=decorrelation_length_m)

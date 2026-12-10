@@ -209,10 +209,7 @@ class _Store:
 
     @property
     def content_sha256(self) -> str:
-        h = self.group.attrs.get("content_sha256")
-        if not h:
-            raise SiteReadError(f"{self.path}: no content_sha256 attribute")
-        return str(h)
+        return _store_hash(self.group, self.path)
 
     def axes(self) -> tuple[np.ndarray, np.ndarray]:
         """Distinct latitudes and longitude offsets present."""
@@ -472,3 +469,141 @@ def _check_hours(times: np.ndarray, want: np.ndarray) -> None:
         raise SiteReadError(
             f"{extra.size} hours not in the expected hour grid, first {_iso(int(extra[0]))}"
         )
+
+
+# --- surface values at one grid point (#134, D117) ---------------------------------------
+
+
+@dataclass
+class SurfaceSeries:
+    """Single-level values at one grid point, one array per variable, in time order."""
+
+    point: tuple[float, float]  # (lat, lon), lon in −180..180
+    times: np.ndarray  # datetime64[s]
+    values: dict[str, np.ndarray]  # CDS variable name → (ntime,), as stored (float32)
+    inputs: tuple[StoreRef, ...]
+
+
+def single_level_short_names() -> dict[str, str]:
+    """CDS single-level variable name → the short name the area stores use for it
+    (``configs/era5.yaml``, e.g. ``2m_temperature`` → ``2t``)."""
+    from astroseeing.config import load_config
+
+    sl = load_config("era5")["datasets"]["sl"]["variables"]
+    return {name: v["short_name"] for name, v in sl.items()}
+
+
+def _grid_point(lat: float, lon: float) -> tuple[float, float]:
+    return (
+        float(np.round(lat, COORD_DECIMALS)),
+        float(np.round(_wrap(np.array(lon)), COORD_DECIMALS)),
+    )
+
+
+def _store_hash(group: Any, path: Path) -> str:
+    h = group.attrs.get("content_sha256")
+    if not h:
+        raise SiteReadError(f"{path}: no content_sha256 attribute")
+    return str(h)
+
+
+def _point_store_part(
+    group: Any, path: Path, point: tuple[float, float], start_s: int, end_s: int
+) -> tuple[str, np.ndarray, np.ndarray] | None:
+    """(CDS variable, times, values) in range from a point-fetch store (D62, D113), or
+    ``None`` when it holds another grid point or no hour in range."""
+    p = group.attrs.get("point") or {}
+    if "lat" not in p or "lon" not in p or "variable" not in group.attrs:
+        raise SiteReadError(f"{path}: neither a grid, a cells nor a point-fetch store")
+    if _grid_point(p["lat"], p["lon"]) != point:
+        return None
+    t_all = np.asarray(group["time"][...], dtype=np.int64)
+    sel = (t_all >= start_s) & (t_all < end_s)
+    if not sel.any():
+        return None
+    values = np.asarray(group[group.attrs["short_name"]][...])[sel]
+    return str(group.attrs["variable"]), t_all[sel], values
+
+
+def read_surface(
+    stores: Sequence[Path],
+    *,
+    lat: float,
+    lon: float,
+    variables: Sequence[str],
+    start: dt.datetime | np.datetime64 | str,
+    end: dt.datetime | np.datetime64 | str,
+    expected: HourGrid | None = None,
+    data_root: Path | None = None,
+) -> SurfaceSeries:
+    """Single-level ``variables`` (CDS names, e.g. ``total_cloud_cover``) at the grid
+    point (``lat``, ``lon``) over [start, end).
+
+    ``stores`` may mix the area's single-level stores (either layout, short names as in
+    ``configs/era5.yaml``) and point-fetch stores (one grid point and variable each). A
+    store is read for a variable when it holds that variable at this point and an hour
+    in range; a store without the point is skipped. Each variable's hours are checked
+    against ``expected`` as :func:`read_site` checks pressure levels: a duplicate,
+    missing or unexpected hour raises :class:`SiteReadError` naming the variable, the
+    point and the first offending hour. A variable that no store holds at the point
+    raises naming both. Values are returned as stored: nothing is blended or filled.
+    """
+    import zarr
+
+    start_s, end_s = _unix_s(start), _unix_s(end)
+    if end_s <= start_s:
+        raise ValueError("end must be after start")
+    expected = expected or HourGrid()
+    shorts = single_level_short_names()
+    unknown = [v for v in variables if v not in shorts]
+    if unknown:
+        raise ValueError(
+            f"{unknown} not a single-level variable of configs/era5.yaml; known: {sorted(shorts)}"
+        )
+    point = _grid_point(lat, lon)
+    here = Stencil.of([point[0]], [0.0])
+    parts: dict[str, list[tuple[np.ndarray, np.ndarray]]] = {v: [] for v in variables}
+    refs: list[StoreRef] = []
+    for path in stores:
+        g = zarr.open_group(str(path), mode="r", zarr_format=3)
+        names = {n for n, _ in g.arrays()}
+        if "cell_lat" not in names and "latitude" not in names:
+            got = _point_store_part(g, Path(path), point, start_s, end_s)
+            if got is None or got[0] not in parts:
+                continue
+            parts[got[0]].append((got[1], got[2]))
+        else:
+            store = _Store.open(path, point[1])
+            wanted = [v for v in variables if shorts[v] in store.names]
+            t_all = np.asarray(store.group["time"][...], dtype=np.int64)
+            tsel = np.flatnonzero((t_all >= start_s) & (t_all < end_s))
+            if not wanted or tsel.size == 0:
+                continue
+            try:
+                store._index(here)
+            except SiteReadError:
+                continue  # the store doesn't hold this grid point
+            for v in wanted:
+                parts[v].append((t_all[tsel], store.read_block(shorts[v], tsel, here)[:, 0, 0]))
+        ref = StoreRef(store_id(Path(path), data_root), _store_hash(g, Path(path)))
+        if ref not in refs:
+            refs.append(ref)
+
+    want = expected.times(start_s, end_s)
+    values: dict[str, np.ndarray] = {}
+    for v in variables:
+        if not parts[v]:
+            raise SiteReadError(
+                f"surface variable {v!r} is not held at the cell {point} by any given store "
+                f"in [{_iso(start_s)}, {_iso(end_s)})"
+            )
+        times = np.concatenate([t for t, _ in parts[v]])
+        order = np.argsort(times, kind="stable")
+        try:
+            _check_hours(times[order], want)
+        except SiteReadError as e:
+            raise SiteReadError(f"surface variable {v!r} at the cell {point}: {e}") from e
+        values[v] = np.concatenate([x for _, x in parts[v]])[order]
+    return SurfaceSeries(
+        point=point, times=want.astype("datetime64[s]"), values=values, inputs=tuple(refs)
+    )

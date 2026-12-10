@@ -13,6 +13,16 @@ stored hour:
 * counts (masked levels, cells where the observer was clipped to the cell's model ground,
   unstable-layer firings), the input store ids and hashes, and its settings.
 
+With the same cells, weights and clipping (ticket #134, spec #128 decision 5, D69
+item 9, D117), and adding no physics:
+
+* C, the cloud cover above the observer, for a named overlap rule
+  (``physics.cloud``), each cell's C evaluated at its own observer height and blended
+  in C; ``None`` with "no cloud fraction" stated where the stores hold no ``cc``;
+* surface values asked for by name, per cell with its weight (``repro.read_surface``);
+* a level subset for J and C alike, given as levels or as a forecast source's
+  published set (``ifs``, ``meps``: 13 levels each between 1000 and 50 hPa).
+
 Estimators (the site estimators of D59 item 4):
 
 * ``product`` (E2, the default): for each of the four ERA5 cells around the site, the
@@ -41,6 +51,12 @@ from typing import Any
 import numpy as np
 
 from astroseeing.constants import OS_A, OS_SPLIT_HEIGHT
+from astroseeing.physics.cloud import (
+    DEFAULT_OVERLAP_RULE,
+    OVERLAP_RULES,
+    cloud_cover_above,
+    resolve_decorrelation_length,
+)
 from astroseeing.physics.heighttable import (
     build_height_table,
     height_grid_settings,
@@ -53,6 +69,7 @@ from astroseeing.repro.reader import (
     SiteReadError,
     StoreRef,
     read_site,
+    read_surface,
     site_stencil,
 )
 from astroseeing.repro.rules import COORD_DECIMALS, Bilinear, Nearest
@@ -97,6 +114,23 @@ class CellUse:
         }
 
 
+@dataclass(frozen=True)
+class SurfaceValues:
+    """One single-level variable at the cells a series used, each with its weight.
+
+    Nothing is blended unless asked: :meth:`blended` gives the weighted sum, with the
+    weights J and C were blended with.
+    """
+
+    points: tuple[tuple[float, float], ...]  # (lat, lon) per cell, as in ``cells``
+    weights: np.ndarray  # (ncell,)
+    values: np.ndarray  # (ncell, ntime), as stored
+
+    def blended(self) -> np.ndarray:
+        """The weighted sum over the cells, per hour (float64)."""
+        return self.weights @ self.values.astype(np.float64)
+
+
 @dataclass
 class SiteModelSeries:
     """The model's hourly J at a site (m^(1/3)); each array has one value per hour."""
@@ -112,6 +146,12 @@ class SiteModelSeries:
     qc: QCCounts
     inputs: tuple[StoreRef, ...]
     settings: dict[str, Any] = field(default_factory=dict)
+    #: C, the cloud cover above the observer (0–1), blended in C over the same cells
+    #: with the same weights and clipping as J; ``None`` when the stores hold no cloud
+    #: fraction (``settings["cloud"]["status"]`` says so).
+    cloud_above_observer: np.ndarray | None = None
+    #: Surface values asked for by name (CDS names), per cell with its weight.
+    surface: dict[str, SurfaceValues] = field(default_factory=dict)
 
     @property
     def counts(self) -> dict[str, int]:
@@ -152,6 +192,29 @@ def _wrap(x: float) -> float:
     return (x + 180.0) % 360.0 - 180.0
 
 
+def level_subset(levels: Sequence[float] | str | None) -> list[float] | None:
+    """The pressure levels (hPa, bottom → top) a series keeps, or ``None`` for all stored.
+
+    A string names a forecast source in the forecast settings (``configs/forecast.yaml``),
+    whose published pressure levels are taken as they are, never retyped: ``"ifs"`` and
+    ``"meps"`` are the two 13-level sets between 1000 and 50 hPa (D44 item 2). They are
+    not the same 13: IFS publishes 600 hPa, MEPS 800 hPa (D117). Every level must be one
+    the stores hold, which the site reader checks.
+    """
+    if levels is None:
+        return None
+    if isinstance(levels, str):
+        from astroseeing.forecast.settings import load_settings
+
+        models = load_settings().models
+        if levels not in models:
+            raise ValueError(
+                f"no forecast source {levels!r} for a level preset; known: {sorted(models)}"
+            )
+        return [float(p) for p in models[levels].pressure_levels_hpa]
+    return sorted((float(p) for p in levels), reverse=True)
+
+
 def site_model_series(
     stores: Sequence[Path],
     *,
@@ -165,6 +228,11 @@ def site_model_series(
     cn2_model: str = "osborn_sarazin",
     unstable: str = "zero",
     estimator: str = "product",
+    overlap: str | None = None,
+    decorrelation_length_m: float | None = None,
+    levels: Sequence[float] | str | None = None,
+    surface: Sequence[str] = (),
+    surface_stores: Sequence[Path] = (),
     data_root: Path | None = None,
 ) -> SiteModelSeries:
     """The model's J at the site over [start, end), hour by hour.
@@ -178,6 +246,26 @@ def site_model_series(
     ``cn2_model``: a key of :data:`CN2_MODELS`. ``unstable``: ``zero`` (D5, default)
     or ``abs``, Osborn–Sarazin only. ``estimator``: one of :data:`ESTIMATORS`.
 
+    ``overlap``: the overlap rule for C, the cloud cover above the observer (one of
+    ``physics.cloud.OVERLAP_RULES``), with ``decorrelation_length_m`` for
+    ``exp-random`` (default 2 km). Left at ``None``, C is computed with the default
+    rule (``max-random``, D6) when every store holds cloud fraction, and is ``None``
+    with "no cloud fraction" stated in ``settings["cloud"]`` when not; a rule named
+    explicitly makes C required, so stores without cloud fraction raise.
+
+    ``levels``: keep only these stored pressure levels (hPa), for J and C alike, or a
+    forecast source's published set by name (see :func:`level_subset`); ``None`` keeps
+    every stored level, as before. A level the stores don't hold raises.
+
+    ``surface``: single-level variables (CDS names: ``total_cloud_cover``,
+    ``boundary_layer_height``, ``surface_pressure``, ``2m_temperature``,
+    ``friction_velocity``, ``instantaneous_surface_sensible_heat_flux``, …) to return at
+    the same cells and hours, read from ``surface_stores``: the area's single-level
+    stores, point-fetch stores, or both (``repro.read_surface``). They are returned per
+    cell with its weight in :attr:`SiteModelSeries.surface`. A variable no given store
+    holds at a cell raises naming both; a missing or duplicate hour raises naming the
+    first.
+
     Raises ``ValueError`` if a height read falls outside the table's grid (−500 m to
     9000 m), for example a site above 8000 m (its +1 km read would pass 9000 m).
     """
@@ -186,6 +274,11 @@ def site_model_series(
         raise ValueError(f"estimator must be one of {ESTIMATORS}, got {estimator!r}")
     if not np.isfinite(elevation_m):
         raise ValueError("elevation_m must be finite")
+    cloud_rule = DEFAULT_OVERLAP_RULE if overlap is None else overlap
+    if cloud_rule not in OVERLAP_RULES:
+        raise ValueError(f"overlap must be one of {OVERLAP_RULES}, got {overlap!r}")
+    cloud_length_m = resolve_decorrelation_length(cloud_rule, decorrelation_length_m)
+    keep_levels = level_subset(levels)
 
     rule = Bilinear() if estimator == "product" else Nearest()
     stencil = site_stencil(stores, lat=lat, lon=lon, rule=rule, start=start, end=end)
@@ -196,7 +289,10 @@ def site_model_series(
     qc = QCCounts()
     inputs: list[StoreRef] = []
     cells: list[CellUse] = []
+    surface_values: dict[str, list[np.ndarray]] = {v: [] for v in surface}
     totals: dict[str, np.ndarray] = {}
+    cloud: np.ndarray | None = None
+    has_cc = True
     times: np.ndarray | None = None
     # North → south, then west → east, as the reader lists its points.
     for k in [iy * nx + ix for iy in reversed(range(ny)) for ix in range(nx)]:
@@ -210,6 +306,7 @@ def site_model_series(
             end=end,
             static_store=static_store,
             expected=expected,
+            levels=keep_levels,
             data_root=data_root,
         )
         if cols.points != (point,):  # the reader picked another cell: never silently
@@ -218,7 +315,24 @@ def site_model_series(
             times = cols.times
         elif not np.array_equal(times, cols.times):  # read_site checks every cell's hours
             raise SiteReadError(f"the cell at {point} gave other hours than the first cell")
-        for ref in cols.inputs:
+        refs = list(cols.inputs)
+        if surface:
+            sv = read_surface(
+                surface_stores,
+                lat=point[0],
+                lon=point[1],
+                variables=surface,
+                start=start,
+                end=end,
+                expected=expected,
+                data_root=data_root,
+            )
+            if not np.array_equal(sv.times, times):  # both checked against ``expected``
+                raise SiteReadError(f"the cell at {point} gave other surface hours than J's")
+            for v in surface:
+                surface_values[v].append(sv.values[v])
+            refs += sv.inputs
+        for ref in refs:
             if ref not in inputs:
                 inputs.append(ref)
 
@@ -243,6 +357,23 @@ def site_model_series(
         # D7's ground-layer term, exact: I(z_g) − I(z_g + 1 km).
         ends = prof.j_above(np.array([zg, zg + RELOCATION_DEPTH_M]))
         unit_reloc = ends[:, 0] - ends[:, 1]
+        if cols.cc is None:
+            has_cc = False
+            if overlap is not None:
+                raise SiteReadError(
+                    f"C was asked for (overlap {overlap!r}) but the stores read for the cell "
+                    f"at {point} do not all hold cloud fraction (cc)"
+                )
+        else:
+            cloud_here = cloud_cover_above(
+                np.array([observer]),
+                cols.cc,
+                cols.z_m,
+                level_valid=cols.level_valid,
+                rule=cloud_rule,
+                qc=qc,
+                decorrelation_length_m=decorrelation_length_m,
+            )[:, 0]
         clipped_here = bool(np.any(clipped))
         qc.add("observer_clipped_to_cell_surface", int(clipped_here), 1)
         w = float(weights[k])
@@ -255,6 +386,8 @@ def site_model_series(
             ("unit_relocation", unit_reloc),
         ):
             totals[name] = totals.get(name, 0.0) + w * np.asarray(values, dtype=np.float64)
+        if has_cc:
+            cloud = (0.0 if cloud is None else cloud) + w * cloud_here
 
     assert times is not None
     settings = {
@@ -267,10 +400,27 @@ def site_model_series(
         "end": _iso(end),
         "expected_hours": expected.settings(),
         "height_grid_m": height_grid_settings(),
+        "levels": {
+            "preset": levels if isinstance(levels, str) else None,
+            "levels_hpa": keep_levels,
+        },
         "offsets_m": list(OFFSETS_M),
         "relocation_depth_m": RELOCATION_DEPTH_M,
         "cells": [c.as_dict() for c in cells],
+        "surface": list(surface),
+        "cloud": (
+            {
+                "status": "computed",
+                "rule": cloud_rule,
+                "decorrelation_length_m": cloud_length_m,
+                "blend": "in C, with J's cells, weights and clipping",
+            }
+            if has_cc
+            else {"status": "no cloud fraction", "rule": None, "decorrelation_length_m": None}
+        ),
     }
+    if not has_cc:
+        log.info("site (%s, %s): no cloud fraction in the stores; no C", lat, lon)
     qc.log(log, context=f"site ({lat}, {lon}) {estimator} ")
     return SiteModelSeries(
         times=times,
@@ -279,5 +429,14 @@ def site_model_series(
         qc=qc,
         inputs=tuple(inputs),
         settings=settings,
+        cloud_above_observer=cloud if has_cc else None,
+        surface={
+            v: SurfaceValues(
+                points=tuple(c.point for c in cells),
+                weights=np.array([c.weight for c in cells]),
+                values=np.stack(surface_values[v]),
+            )
+            for v in surface
+        },
         **totals,
     )
