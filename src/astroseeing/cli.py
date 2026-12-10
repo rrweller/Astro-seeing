@@ -967,8 +967,10 @@ def cmd_eso_bulk(args, paths: Paths) -> int:
     ``bulk_default`` in ``configs/eso.yaml``, the seeing tables (D116)."""
 
     def run():
-        default = list(load_config("eso")["bulk_default"])
-        done = _eso_fetcher(paths).bulk(_eso_tables(args, default), args.first, args.last)
+        from astroseeing.download.eso import bulk_default
+
+        tables = _eso_tables(args, bulk_default())
+        done = _eso_fetcher(paths).bulk(tables, args.first, args.last)
         print(json.dumps({"fetched": len(done.fetched), "skipped": len(done.skipped)}))
 
     return _eso_run(run)
@@ -1153,8 +1155,7 @@ def main(argv: list[str] | None = None) -> int:
     p = esub.add_parser("bulk", help="month by month, one request every few seconds; resumes")
     p.add_argument("--from", dest="first", required=True, help="first month, YYYY-MM")
     p.add_argument("--to", dest="last", required=True, help="last month, YYYY-MM")
-    p.add_argument("--tables", help="comma-separated (default: bulk_default in configs/eso.yaml,"
-                   " the DIMM and MASS tables)")  # fmt: skip
+    p.add_argument("--tables", help="comma-separated (default: bulk_default in configs/eso.yaml)")
     p.set_defaults(fn=cmd_eso_bulk)
 
     forecast = sub.add_parser("forecast", help="the forecast track (F1)")

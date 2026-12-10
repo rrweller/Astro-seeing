@@ -889,3 +889,24 @@ def test_a_short_radiometer_row_is_dropped_and_counted_not_taken_for_another_rad
 
     assert rows.malformed_rows == 1
     assert rows.series["sky_temperature"].values.size == 75
+
+
+def test_bulk_default_names_only_configured_tables():
+    assert eso.bulk_default() == ["paranal-dimm", "paranal-mass", "lasilla-dimm"]
+
+
+@given(st.data())
+def test_any_row_with_another_radiometers_id_refuses_the_whole_answer(data):
+    """Property: change the ID of any non-empty set of rows to any other value, and the
+    answer is refused; never filed with that row in it."""
+    text = fixture("paranal-lhatpro-3-2023.csv")
+    lines = text.splitlines()
+    rows = [i for i, ln in enumerate(lines) if ln.startswith("C,2023-")]
+    picked = data.draw(st.sets(st.sampled_from(rows), min_size=1))
+    other = data.draw(st.sampled_from(["1", "2", "", "4", "03", "3.0"]))
+    for i in picked:
+        f = lines[i].split(",")
+        f[3] = other  # LHATPRO ID
+        lines[i] = ",".join(f)
+    with pytest.raises(eso.EsoFormatError, match=rf"{len(picked)} rows have LHATPRO ID"):
+        eso.parse_csv(eso.table("paranal-lhatpro-3"), "\n".join(lines))

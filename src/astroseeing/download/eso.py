@@ -96,6 +96,17 @@ def table(key: str) -> Table:
     return Table(key, t["form"], float(t["lon_deg"]), cols, quals)
 
 
+def bulk_default() -> list[str]:
+    """The tables ``astro eso bulk`` fetches when none are named: ``bulk_default`` in
+    ``configs/eso.yaml``, each checked to be a configured table (D116)."""
+    c = load_config("eso")
+    keys = list(c["bulk_default"])
+    unknown = [k for k in keys if k not in c["tables"]]
+    if unknown:
+        raise ValueError(f"configs/eso.yaml bulk_default names unknown table(s) {unknown}")
+    return keys
+
+
 @dataclass(frozen=True)
 class Series:
     """One column's numeric samples; rows where it was missing or non-numeric are left
