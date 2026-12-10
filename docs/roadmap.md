@@ -20,7 +20,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C18` · **review** · cloud · Cross-validation, scoring, freeze file, held-out run guards, report tables · [#120](https://github.com/rrweller/Astro-seeing/issues/120), PR [#178](https://github.com/rrweller/Astro-seeing/pull/178)
 
-- `C23` · **in-progress** · cloud · Cloud at a site, on the site model series · [#134](https://github.com/rrweller/Astro-seeing/issues/134)
+- `C23` · **review** · cloud · Cloud at a site, on the site model series · [#134](https://github.com/rrweller/Astro-seeing/issues/134) · PR [#179](https://github.com/rrweller/Astro-seeing/pull/179)
 
 - `C25` · **blocked** · cloud · The W71 ground-layer series for calibration stage 2 · [#135](https://github.com/rrweller/Astro-seeing/issues/135)
 
@@ -175,7 +175,7 @@ flowchart LR
   %% Status lines: one per item, each followed by a `%% ---` spacer. Sessions change only the last word.
   class C18 review
   %% ---
-  class C23 in-progress
+  class C23 review
   %% ---
   class C25 blocked
   %% ---
