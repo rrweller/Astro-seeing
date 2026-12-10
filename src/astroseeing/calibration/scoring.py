@@ -40,7 +40,7 @@ from typing import Any, Literal
 import numpy as np
 from scipy.stats import rankdata
 
-from astroseeing.calibration.fit import DEFAULT_SEED, OPTIONS, SEASONS, unit_lookup
+from astroseeing.calibration.fit import DEFAULT_SEED, OPTIONS, SEASONS, season_of, unit_lookup
 from astroseeing.calibration.matching import MatchedSet, ModelSeries
 from astroseeing.experiments.bootstrap import night_blocks
 from astroseeing.physics.optics import seeing_arcsec
@@ -279,10 +279,6 @@ def calibrate(
     )
 
 
-def _season(night: dt.date) -> str:
-    return SEASONS[(night.month % 12) // 3]
-
-
 def _bias_by(cs: CalibratedSet, keys: Sequence[str], order: Sequence[str]) -> dict[str, float]:
     d = cs.model - cs.measured
     k = np.array(keys)
@@ -310,7 +306,7 @@ def score_set(cs: CalibratedSet, *, baseline: float | None) -> dict[str, Any]:
             "fraction_below": fraction_below(cs.measured),
         },
         "iqr_ratio": iqr_ratio(cs.model, cs.measured),
-        "bias_by_season": _bias_by(cs, [_season(d) for d in cs.nights], SEASONS),
+        "bias_by_season": _bias_by(cs, [season_of(d) for d in cs.nights], SEASONS),
         "bias_by_year": _bias_by(cs, [str(d.year) for d in cs.nights], years),
     }
 

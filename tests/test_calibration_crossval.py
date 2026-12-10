@@ -158,6 +158,7 @@ def test_the_result_is_json_ready():
     d = cross_validate(sets, split=SPLIT).to_dict()
     json.dumps(d, allow_nan=False)
     assert d["split"]["sha256"] == SPLIT.sha256
+    assert {"git", "config_hash", "software", "split_sha256"} <= set(d["provenance"])
     assert d["folds"][0]["kind"] == "site"
 
 
@@ -203,3 +204,20 @@ def test_the_recommendation_reads_cross_validation_results():
     assert r.scores["none"] == pytest.approx(none.mean_abs_bias)
     with pytest.raises(ValueError, match="option"):
         recommend_ground_layer({"something": 0.1})
+
+
+def test_no_fold_at_all_or_a_k_given_to_stage_1_is_refused():
+    one_year = planted(
+        "paranal",
+        np.random.default_rng(8),
+        k=3.0,
+        nights=evenings(2023, 6),
+        quantity="mass_seeing_1km",
+    )[0]
+    with pytest.raises(ValueError, match="no cross-validation fold"):
+        cross_validate([one_year], split=SPLIT)
+    sets, _ = fit_set(
+        np.random.default_rng(9), k=3.0, quantity="mass_seeing_1km", sites=STAGE1_SITES[:2]
+    )
+    with pytest.raises(ValueError, match="stage 1"):
+        cross_validate(sets, split=SPLIT, k=3.0)

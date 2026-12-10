@@ -636,7 +636,7 @@ def _fit(
             data, w, [r for r, _ in kept], np.array([s for _, s in kept]), settings, guess
         )
 
-    seasons = np.array([_season(d) for d in data.night])
+    seasons = np.array([season_of(d) for d in data.night])
     years = np.array([d.year for d in data.night])
     diagnostics = {
         "site": {
@@ -694,7 +694,8 @@ def _fit(
     return result
 
 
-def _season(night: dt.date) -> str:
+def season_of(night: dt.date) -> str:
+    """DJF, MAM, JJA or SON, by the Night's evening date (D68)."""
     return SEASONS[(night.month % 12) // 3]
 
 

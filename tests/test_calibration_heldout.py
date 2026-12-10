@@ -415,6 +415,9 @@ def test_end_to_end_planted_numbers_and_a_zero_held_out_bias(tmp_path, sun_table
     assert r["role"] == "held_out"
     assert r["provenance"]["commit"] == git(repo, "rev-parse", "HEAD")
     assert r["provenance"]["freeze_sha256"] == load_freeze(repo / FREEZE).sha256
+    assert r["provenance"]["settings"]["resamples"] == 50
+    assert len(r["provenance"]["settings_hash"]) == 64
+    assert r["provenance"]["inputs"][0]["store_ids"] == ["synthetic-paranal"]
     gate = r["models"]["osborn_sarazin"]["gate"]
     assert gate["plan"] == "no_tmt" and gate["provisional"] is True and gate["passed"] is True
     assert [(c["site"], c["kind"]) for c in gate["checks"]] == [

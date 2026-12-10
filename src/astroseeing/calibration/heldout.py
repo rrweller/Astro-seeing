@@ -59,7 +59,7 @@ from astroseeing.calibration.scoring import (
 )
 from astroseeing.calibration.split import Split, load_split
 from astroseeing.calibration.store import dumps, store_matched_set, write_bytes_once
-from astroseeing.provenance import software_versions
+from astroseeing.provenance import config_hash, software_versions
 from astroseeing.solar.sun import SunTable
 
 log = logging.getLogger(__name__)
@@ -250,6 +250,7 @@ def _run(
     seed: int,
 ) -> RunRecord:
     freeze, split = checked.freeze, checked.split
+    settings = {"role": role, "resamples": resamples, "seed": seed, "plan": split.plan}
     inputs = list(load(role))
     seen: set[tuple[str, str, str]] = set()
     for inp in inputs:
@@ -331,6 +332,8 @@ def _run(
                     }
                     for i in inputs
                 ],
+                "settings": settings,
+                "settings_hash": config_hash(settings),
                 "software": software_versions(),
                 "created_utc": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
             },

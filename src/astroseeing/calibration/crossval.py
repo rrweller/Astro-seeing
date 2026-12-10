@@ -35,6 +35,7 @@ from astroseeing.calibration.fit import OPTIONS, check_against_split, zero_bias_
 from astroseeing.calibration.matching import MatchedSet, ModelSeries
 from astroseeing.calibration.scoring import CalibratedSet, calibrate
 from astroseeing.calibration.split import Split
+from astroseeing.provenance import provenance
 
 log = logging.getLogger(__name__)
 
@@ -86,6 +87,7 @@ class CrossValidation:
     skipped: Mapping[str, str]
     calibrated: Mapping[str, tuple[CalibratedSet, ...]] = field(repr=False)
     split: Mapping[str, Any]
+    provenance: Mapping[str, Any] = field(repr=False)
 
     @property
     def mean_abs_bias(self) -> float:
@@ -109,6 +111,7 @@ class CrossValidation:
             "folds": [f.as_dict() for f in self.folds],
             "skipped": dict(self.skipped),
             "split": dict(self.split),
+            "provenance": dict(self.provenance),
         }
 
 
@@ -134,6 +137,8 @@ def cross_validate(
         raise ValueError(f"option must be one of {OPTIONS} or None, got {option!r}")
     if option is not None and k is None:
         raise ValueError("stage 2 needs K")
+    if option is None and (k is not None or units is not None):
+        raise ValueError("stage 1 (option None) refits K: give no K and no unit series")
     years = sorted({n.night.year for ms in matched for n in ms.nights})
     plans: list[tuple[str, str, Any]] = [("site", ms.site.name, ms.site.name) for ms in matched]
     plans += [("year", str(y), y) for y in years]
@@ -160,6 +165,8 @@ def cross_validate(
             skipped[f"{kind}:{name}"] = "no scored Night left out"
             continue
         folds.append(_fold(kind, name, train, test, split, option, k, units))
+    if not folds:
+        raise ValueError(f"no cross-validation fold could be formed: {skipped}")
     for key, why in skipped.items():
         log.info("cross-validation (%s): fold %s skipped: %s", option or "K", key, why)
     calibrated = {kind: _per_site([f for f in folds if f.kind == kind], matched) for kind in KINDS}
@@ -171,16 +178,21 @@ def cross_validate(
         skipped=MappingProxyType(skipped),
         calibrated=MappingProxyType(calibrated),
         split=MappingProxyType(split.as_dict()),
+        provenance=MappingProxyType(
+            provenance(
+                {"option": option, "k": k, "quantity": matched[0].quantity, "margin": MARGIN},
+                extra={"split_sha256": split.sha256},
+            )
+        ),
     )
-    if folds:
-        log.info(
-            "cross-validation (%s) on %s: mean |bias| %.4f″ over %d folds %s",
-            option or "K",
-            result.quantity,
-            result.mean_abs_bias,
-            len(folds),
-            result.mean_abs_bias_by_kind,
-        )
+    log.info(
+        "cross-validation (%s) on %s: mean |bias| %.4f″ over %d folds %s",
+        option or "K",
+        result.quantity,
+        result.mean_abs_bias,
+        len(folds),
+        result.mean_abs_bias_by_kind,
+    )
     return result
 
 
