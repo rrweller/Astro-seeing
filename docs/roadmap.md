@@ -34,7 +34,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K8` · **in-progress** · CT · ESO DIMM/MASS fetch for 2021–2025 · ticket: none yet
 
-- `K9b` · **ready** · CT · Priyatikanto at Timau: the 48-variant grid · [#110](https://github.com/rrweller/Astro-seeing/issues/110)
+- `K9b` · **in-progress** · CT · Priyatikanto at Timau: the 48-variant grid · [#110](https://github.com/rrweller/Astro-seeing/issues/110)
 
 - `K9c` · **blocked** · CT · Bi at 7 sites: one variant judged across all sites · [#111](https://github.com/rrweller/Astro-seeing/issues/111)
 
@@ -173,7 +173,7 @@ flowchart LR
   %% ---
   class K8 in-progress
   %% ---
-  class K9b ready
+  class K9b in-progress
   %% ---
   class K9c blocked
   %% ---
