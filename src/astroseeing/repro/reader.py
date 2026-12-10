@@ -268,38 +268,59 @@ def store_id(path: Path, data_root: Path | None = None) -> str:
         return p.as_posix()
 
 
-def site_stencil(stores: Sequence[Path], *, lat: float, lon: float, rule: SiteRule) -> Stencil:
-    """The grid points ``rule`` would use at the site, without reading any data.
-
-    Every store must give the same points, and on a 2-point axis the two must be
+def _store_stencil(store: _Store, rule: SiteRule, lat: float) -> Stencil:
+    """The points ``rule`` picks in one store. On a 2-point axis the two must be
     neighbouring grid lines (one grid step apart, the smallest spacing stored): a
     cells-layout store missing a whole row or column of cells would otherwise widen
-    the bracket silently. Raises :class:`SiteReadError` naming the store or line.
+    a bilinear bracket to two steps without a word."""
+    lats, dlons = store.axes()
+    try:
+        this = rule.stencil(lats, dlons, lat)
+    except ValueError as e:
+        raise SiteReadError(f"{store.path}: {e}") from e
+    for name, pts, axis in (("latitude", this.lat, lats), ("longitude", this.dlon, dlons)):
+        if pts.size == 2 and axis.size > 1:
+            step = float(np.diff(axis).min())
+            if pts[1] - pts[0] > step * (1 + 1e-6):
+                where = " east of the site" if name == "longitude" else ""
+                raise SiteReadError(
+                    f"{store.path}: the {name}s around the site ({pts[0]}, {pts[1]}{where}) "
+                    f"are not neighbouring grid lines {step}° apart; the cells between are "
+                    "not stored"
+                )
+    return this
+
+
+def site_stencil(
+    stores: Sequence[Path],
+    *,
+    lat: float,
+    lon: float,
+    rule: SiteRule,
+    start: dt.datetime | np.datetime64 | str,
+    end: dt.datetime | np.datetime64 | str,
+) -> Stencil:
+    """The grid points ``rule`` would use at the site over [start, end), from the
+    stores' coordinates and times only (no field is read).
+
+    The stores considered are those :func:`read_site` would read: the ones holding
+    an hour in [start, end). They must all give the same points. Raises
+    :class:`SiteReadError` naming the store, as :func:`read_site` would.
     """
-    if not stores:
-        raise ValueError("no stores given")
+    start_s, end_s = _unix_s(start), _unix_s(end)
     stencil: Stencil | None = None
     for path in stores:
         store = _Store.open(path, lon)
-        lats, dlons = store.axes()
-        try:
-            this = rule.stencil(lats, dlons, lat)
-        except ValueError as e:
-            raise SiteReadError(f"{path}: {e}") from e
-        for name, pts, axis in (("latitude", this.lat, lats), ("longitude", this.dlon, dlons)):
-            if pts.size == 2 and axis.size > 1:
-                step = float(np.diff(axis).min())
-                if pts[1] - pts[0] > step * (1 + 1e-6):
-                    raise SiteReadError(
-                        f"{path}: the {name}s around the site ({pts[0]}, {pts[1]}"
-                        f"{' east of the site' if name == 'longitude' else ''}) are not "
-                        f"neighbouring grid lines {step}° apart; the cells between are not stored"
-                    )
+        t_all = np.asarray(store.group["time"][...], dtype=np.int64)
+        if not np.any((t_all >= start_s) & (t_all < end_s)):
+            continue
+        this = _store_stencil(store, rule, lat)
         if stencil is None:
             stencil = this
         elif this != stencil:
             raise SiteReadError(f"{path}: the rule picks different grid points than other stores")
-    assert stencil is not None
+    if stencil is None:
+        raise SiteReadError(f"no store holds any hour in [{_iso(start_s)}, {_iso(end_s)})")
     return stencil
 
 
@@ -357,7 +378,7 @@ def read_site(
             raise SiteReadError(
                 f"{path}: levels {lv.tolist()} differ from {stored_levels.tolist()}"
             )
-        this = rule.stencil(*store.axes(), lat)
+        this = _store_stencil(store, rule, lat)
         if stencil is None:
             stencil = this
         elif this != stencil:

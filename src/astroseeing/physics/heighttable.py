@@ -8,12 +8,13 @@ calibrated is what the map shows:
 
 * :func:`build_height_table`: the exact J above every grid height, from a profile;
 * :func:`read_height_table`: the table read at an elevation, linear in J between
-  grid heights. An elevation below the cell's surface reads the surface, and is
-  reported as clipped (RESEARCH §5 step 1); nothing is extrapolated off the grid.
+  grid heights. An elevation below the cell's model ground (its surface) reads the
+  surface, and is reported as clipped (RESEARCH §5 step 1); nothing is extrapolated off the grid.
 
 On a grid height the read equals the exact integral. Between grid heights it is
 linear in J, so inside a 50 m bin that holds a model level it differs from the exact
-(piecewise-linear) integral by at most a few metres' worth of that slab's Cₙ².
+(piecewise-linear) integral by up to 12.5 m (a quarter of the bin) times the largest
+change in Cₙ² across a level in the bin.
 """
 
 from __future__ import annotations
@@ -26,6 +27,15 @@ from astroseeing.physics.profile import ProfileResult
 
 #: Absolute heights (m above mean sea level), every 50 m from −500 m to 9000 m (D68).
 HEIGHT_GRID_M = np.arange(-500.0, 9000.0 + 1.0, 50.0)
+
+
+def height_grid_settings(heights_m: np.ndarray = HEIGHT_GRID_M) -> dict[str, float]:
+    """The grid as recorded in a product's settings: first, last and step (m)."""
+    h = np.asarray(heights_m, dtype=np.float64)
+    steps = np.unique(np.diff(h))
+    if steps.size != 1:
+        raise ValueError("the grid is not evenly spaced")
+    return {"first": float(h[0]), "last": float(h[-1]), "step": float(steps[0])}
 
 
 @dataclass(frozen=True)

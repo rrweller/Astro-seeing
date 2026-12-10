@@ -10,18 +10,18 @@ stored hour:
   kilometre above the cell ground is never counted twice;
 * the unit ground-layer series: for ``relocation`` the model's J between the cell
   ground and 1 km above it (D7), for ``constant`` 1;
-* counts (masked levels, cells where the observer was clipped to the cell surface,
+* counts (masked levels, cells where the observer was clipped to the cell's model ground,
   unstable-layer firings), the input store ids and hashes, and its settings.
 
 Estimators (the site estimators of D59 item 4):
 
 * ``product`` (E2, the default): for each of the four ERA5 cells around the site, the
   column from that cell's own orography up, the cell's height table, read at the
-  site's elevation (below the cell's surface the site sits on it, and is counted),
+  site's elevation (below the cell's model ground the site sits on it, and is counted),
   then blended bilinearly in J, never in seeing. The unit series are blended alike.
 * ``nearest-site`` (E1): the nearest cell, its table read at the site's elevation.
 * ``nearest-surface`` (E0): the nearest cell, from its own surface (the observer is
-  put at the cell's orography; the site's elevation is not used).
+  put at the cell's model ground; the site's elevation is not used).
 
 J is computed with the Cₙ² model's own constant set to 1 for Osborn–Sarazin, so a
 fitted K compares directly with their 6.0; Tatarskii + HMNSP99 is as printed (D68
@@ -41,15 +41,20 @@ from typing import Any
 import numpy as np
 
 from astroseeing.constants import OS_A, OS_SPLIT_HEIGHT
-from astroseeing.physics.groundlayer import relocated_integral_above
 from astroseeing.physics.heighttable import (
-    HEIGHT_GRID_M,
     build_height_table,
+    height_grid_settings,
     read_height_table,
 )
 from astroseeing.physics.profile import BI2023_MODEL, Cn2Model, compute_profile
 from astroseeing.qc import QCCounts
-from astroseeing.repro.reader import HourGrid, StoreRef, read_site, site_stencil
+from astroseeing.repro.reader import (
+    HourGrid,
+    SiteReadError,
+    StoreRef,
+    read_site,
+    site_stencil,
+)
 from astroseeing.repro.rules import COORD_DECIMALS, Bilinear, Nearest
 
 log = logging.getLogger(__name__)
@@ -77,9 +82,9 @@ class CellUse:
 
     point: tuple[float, float]  # (lat, lon), lon in −180..180
     weight: float  # its bilinear weight in J (1 for the nearest-cell estimators)
-    orography_m: float  # the cell's surface, static z/g₀
+    orography_m: float  # the cell's model ground, static z/g₀
     observer_m: float  # the height its table was read at
-    clipped: bool  # the site's elevation was below the cell's surface
+    clipped: bool  # the site's elevation was below the cell's model ground
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -168,7 +173,7 @@ def site_model_series(
     read through the reproductions' site reader with the hours ``expected`` declared:
     a missing, duplicate or unexpected hour raises naming the first one, and so does
     a store without one of the cells the estimator needs. ``static_store``: the
-    area's static store (each cell's orography masks its underground levels).
+    area's static store (each cell's model ground, z/g₀, masks its underground levels).
     ``elevation_m``: the site's terrain height (m above mean sea level), no tower.
     ``cn2_model``: a key of :data:`CN2_MODELS`. ``unstable``: ``zero`` (D5, default)
     or ``abs``, Osborn–Sarazin only. ``estimator``: one of :data:`ESTIMATORS`.
@@ -183,7 +188,7 @@ def site_model_series(
         raise ValueError("elevation_m must be finite")
 
     rule = Bilinear() if estimator == "product" else Nearest()
-    stencil = site_stencil(stores, lat=lat, lon=lon, rule=rule)
+    stencil = site_stencil(stores, lat=lat, lon=lon, rule=rule, start=start, end=end)
     ny, nx = stencil.lat.size, stencil.dlon.size
     # Each point's weight, by the reader's own bilinear rule applied to unit vectors.
     weights = rule.combine(np.eye(ny * nx).reshape(ny * nx, ny, nx), stencil, lat)
@@ -208,11 +213,11 @@ def site_model_series(
             data_root=data_root,
         )
         if cols.points != (point,):  # the reader picked another cell: never silently
-            raise AssertionError(f"read {cols.points} for the cell at {point}")
+            raise SiteReadError(f"read the grid point {cols.points} for the cell at {point}")
         if times is None:
             times = cols.times
         elif not np.array_equal(times, cols.times):  # read_site checks every cell's hours
-            raise AssertionError(f"the cell at {point} gave other hours")
+            raise SiteReadError(f"the cell at {point} gave other hours than the first cell")
         for ref in cols.inputs:
             if ref not in inputs:
                 inputs.append(ref)
@@ -235,16 +240,9 @@ def site_model_series(
         j_05, _ = read_height_table(table, observer + OFFSETS_M[0], surface_m=zg)
         j_1, _ = read_height_table(table, observer + OFFSETS_M[1], surface_m=zg)
         base, _ = read_height_table(table, max(observer, zg + RELOCATION_DEPTH_M), surface_m=zg)
-        s = prof.slabs
-        _, unit_reloc = relocated_integral_above(
-            np.array([observer]),
-            prof.cn2,
-            s.z_bot,
-            s.z_top,
-            np.full(cols.times.shape, zg),
-            depth=RELOCATION_DEPTH_M,
-            valid=s.valid,
-        )
+        # D7's ground-layer term, exact: I(z_g) − I(z_g + 1 km).
+        ends = prof.j_above(np.array([zg, zg + RELOCATION_DEPTH_M]))
+        unit_reloc = ends[:, 0] - ends[:, 1]
         clipped_here = bool(np.any(clipped))
         qc.add("observer_clipped_to_cell_surface", int(clipped_here), 1)
         w = float(weights[k])
@@ -268,11 +266,7 @@ def site_model_series(
         "start": _iso(start),
         "end": _iso(end),
         "expected_hours": expected.settings(),
-        "height_grid_m": {
-            "first": float(HEIGHT_GRID_M[0]),
-            "last": float(HEIGHT_GRID_M[-1]),
-            "step": float(HEIGHT_GRID_M[1] - HEIGHT_GRID_M[0]),
-        },
+        "height_grid_m": height_grid_settings(),
         "offsets_m": list(OFFSETS_M),
         "relocation_depth_m": RELOCATION_DEPTH_M,
         "cells": [c.as_dict() for c in cells],

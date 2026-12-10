@@ -479,3 +479,29 @@ def test_j_falls_with_height_and_the_blend_lies_within_its_cells(std_stores, lat
     tol = 1e-12 * per_cell.max()
     assert np.all(s.j_above_observer >= per_cell.min(axis=0) - tol)
     assert np.all(s.j_above_observer <= per_cell.max(axis=0) + tol)
+
+
+def test_a_site_on_a_grid_line_uses_that_line_alone(tmp_path):
+    # On the -24.75° line, a quarter of the way from -70.50° to -70.25°: two cells,
+    # weights 0.75 and 0.25 by hand.
+    pl, static = _stores(tmp_path)
+    s = _series(pl, static, lat=-24.75, lon=-70.4375, elevation_m=2100.0)
+    assert {c.point: c.weight for c in s.cells} == {NW: 0.75, NE: 0.25}
+    want = 0.75 * 420.0 * _slab_cn2(pl, static, *NW) + 0.25 * 420.0 * _slab_cn2(pl, static, *NE)
+    np.testing.assert_allclose(s.j_above_observer, want, rtol=1e-6)
+
+
+def test_a_store_outside_the_time_range_is_not_consulted(tmp_path):
+    # A store from another day that lacks the site's cells doesn't stop the read,
+    # because the reader wouldn't read it either.
+    pl, static = _stores(tmp_path)
+    other_day = write_pl_store(
+        tmp_path / "other.zarr",
+        times=hourly("2023-06-02T00:00", 2),
+        lat=LAT,
+        lon=LON,
+        fields={"z": _z, "t": _t, "u": _u_of(_cell_speed), "v": _v},
+        cells=_all_but(NW),
+    )
+    s = _series([other_day, pl], static, **SITE, elevation_m=2100.0)
+    assert {r.store for r in s.inputs} == {"pl.zarr", "static.zarr"}
