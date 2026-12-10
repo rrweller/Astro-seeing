@@ -173,9 +173,26 @@ def wait_set(b: Browser, set_id: str) -> str:
     return wait_drawn(b)
 
 
+def wait_map_sized_to_its_box(b: Browser) -> None:
+    """Wait until MapLibre has followed the last change to its container's size.
+
+    Opening or closing the cell card changes the map's width at once, but MapLibre
+    resizes (its canvas and its coordinates together) only from a resize observer, at
+    the next frame or up to 50 ms later; on a busy CI runner that can be long after.
+    Until then the map's coordinates are the old ones, so a point worked out from them
+    and clicked after the resize lands on another cell (C14, D96)."""
+    b.wait_for(
+        """(() => {
+          const m = window.forecastMap.map, box = m.getContainer(), canvas = m.getCanvas();
+          return canvas.clientWidth === box.clientWidth && canvas.clientHeight === box.clientHeight;
+        })()"""
+    )
+
+
 def cell_point(b: Browser, i: int, j: int, dy: float = 0.0, dx: float = 0.0) -> dict:
     """The page coordinates (CSS px) of map cell (i, j)'s centre, shifted by a fraction
-    of a cell."""
+    of a cell, once the map has followed its container's size."""
+    wait_map_sized_to_its_box(b)
     return b.eval(
         f"""(() => {{
           const g = window.forecastMap.grid, m = window.forecastMap.map;
@@ -428,6 +445,47 @@ def test_the_dark_hours_layer_shows_the_minutes_left_and_none_as_its_own_colour(
     assert card(b)["dark_left"] == ["0", "No dark time left tonight."]
     click_cell(b, 0, 2)
     assert card(b)["dark_left"] == ["960", "16 h 0 min of dark time left."]
+
+
+def test_a_click_after_the_card_opens_lands_on_the_cell_aimed_at_even_if_the_map_resizes_late(
+    case,
+):
+    """Opening the cell card narrows the map, and MapLibre follows that a moment later
+    (its resize observer, at the next frame; on a busy CI runner, much later). Here its
+    resize is held back until the next mouse press, or at most 500 ms, so it lands
+    between working out where to click and the click itself, as it did in CI (C14,
+    D96). The tests' click must wait for the map to follow its box; then the second
+    click still opens the cell it aimed at. If a runner took over 500 ms between the
+    two clicks, the held resize would run first and this test would miss the bug
+    rather than fail wrongly."""
+    b = case.open()
+    wait_drawn(b)
+    b.eval(
+        """(() => {
+          const m = window.forecastMap.map, resize = m.resize.bind(m);
+          let held = null;
+          const run = () => {
+            if (!held) return;
+            const args = held;
+            held = null;
+            resize(...args);
+            m.redraw();
+          };
+          m.resize = (...args) => {
+            held = args;
+            setTimeout(run, 500);
+            return m;
+          };
+          window.addEventListener("mousedown", run, { capture: true });
+        })()"""
+    )
+    wide = b.eval("window.forecastMap.map.getContainer().clientWidth")
+    click_cell(b, 0, 0)
+    narrow = b.eval("window.forecastMap.map.getContainer().clientWidth")
+    assert narrow < wide  # the card narrowed the map, so a resize was held back
+    click_cell(b, 0, 2)
+    assert card(b)["dark_left"][0] == str(case.layer("dark_left_min")[0, 2])
+    assert b.eval("window.forecastMap.map.getCanvas().clientWidth") == narrow
 
 
 def test_no_request_leaves_the_host(case):
