@@ -218,6 +218,10 @@ _Avoid_: training set, calibration data (alone)
 The site-nights never used to fit or choose anything, scored once after the freeze.
 _Avoid_: test set, validation set (validation already names the paper checks and validation boxes)
 
+**Split file**:
+The committed file that names, before any fit, which site-nights are in the fit set and which in the held-out set, under the full plan and the no-TMT fallback, with one line saying which plan is in force; its hash goes into every result.
+_Avoid_: split config, partition
+
 **Freeze**:
 Committing the calibration numbers and the chosen options before the held-out set is scored.
 _Avoid_: lock, final fit
