@@ -12,6 +12,17 @@
 - ``fit``: :func:`fit_k` (stage 1), :func:`fit_ground_layer` (stage 2) and
   :func:`evaluate` (the bias at given numbers; how ``none`` is evaluated), each refusing
   any Night the split doesn't give to the fit set (ticket #119, D106). Imported by name.
+- ``crossval``: :func:`cross_validate` (leave-one-site-out and leave-one-year-out
+  inside the fit set) and :func:`recommend_ground_layer` (D59 item 5's rule; applies
+  nothing) (ticket #120, D107). Imported by name.
+- ``scoring``: :func:`calibrate` (frozen or fold numbers applied to a matched set),
+  :func:`score_set` (every reported statistic), :func:`baseline_constants` and
+  :func:`gate` (the seven or three gated checks) (ticket #120, D107). Imported by name.
+- ``store``: tables written atomically and once, with provenance (ticket #120, D107).
+- ``freeze``: the freeze file, written once from the fit results (ticket #120, D107).
+- ``heldout``: :func:`held_out_run` behind its guards, and :func:`rehearse` (ticket
+  #120, D107). Imported by name.
+- ``report``: the Markdown tables of ``reports/calibration.md`` (ticket #120, D107).
 """
 
 from astroseeing.calibration.site_series import (

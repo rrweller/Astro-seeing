@@ -12,6 +12,11 @@ Two entry points, one per stage, plus the evaluation they share:
 * :func:`fit_ground_layer`: stage 2, the one number x of ``constant`` (g = 1, x in
   m^(1/3)), ``relocation`` or ``w71`` (g given per site, x a multiplier), with K given.
 * :func:`evaluate`: the bias at given numbers; ``none`` is evaluated, never fitted.
+* :func:`zero_bias_number`: the criterion's zero alone, for cross-validation's refits
+  (ticket #120).
+
+:func:`check_against_split` (the refusal below) and :func:`unit_lookup` (g at a
+matched hour) are shared with ``crossval`` and ``scoring`` (ticket #120).
 
 **Criterion.** The number at which the equal-site-weight mean of the per-site mean
 nightly-median biases (model − measured, arcsec) is zero. A Night's model median is
@@ -218,7 +223,7 @@ def fit_k(
     """Stage 1: K, against MASS seeing. ``matched``: one fit-role matched set per fit
     site, all of one quantity, whose model J is the model's J above the observer plus
     that source's split height (D58 item 7)."""
-    _refuse(matched, split)
+    check_against_split(matched, split)
     data = _Nights.of(matched, base_factor=0.0, unit=None)  # J = K · b
     return _fit(data, matched, split, settings or FitSettings(), stage=1, option=None, k=None)
 
@@ -237,14 +242,14 @@ def fit_ground_layer(
     b (above the observer; for ``relocation``, the relocation base). ``units``: per
     site, the option's unit series g at the model's hours (``relocation``, ``w71``);
     none for ``constant`` (g = 1). ``none`` has no number: use :func:`evaluate`."""
-    _refuse(matched, split)
+    check_against_split(matched, split)
     if option not in FITTED_OPTIONS:
         raise ValueError(
             f"option must be one of {FITTED_OPTIONS}, got {option!r} ('none' is "
             "evaluated, never fitted: use evaluate)"
         )
     k = _check_k(k)
-    data = _Nights.of(matched, base_factor=k, unit=_unit(option, units, matched))
+    data = _Nights.of(matched, base_factor=k, unit=unit_lookup(option, units, matched))
     return _fit(data, matched, split, settings or FitSettings(), stage=2, option=option, k=k)
 
 
@@ -259,7 +264,7 @@ def evaluate(
 ) -> Evaluation:
     """The criterion's bias at K and the option's number x (``none``: x = 0), on
     fit-role matched sets: how the ``none`` option is evaluated."""
-    _refuse(matched, split)
+    check_against_split(matched, split)
     if option not in OPTIONS:
         raise ValueError(f"option must be one of {OPTIONS}, got {option!r}")
     if option == "none" and x != 0.0:
@@ -272,7 +277,7 @@ def evaluate(
             raise ValueError("the 'none' option has no unit series: give no units")
         unit: UnitLookup = lambda site, hour: 0.0  # noqa: E731
     else:
-        unit = _unit(option, units, matched)
+        unit = unit_lookup(option, units, matched)
     data = _Nights.of(matched, base_factor=k, unit=unit)
     errors = data.model(x) - data.measured
     site_bias = data.site_means(errors, np.ones(data.n))
@@ -284,11 +289,41 @@ def evaluate(
     )
 
 
+def zero_bias_number(
+    matched: Sequence[MatchedSet],
+    *,
+    split: Split,
+    option: str | None = None,
+    k: float | None = None,
+    units: Mapping[str, ModelSeries] | None = None,
+) -> tuple[float, bool]:
+    """The criterion's zero alone, with no interval, comparison or diagnostic: the
+    refit inside each cross-validation fold (ticket #120). ``option`` None: stage 1's
+    K; otherwise stage 2's x for that option, with ``k`` given. Returns the number and
+    whether the bound binds. Refuses as the fits do, first."""
+    check_against_split(matched, split)
+    if option is None:
+        if k is not None or units is not None:
+            raise ValueError("stage 1 (option None) takes no K and no unit series")
+        data = _Nights.of(matched, base_factor=0.0, unit=None)
+    else:
+        if option not in FITTED_OPTIONS:
+            raise ValueError(f"option must be one of {FITTED_OPTIONS} or None, got {option!r}")
+        if k is None:
+            raise ValueError("stage 2 needs K")
+        data = _Nights.of(
+            matched, base_factor=_check_k(k), unit=unit_lookup(option, units, matched)
+        )
+    return _zero_from_0(lambda t: data.bias(t, np.ones(data.n)), data.guess())
+
+
 # --- checks ---------------------------------------------------------------------------
 
 
-def _refuse(matched: Sequence[MatchedSet], split: Split) -> None:
-    """Every Night of every set against the split, before anything else."""
+def check_against_split(matched: Sequence[MatchedSet], split: Split) -> None:
+    """Every Night of every set against the split, before anything else: a held-out
+    Night raises ``HeldOutNight``, an unlisted one ``UnknownNight``. Then one set per
+    site, one quantity, every set's role ``fit``."""
     for ms in matched:
         site = ms.site.name
         for night in ms.nights:
@@ -327,7 +362,7 @@ def _check_k(k: float) -> float:
 UnitLookup = Callable[[str, dt.datetime], float]
 
 
-def _unit(
+def unit_lookup(
     option: str, units: Mapping[str, ModelSeries] | None, matched: Sequence[MatchedSet]
 ) -> UnitLookup:
     """g at a site's matched hour, refusing any hour it lacks."""
@@ -601,7 +636,7 @@ def _fit(
             data, w, [r for r, _ in kept], np.array([s for _, s in kept]), settings, guess
         )
 
-    seasons = np.array([_season(d) for d in data.night])
+    seasons = np.array([season_of(d) for d in data.night])
     years = np.array([d.year for d in data.night])
     diagnostics = {
         "site": {
@@ -659,7 +694,8 @@ def _fit(
     return result
 
 
-def _season(night: dt.date) -> str:
+def season_of(night: dt.date) -> str:
+    """DJF, MAM, JJA or SON, by the Night's evening date (D68)."""
     return SEASONS[(night.month % 12) // 3]
 
 
