@@ -13,6 +13,7 @@ spec #128 Implementation Decision 2; D69 item 8; choices in D114).
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,7 +23,7 @@ import yaml
 
 from astroseeing.config import config_dir, load_config
 from astroseeing.forecast.store import write_atomic
-from astroseeing.provenance import DEM_ATTRIBUTION
+from astroseeing.provenance import DEM_ATTRIBUTION, config_hash, git_state, software_versions
 from astroseeing.terrain.sites import Site, SiteHeight, SiteTiles, TerrainError
 
 log = logging.getLogger(__name__)
@@ -33,18 +34,32 @@ _HEADER = """\
 # posting nearest the site (metres above the EGM2008 geoid; GLO-30 is a surface model,
 # so it includes buildings and domes), the tile and its SHA-256 as stored on the NAS,
 # the posting read, the site position used (configs/sites.yaml), the published
-# elevation and the difference, and the Copernicus DEM attribution (RESEARCH §7).
+# elevation and the difference, the Copernicus DEM attribution (RESEARCH §7), the
+# tile's manifest row, and the checkout, settings hash and software that wrote it.
 """
 
 
 @dataclass(frozen=True)
 class TerrainSettings:
     dem_url: str
-    tile_list_url: str
+    tile_list: str  # the tile list's name under the bucket's URL
     store_dir: str  # under $ASTRO_DATA_ROOT
     heights_file: Path
     flag_published_difference_m: float
     sites: tuple[Site, ...]
+
+    @property
+    def tile_list_url(self) -> str:
+        return f"{self.dem_url}/{self.tile_list}"
+
+    def hash(self, site: Site) -> str:
+        """The hash of what one site's height depends on, for provenance: the shared
+        settings and that site (not the rest of the list, nor the heights file's path,
+        which differs between checkouts)."""
+        d = dataclasses.asdict(self)
+        d.pop("heights_file")
+        d["sites"] = [dataclasses.asdict(site)]
+        return config_hash(d)
 
 
 def load_terrain_settings(path: Path | None = None) -> TerrainSettings:
@@ -65,7 +80,7 @@ def load_terrain_settings(path: Path | None = None) -> TerrainSettings:
     url = raw["dem"]["url"].rstrip("/")
     return TerrainSettings(
         dem_url=url,
-        tile_list_url=f"{url}/{raw['dem']['tile_list']}",
+        tile_list=raw["dem"]["tile_list"],
         store_dir=raw["store_dir"],
         heights_file=folder / raw["heights_file"],
         flag_published_difference_m=float(raw["flag_published_difference_m"]),
@@ -129,7 +144,7 @@ def _float32(x: float) -> float:
     return float(np.format_float_positional(np.float32(x), unique=True, trim="0"))
 
 
-def _entry(site: Site, w: HeightWritten) -> dict:
+def _entry(site: Site, w: HeightWritten, written_by: dict) -> dict:
     h = w.height
     return {
         "metres": _float32(h.metres),
@@ -141,6 +156,17 @@ def _entry(site: Site, w: HeightWritten) -> dict:
         "published_m": w.published_m,
         "difference_m": None if w.difference_m is None else round(w.difference_m, 2),
         "attribution": DEM_ATTRIBUTION,
+        "manifest": {"terrain_tiles_id": h.record_id},
+        "written_by": written_by,
+    }
+
+
+def _written_by(settings: TerrainSettings, site: Site, git: dict, versions: dict) -> dict:
+    """Provenance (AGENTS.md): the checkout, the settings' hash, the software."""
+    return {
+        "git": dict(git),  # a copy each, so YAML writes no anchors
+        "config_hash": settings.hash(site),
+        "software": {k: versions.get(k) for k in ("python", "astroseeing", "numpy")},
     }
 
 
@@ -149,8 +175,10 @@ def _write(settings: TerrainSettings, written: list[HeightWritten]) -> None:
     old = (yaml.safe_load(path.read_text()) or {}).get("sites", {}) if path.exists() else {}
     by_key = {s.key: s for s in settings.sites}
     new = dict(old)
+    git, versions = git_state(), software_versions()
     for w in written:
-        new[w.height.site] = _entry(by_key[w.height.site], w)
+        site = by_key[w.height.site]
+        new[site.key] = _entry(site, w, _written_by(settings, site, git, versions))
     # entries keep their place; sites new to the file follow, in the site list's order
     order = list(old) + [s.key for s in settings.sites if s.key in new and s.key not in old]
     body = yaml.safe_dump({"sites": {k: new[k] for k in order}}, sort_keys=False,

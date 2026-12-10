@@ -35,6 +35,7 @@ from astroseeing.terrain.glo30 import (
     fetch_checked,
     read_height,
 )
+from astroseeing.terrain.landmask import sha256_file
 
 log = logging.getLogger(__name__)
 
@@ -97,6 +98,7 @@ class SiteHeight:
     col: int
     lat: float  # the posting's position
     lon: float
+    record_id: int  # the tile's row in the manifest's ``terrain_tiles``
 
 
 @dataclass
@@ -250,15 +252,16 @@ class SiteTiles:
         sha: dict[str, str] = {}
 
         def tile_file(tile: TileId) -> Path:
-            if self._record(tile) is None:
+            if (rec := self._record(tile)) is None:
                 raise TileNotStored(f"site {site.key}: tile {tile.name} is not stored; run "
                                     "`astro terrain fetch-tiles` first")  # fmt: skip
-            sha[tile.name] = self._check_stored(tile)
+            sha[tile.name], ids[tile.name] = self._check_stored(tile), rec["id"]
             return self._path(tile)
 
+        ids: dict[str, int] = {}
         r = read_height(site.lat, site.lon, tile_file)
         return SiteHeight(site.key, r.metres, r.tile.name, sha[r.tile.name], r.row, r.col,
-                          r.lat, r.lon)  # fmt: skip
+                          r.lat, r.lon, ids[r.tile.name])  # fmt: skip
 
     # -- the store -----------------------------------------------------------------
     def _path(self, tile: TileId) -> Path:
@@ -274,7 +277,7 @@ class SiteTiles:
         rec, path = self._record(tile), self._path(tile)
         if not path.is_file():
             raise StoredTileRefused(f"{path} is recorded in the manifest but missing")
-        sha = _sha256(path)
+        sha = sha256_file(path)
         if sha != rec["sha256"]:
             raise StoredTileRefused(f"{path}: SHA-256 {sha} is not the recorded "
                                     f"{rec['sha256']}; it is left as it is")  # fmt: skip
@@ -286,11 +289,3 @@ def require_none_missing(outcomes: list[TileOutcome]) -> None:
     missing = [o for o in outcomes if o.status == "missing"]
     if missing:
         raise MissingTiles(missing)
-
-
-def _sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()

@@ -741,7 +741,7 @@ def _terrain(args, paths: Paths):
         manifest=Manifest(paths.manifest),
         http=HttpClient(),
         dem_url=dem_url or settings.dem_url,
-        tile_list_url=None if dem_url else settings.tile_list_url,
+        tile_list_url=f"{(dem_url or settings.dem_url).rstrip('/')}/{settings.tile_list}",
         staging=paths.tmp_dir,
     )
     return settings, tiles

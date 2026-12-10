@@ -12,7 +12,9 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import logging
+import platform
 import sqlite3
+from importlib import metadata
 from pathlib import Path
 
 import numpy as np
@@ -23,7 +25,7 @@ from astroseeing.config import config_dir
 from astroseeing.forecast.http import HttpClient
 from astroseeing.manifest import Manifest
 from astroseeing.paths import StorageUnresponsive, probe_store
-from astroseeing.provenance import DEM_ATTRIBUTION
+from astroseeing.provenance import DEM_ATTRIBUTION, git_state
 from astroseeing.terrain.glo30 import TileFormatError, TileId, exact_decimal
 from astroseeing.terrain.heights import load_terrain_settings, write_site_heights
 from astroseeing.terrain.sites import (
@@ -407,7 +409,17 @@ def test_heights_are_written_with_their_provenance(world, settings):
         "published_m": 12000,
         "difference_m": 16.0,
         "attribution": DEM_ATTRIBUTION,
-    }
+        "manifest": {"terrain_tiles_id": world.rows("SELECT id FROM terrain_tiles "
+                                                    "WHERE name = 'Copernicus_DSM_COG_10_N59"
+                                                    "_00_E009_00_DEM'")[0]["id"]},
+        "written_by": {
+            "git": git_state(),
+            "config_hash": settings.hash(settings.sites[0]),
+            "software": {"python": platform.python_version(),
+                         "astroseeing": metadata.version("astroseeing"),
+                         "numpy": np.__version__},
+        },
+    }  # fmt: skip
     # Paranal: row (-24 + 24.6279483) * 36 = 22.606 -> 23; col (-70.40479659 + 71) * 36
     # = 21.427 -> 21; no published elevation, so no difference
     paranal = _read(settings.heights_file)["sites"]["test/paranal"]
