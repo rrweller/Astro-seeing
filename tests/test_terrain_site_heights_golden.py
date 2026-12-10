@@ -5,6 +5,10 @@ GLO-30 height (D114). Calibration stage 1 (#122) and the terrain experiments rea
 same tiles with the same reader and nearest posting, and must get identical heights
 (D69 item 8). This golden test re-reads every committed entry from its stored tile, so
 a change to the reader, the posting rule or a stored tile shows up here first.
+
+The test pins what the reader gives at each listed position, not that every height is
+right for its telescope: five Chile heights are flagged and stopped until Riley chooses
+how to fix their positions (reports/terrain_tiles.md, D121).
 """
 
 from __future__ import annotations
