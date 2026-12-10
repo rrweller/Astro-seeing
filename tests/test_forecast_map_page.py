@@ -477,12 +477,13 @@ def test_a_click_after_the_card_opens_lands_on_the_cell_aimed_at_even_if_the_map
           window.addEventListener("mousedown", run, { capture: true });
         })()"""
     )
+    wide = b.eval("window.forecastMap.map.getContainer().clientWidth")
     click_cell(b, 0, 0)
-    width = b.eval("window.forecastMap.map.getContainer().clientWidth")
+    narrow = b.eval("window.forecastMap.map.getContainer().clientWidth")
+    assert narrow < wide  # the card narrowed the map, so a resize was held back
     click_cell(b, 0, 2)
     assert card(b)["dark_left"][0] == str(case.layer("dark_left_min")[0, 2])
-    # the card really did narrow the map, so the test exercised the late resize
-    assert b.eval("window.forecastMap.map.getCanvas().clientWidth") == width
+    assert b.eval("window.forecastMap.map.getCanvas().clientWidth") == narrow
 
 
 def test_no_request_leaves_the_host(case):
