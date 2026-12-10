@@ -18,9 +18,7 @@
 
 Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions edit only the state word and the link, or delete the whole entry once the item is finished, per `docs/agents/session-handoff.md`; the blank lines between entries are deliberate.
 
-- `C23` · **review** · cloud · Cloud at a site, on the site model series · [#134](https://github.com/rrweller/Astro-seeing/issues/134) · PR [#179](https://github.com/rrweller/Astro-seeing/pull/179)
-
-- `C25` · **blocked** · cloud · The W71 ground-layer series for calibration stage 2 · [#135](https://github.com/rrweller/Astro-seeing/issues/135)
+- `C25` · **ready** · cloud · The W71 ground-layer series for calibration stage 2 · [#135](https://github.com/rrweller/Astro-seeing/issues/135)
 
 - `F1-22` · **in-progress** · CT · CT: the 28-night run, size report and reports/f1.md · [#71](https://github.com/rrweller/Astro-seeing/issues/71)
 
@@ -54,7 +52,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K10c` · **ready** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag (asks you if its check fails) · [#138](https://github.com/rrweller/Astro-seeing/issues/138)
 
-- `K10d` · **blocked** · CT · Experiment: which overlap rule matches ERA5's total cloud; it ends with a question for you · [#139](https://github.com/rrweller/Astro-seeing/issues/139)
+- `K10d` · **ready** · CT · Experiment: which overlap rule matches ERA5's total cloud; it ends with a question for you · [#139](https://github.com/rrweller/Astro-seeing/issues/139)
 
 - `K10e` · **blocked** · CT · Experiment: hourly versus 3-hourly profiles · [#140](https://github.com/rrweller/Astro-seeing/issues/140)
 
@@ -83,7 +81,6 @@ Colors show each item's state (legend at the bottom). The arrows show what has t
 ```mermaid
 flowchart LR
   subgraph cloud["Cloud"]
-    C23["C23 · Cloud at a site #134"]
     C25["C25 · W71 series #135"]
   end
   subgraph ct["CT, at home"]
@@ -121,21 +118,15 @@ flowchart LR
   K5 --> K9e
   K9e --> K9g
   K9f --> K9g
-  C23 --> C25
-  C23 --> K10d
-  C23 --> K10e
   K10b --> K10e
   K10b --> K10f
-  C23 --> K10f
   K13 --> K10f
   K10a --> K10g
   K10b --> K10g
   K10c --> K10g
   K10d --> K10g
-  C23 --> K10g
   K13 --> K10h
   K11 --> K10h
-  C23 --> K10h
   K4 --> K11
   K7 --> K11
   K3 --> K12
@@ -166,9 +157,7 @@ flowchart LR
   classDef needsyou fill:#fb8f44,stroke:#bc4c00,color:#1f2328
   classDef blocked fill:#ffebe9,stroke:#cf222e,color:#1f2328
   %% Status lines: one per item, each followed by a `%% ---` spacer. Sessions change only the last word.
-  class C23 review
-  %% ---
-  class C25 blocked
+  class C25 ready
   %% ---
   class F1_22 inprogress
   %% ---
@@ -202,7 +191,7 @@ flowchart LR
   %% ---
   class K10c ready
   %% ---
-  class K10d blocked
+  class K10d ready
   %% ---
   class K10e blocked
   %% ---
@@ -240,8 +229,7 @@ Items in a wave can run at the same time. A later wave usually depends on an ear
 
 | Wave | ID | Needs you? | Touches |
 |---|---|---|---|
-| 5 | C23 | no | `calibration/` site model series (after C16 and C21) |
-| 6 | C25 | no | `calibration/` W71 series (after C23) |
+| 6 | C25 | no | `calibration/` W71 series |
 
 ### CT order
 
@@ -270,11 +258,11 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K10a | — | own slot (time-series product) |
 | K10b | — | no (AWS only) |
 | K10c | — | no (ESO only) |
-| K10d | C23 | no |
-| K10e | C23, K10b | no |
-| K10f | K10b, C23, K13 (stage 1's matched tables and fit) | no |
-| K10g | K10a, K10b, K10c, K10d, C23 | no |
-| K10h | K11, K13, C23 | no (the download is K11's) |
+| K10d | — | no |
+| K10e | K10b | no |
+| K10f | K10b, K13 (stage 1's matched tables and fit) | no |
+| K10g | K10a, K10b, K10c, K10d | no |
+| K10h | K11, K13 | no (the download is K11's) |
 | K11 | K4, K7, and your [ASK] on the size | **yes** |
 | K12 | K3 (the TMT login, #14) | no (TMT's server only) |
 | K13 | K12, K8 | no |
@@ -306,23 +294,9 @@ Parallel sessions would otherwise take the same number.
 
 Every prompt has the same first sentence, which loads the session protocol. Most put a slash command in front of it on the same line, which starts that item's main skill. Copy everything inside the box and send it as one message. If a session ever shows the skill without the rest of the prompt (it shouldn't), send the prompt again without the slash command as the next message.
 
-### C23. Cloud at a site, on the site model series
-
-Ticket [#134](https://github.com/rrweller/Astro-seeing/issues/134). Doesn't need you, and waits for nothing: ready now. Can run alongside C19, C20, C22 and C24.
-
-```text
-/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C23.
-
-Skills: this message starts implement, and ticket #134 is its spec. Build test-first with mattpocock-skills:tdd at the seams the ticket names, then run mattpocock-skills:code-review on your branch against origin/dev before opening the PR, and fix what it finds. Use any other skill the ticket's "Suggested skills:" line names. Implement ends with a commit; this item still ends with the PR and status steps.
-
-You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #134 with its comments, and the decisions the ticket names (D59 and D69 above all). Also read D58, D66, D68, docs/RESEARCH.md §5, the site model series from roadmap item C16 (src/astroseeing/calibration/), the site reader (src/astroseeing/repro/), the point fetcher's stores (D62) and src/astroseeing/physics/cloud.py.
-
-Task: work ticket #134. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. J for the existing settings stays bit-identical: C16's tests pass unchanged. Log non-trivial choices as D117 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #134. Merge it yourself (D93, D131): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #134 with a comment linking the PR, and do the handoff's after-merge steps.
-```
-
 ### C25. The W71 ground-layer series for calibration stage 2
 
-Ticket [#135](https://github.com/rrweller/Astro-seeing/issues/135). Doesn't need you. Depends on C23. Can run alongside K10a, K10b and K10c.
+Ticket [#135](https://github.com/rrweller/Astro-seeing/issues/135). Doesn't need you. Can run alongside K10a, K10b and K10c.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C25.
@@ -510,7 +484,7 @@ Task: work ticket #138. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K10d. Experiment: which overlap rule matches ERA5's total cloud
 
-Ticket [#139](https://github.com/rrweller/Astro-seeing/issues/139). Depends on C23. **It ends with a question for you:** which overlap rule the product uses. Can run alongside K10c and K10e.
+Ticket [#139](https://github.com/rrweller/Astro-seeing/issues/139). **It ends with a question for you:** which overlap rule the product uses. Can run alongside K10c and K10e.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K10d.
@@ -524,7 +498,7 @@ Task: work ticket #139. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K10e. Experiment: hourly versus 3-hourly profiles
 
-Ticket [#140](https://github.com/rrweller/Astro-seeing/issues/140). Depends on C23 and K10b. Doesn't need you. Its result is a recommendation for gate 2. Can run alongside K10c and K10d.
+Ticket [#140](https://github.com/rrweller/Astro-seeing/issues/140). Depends on K10b. Doesn't need you. Its result is a recommendation for gate 2. Can run alongside K10c and K10d.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K10e.
@@ -538,7 +512,7 @@ Task: work ticket #140. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K10f. Experiment: terrain-aware versus cell-average seeing
 
-Ticket [#141](https://github.com/rrweller/Astro-seeing/issues/141). Depends on K10b, C23 and K13 (stage 1's matched tables and fit). Needs you only if the blended method doesn't reduce the site-to-site spread. The freeze (K15) waits for it. Can run alongside K10g and K14.
+Ticket [#141](https://github.com/rrweller/Astro-seeing/issues/141). Depends on K10b and K13 (stage 1's matched tables and fit). Needs you only if the blended method doesn't reduce the site-to-site spread. The freeze (K15) waits for it. Can run alongside K10g and K14.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K10f.
@@ -552,7 +526,7 @@ Task: work ticket #141. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K10g. Experiment: cloud above Paranal's height versus total cloud
 
-Ticket [#142](https://github.com/rrweller/Astro-seeing/issues/142). Depends on K10a, K10b, K10c, K10d, C23. Needs you only if cloud above the site's height doesn't beat total cloud. Can run alongside K10f.
+Ticket [#142](https://github.com/rrweller/Astro-seeing/issues/142). Depends on K10a, K10b, K10c, K10d. Needs you only if cloud above the site's height doesn't beat total cloud. Can run alongside K10f.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K10g.
@@ -566,7 +540,7 @@ Task: work ticket #142. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K10h. Experiment: pressure levels versus model levels at Paranal 2023
 
-Ticket [#143](https://github.com/rrweller/Astro-seeing/issues/143). Depends on K11 (the model-level download, which needs your approval of its size), K13, C23. Needs you only if model levels win by the rule. It doesn't hold up the freeze.
+Ticket [#143](https://github.com/rrweller/Astro-seeing/issues/143). Depends on K11 (the model-level download, which needs your approval of its size) and K13. Needs you only if model levels win by the rule. It doesn't hold up the freeze.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K10h.
