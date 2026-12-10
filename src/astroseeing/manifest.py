@@ -339,6 +339,32 @@ CREATE TABLE IF NOT EXISTS eso_fetch_tries (
 """
 
 
+#: GLO-30 tiles kept for the historical track's site heights (``terrain.sites``,
+#: ticket #130, D114): one ``terrain_tiles`` row per tile written once under the NAS
+#: terrain folder, and one ``terrain_tile_lists`` row per fetch of the bucket's
+#: ``tileList.txt``. Created on every open; older manifests gain them unchanged.
+TERRAIN_SCHEMA = """
+CREATE TABLE IF NOT EXISTS terrain_tiles (
+    id         INTEGER PRIMARY KEY,
+    name       TEXT NOT NULL UNIQUE,
+    url        TEXT NOT NULL,
+    path       TEXT NOT NULL UNIQUE,
+    bytes      INTEGER NOT NULL,
+    etag       TEXT NOT NULL,
+    sha256     TEXT NOT NULL,
+    fetched_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS terrain_tile_lists (
+    id         INTEGER PRIMARY KEY,
+    url        TEXT NOT NULL,
+    bytes      INTEGER NOT NULL,
+    sha256     TEXT NOT NULL,
+    tiles      INTEGER NOT NULL,
+    fetched_at TEXT NOT NULL
+);
+"""
+
+
 #: Event detail that marks a job the CDS lost (expired, deleted, HTTP 404).
 LOST_PREFIX = "lost at the CDS"
 
@@ -400,7 +426,9 @@ class Manifest:
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.execute("PRAGMA foreign_keys=ON")
         self.conn.execute("PRAGMA busy_timeout=60000")
-        self.conn.executescript(SCHEMA + FORECAST_SCHEMA + TS_SCHEMA + ESO_SCHEMA + ARCHIVE_SCHEMA)
+        self.conn.executescript(
+            SCHEMA + FORECAST_SCHEMA + TS_SCHEMA + ESO_SCHEMA + ARCHIVE_SCHEMA + TERRAIN_SCHEMA
+        )
         self._upgrade()
 
     def _upgrade(self) -> None:
