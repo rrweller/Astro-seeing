@@ -268,6 +268,41 @@ def store_id(path: Path, data_root: Path | None = None) -> str:
         return p.as_posix()
 
 
+def site_stencil(stores: Sequence[Path], *, lat: float, lon: float, rule: SiteRule) -> Stencil:
+    """The grid points ``rule`` would use at the site, without reading any data.
+
+    Every store must give the same points, and on a 2-point axis the two must be
+    neighbouring grid lines (one grid step apart, the smallest spacing stored): a
+    cells-layout store missing a whole row or column of cells would otherwise widen
+    the bracket silently. Raises :class:`SiteReadError` naming the store or line.
+    """
+    if not stores:
+        raise ValueError("no stores given")
+    stencil: Stencil | None = None
+    for path in stores:
+        store = _Store.open(path, lon)
+        lats, dlons = store.axes()
+        try:
+            this = rule.stencil(lats, dlons, lat)
+        except ValueError as e:
+            raise SiteReadError(f"{path}: {e}") from e
+        for name, pts, axis in (("latitude", this.lat, lats), ("longitude", this.dlon, dlons)):
+            if pts.size == 2 and axis.size > 1:
+                step = float(np.diff(axis).min())
+                if pts[1] - pts[0] > step * (1 + 1e-6):
+                    raise SiteReadError(
+                        f"{path}: the {name}s around the site ({pts[0]}, {pts[1]}"
+                        f"{' east of the site' if name == 'longitude' else ''}) are not "
+                        f"neighbouring grid lines {step}° apart; the cells between are not stored"
+                    )
+        if stencil is None:
+            stencil = this
+        elif this != stencil:
+            raise SiteReadError(f"{path}: the rule picks different grid points than other stores")
+    assert stencil is not None
+    return stencil
+
+
 # --- the reader ------------------------------------------------------------------------
 
 
