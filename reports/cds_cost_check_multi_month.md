@@ -41,4 +41,35 @@ change its costing, so re-run the check before a large campaign.
 
 ## 2. Raw GRIB archive move
 
-ARCHIVE_SECTION
+**Status: running** (started 2026-12-10 21:15 UTC in tmux session `k6-archive`, run from
+the worktree `/root/wt-K6`, log `/home/astro-seeing/logs/archive_raw.log`, exit code
+written to `/root/k6-archive.exit`). The numbers below are from the dry run and the
+first 1.5 hours; a follow-up report PR fills in the final counts.
+
+Dry run (`astro archive-raw --dry-run`, 2026-12-10 21:14 UTC), exit 0:
+
+| part | files | GB |
+|---|---:|---:|
+| 1. ingested: copy, verify, record, check the Zarr store, delete the `/staging` copy | 678 | 43.96 |
+| 2. measured (`pl/measure-global`, the global-hour GRIB): copy and verify, `/staging` copy **kept** | 1 | 0.27 |
+| 3. other states | 0 | 0 |
+| 4. in `/staging/grib` but not in the manifest | 0 | 0 |
+
+- 44.23 GB to copy, under the 45 GB default limit, so no `--max-gb`. Largest file
+  0.41 GB (Tibet half-months). `/data/astro/raw-archive` didn't exist before; nothing on
+  `/data` is overwritten (write-once, hard-link publish; D64).
+- The global-hour measurement GRIB is copied to the archive but its `/staging` copy stays
+  (no `--delete-measured`): deleting it is still Riley's call.
+- `/staging` before: 45 GB used of 147 GB.
+
+**Speed (measured, the open question in runbook §10):** the run is dominated by
+re-decoding each GRIB for the store check (D12), not by the copy. One Paranal
+half-month (8 MB) took 101 s to decode and 0.9 s to compare with its store (timed
+separately); in the run, Paranal files take ~80–100 s each and Chile months (67 MB)
+~130 s each. After 1 h 35 min: 84 of 679 files done, no refusals or failures. The
+Tibet half-months (92 files, 0.39 GB each, 35.7 GB in all) and Timau's 240 small files
+are still to come, so the whole run should take roughly a day; how long the Tibet files
+take is the main unknown.
+
+**Uncertain:** total run time (above); whether any store fails the bit-for-bit check
+(none so far; a failure keeps that file's `/staging` copy and makes the exit code 1).
