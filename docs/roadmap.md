@@ -46,7 +46,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `F1-22` · **in-progress** · CT · CT: the 28-night run, size report and reports/f1.md · [#71](https://github.com/rrweller/Astro-seeing/issues/71)
 
-- `F1-27` · **in-progress** · CT · Every tick bounded and every run finished while DWD is slow · [#163](https://github.com/rrweller/Astro-seeing/issues/163)
+- `F1-27` · **review** · CT · Every tick bounded and every run finished while DWD is slow · [#163](https://github.com/rrweller/Astro-seeing/issues/163) · PR [#167](https://github.com/rrweller/Astro-seeing/pull/167)
 
 - `K3` · **needs-you** · CT · TMT login · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
@@ -243,7 +243,7 @@ flowchart LR
   %% ---
   class F1_22 inprogress
   %% ---
-  class F1_27 inprogress
+  class F1_27 review
   %% ---
   class K3 needsyou
   %% ---
