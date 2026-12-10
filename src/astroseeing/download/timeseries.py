@@ -300,7 +300,8 @@ def verify_point_file(path: Path, want: PointExpectation) -> PointCheck:
         problems.append(f"{counts['extra_hours']} hours outside {want.start}..{want.end} "
                         f"(first {first})")  # fmt: skip
     if counts["duplicate_hours"]:
-        first = _iso_hour(times[1:][np.diff(times) == 0][0])
+        vals, n = np.unique(times, return_counts=True)  # also when out of order
+        first = _iso_hour(vals[n > 1][0])
         problems.append(f"{counts['duplicate_hours']} duplicate hours (first {first})")
     if counts["nan"]:
         first = _iso_hour(times[np.isnan(values)][0])
@@ -464,16 +465,25 @@ class TimeseriesRecords:
         now = utcnow()
         with self.m.tx() as c:
             row = c.execute(
-                "SELECT id, request_hash, state FROM ts_requests WHERE key=?", (key,)
-            ).fetchone()
+                "SELECT id, request_hash, state, serves_json, valid_range_json FROM ts_requests"
+                " WHERE key=?", (key,)
+            ).fetchone()  # fmt: skip
+            serves = json.dumps(list(point.serves)) if point.serves else None
+            vrange = None if cfg.valid_range is None else json.dumps(list(cfg.valid_range))
             if row is not None:
                 if row["request_hash"] != h:
                     raise ValueError(f"key {key} already used by a different request")
+                # A point's sites or range changed since it was planned (D113): refuse,
+                # rather than store the old ones without saying so. Rows from before
+                # D113 (NULL) are left as they are.
+                for col, now_val in (("serves_json", serves), ("valid_range_json", vrange)):
+                    if row[col] is not None and row[col] != now_val:
+                        raise PlanConflict(f"{key} was planned with {col} {row[col]}, the "
+                                           f"setting now gives {now_val}")  # fmt: skip
                 if row["state"] != "cancelled":
                     return int(row["id"]), False
                 self._transition(c, row["id"], ["cancelled"], "planned", "planned again", {})
                 return int(row["id"]), True
-            vrange = None if cfg.valid_range is None else json.dumps(list(cfg.valid_range))
             cur = c.execute(
                 "INSERT INTO ts_requests (key, dataset, site_group, site, variable, short_name,"
                 " units, lon, lat, start_date, end_date, request_json, request_hash, state,"
@@ -481,8 +491,7 @@ class TimeseriesRecords:
                 " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (key, dataset, point.group, point.site, cfg.variable, cfg.short_name,
                  cfg.units, point.lon, point.lat, start.isoformat(), end.isoformat(),
-                 canonical_json(request), h, "planned", now, now,
-                 json.dumps(list(point.serves)) if point.serves else None, vrange),
+                 canonical_json(request), h, "planned", now, now, serves, vrange),
             )  # fmt: skip
             rid = int(cur.lastrowid)
             c.execute("INSERT INTO ts_events (ts_request_id, at, event) VALUES (?,?,?)",

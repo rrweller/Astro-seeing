@@ -260,7 +260,9 @@ CREATE TABLE IF NOT EXISTS ts_requests (
     check_json     TEXT,
     created_at     TEXT NOT NULL,
     updated_at     TEXT NOT NULL,
-    submitted_at   TEXT
+    submitted_at   TEXT,
+    serves_json    TEXT,
+    valid_range_json TEXT
 );
 CREATE INDEX IF NOT EXISTS ts_requests_state ON ts_requests(state);
 CREATE TABLE IF NOT EXISTS ts_events (

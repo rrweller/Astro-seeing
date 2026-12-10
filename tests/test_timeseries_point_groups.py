@@ -289,3 +289,65 @@ def test_fetch_points_refuses_an_unknown_setting_or_site(ct, monkeypatch):
     assert cli.main(["fetch-points", "nowhere"]) == 2
     assert cli.main(["fetch-points", "point_groups"]) == 2
     assert cli.main(["fetch-points", "chile_total_cloud", "--sites", "mauna_kea"]) == 2
+
+
+# --- after review --------------------------------------------------------------------------
+
+
+def test_an_out_of_order_duplicate_hour_is_counted_and_named_not_a_crash(tmp_path):
+    import xarray as xr
+
+    from astroseeing.download.timeseries import PointExpectation, verify_point_file
+
+    from fakes import write_point_netcdf
+
+    f = tmp_path / "chunk.nc"
+    write_point_netcdf(f, short_name="t2m", lon=-70.75, lat=-29.25, units="K", zipped=False,
+                       **DAYS)  # fmt: skip
+    ds = xr.load_dataset(f, engine="netcdf4")
+    ds = ds.isel(valid_time=np.r_[0:10, 3, 10:72])  # hour 3 again, out of order
+    g = tmp_path / "bad.nc"
+    ds.to_netcdf(g, engine="netcdf4")
+    check = verify_point_file(g, PointExpectation("t2m", "K", -70.75, -29.25, **DAYS))
+    assert not check.ok and check.counts["duplicate_hours"] == 1
+    assert any("first 2021-01-01T03:00Z" in p for p in check.problems)
+
+
+def test_a_manifest_from_before_point_groups_gains_the_columns_and_its_rows_still_read(
+    tmp_path,
+):
+    import sqlite3
+
+    from astroseeing.download.timeseries import TimeseriesRecords
+
+    path = tmp_path / "state" / "manifest.sqlite"
+    Manifest(path).close()
+    conn = sqlite3.connect(path)  # make it look like a D62 manifest with one chunk
+    conn.execute("ALTER TABLE ts_requests DROP COLUMN serves_json")
+    conn.execute("ALTER TABLE ts_requests DROP COLUMN valid_range_json")
+    conn.execute(
+        "INSERT INTO ts_requests (key, dataset, site_group, site, variable, short_name, units,"
+        " lon, lat, start_date, end_date, request_json, request_hash, state, created_at,"
+        " updated_at) VALUES ('k','d','haslebacher2022','paranal','surface_pressure','sp',"
+        "'Pa',-70.5,-24.75,'1979-01-01','1979-01-02','{}','h','planned','t','t')"
+    )
+    conn.commit()
+    conn.close()
+    (r,) = TimeseriesRecords(Manifest(path)).by_state("planned")
+    assert r.serves is None and r.valid_range is None
+    assert r.expectation().valid_range is None
+
+
+def test_a_point_whose_sites_changed_since_planning_is_refused(tmp_path):
+    from dataclasses import replace
+
+    from astroseeing.download.timeseries import PlanConflict
+
+    _, _, f = make(tmp_path)
+    cfg = setting("chile_total_cloud")
+    (p,) = points_of(cfg, "la_silla")[:1]
+    f.plan(cfg, [p])
+    with pytest.raises(PlanConflict, match="serves_json"):
+        f.plan(cfg, [replace(p, serves=(*p.serves, "tmt2009/cerro_tolar"))])
+    with pytest.raises(PlanConflict, match="valid_range_json"):
+        f.plan(setting("chile_total_cloud", valid_range=(0.0, 2.0)), [p])
