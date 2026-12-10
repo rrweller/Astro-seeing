@@ -1,0 +1,2985 @@
+{
+ "stores": [
+  {
+   "point": "W071.00_S30.25",
+   "short_name": "sp",
+   "serves": [
+    "haslebacher2022/cerro_tololo"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W071.00_S30.25/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "9f09bb95f845117d2445323ff4f4f1624ccf1faf58edde1360d74125790a51fe",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "599ac0a1fd964b4832a9c9759f664b86b427afc6",
+    "dirty": false
+   },
+   "min": 90281.7265625,
+   "max": 91942.4375,
+   "mean": 91001.37676255449
+  },
+  {
+   "point": "W071.00_S30.00",
+   "short_name": "sp",
+   "serves": [
+    "haslebacher2022/cerro_tololo"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W071.00_S30.00/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "6253047d1077e7fb2a874799eba62f17e75d98538a005456f2651f17d58d3014",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "599ac0a1fd964b4832a9c9759f664b86b427afc6",
+    "dirty": false
+   },
+   "min": 91940.7265625,
+   "max": 93744.4375,
+   "mean": 92702.06138741756
+  },
+  {
+   "point": "W070.75_S30.25",
+   "short_name": "sp",
+   "serves": [
+    "haslebacher2022/cerro_tololo"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.75_S30.25/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "e46a2fb2fb11f94232bcc9bd518829653eeea8ad034b8201648fd2487efa7481",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "599ac0a1fd964b4832a9c9759f664b86b427afc6",
+    "dirty": false
+   },
+   "min": 81681.984375,
+   "max": 83060.3984375,
+   "mean": 82426.46285693199
+  },
+  {
+   "point": "W070.75_S30.00",
+   "short_name": "sp",
+   "serves": [
+    "haslebacher2022/cerro_tololo"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.75_S30.00/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "1cdec677cdad6238ab27ac64c1f861e8b30c5c13b0df0a10515cabbd7be25800",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "599ac0a1fd964b4832a9c9759f664b86b427afc6",
+    "dirty": false
+   },
+   "min": 84038.890625,
+   "max": 85393.3984375,
+   "mean": 84708.86259223685
+  },
+  {
+   "point": "W070.75_S29.25",
+   "short_name": "sp",
+   "serves": [
+    "haslebacher2022/la_silla"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.75_S29.25/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "6446f1255694ee558db2825444ecf2821e7881431d7d42b41d5bea9721f323da",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "599ac0a1fd964b4832a9c9759f664b86b427afc6",
+    "dirty": false
+   },
+   "min": 82987.09375,
+   "max": 84274.3984375,
+   "mean": 83650.72778026167
+  },
+  {
+   "point": "W070.50_S29.25",
+   "short_name": "sp",
+   "serves": [
+    "haslebacher2022/la_silla"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.50_S29.25/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "ca16129859dd7336a1505ccdafb92a09b4d1c417b21f82065876944badea5a8d",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "599ac0a1fd964b4832a9c9759f664b86b427afc6",
+    "dirty": true
+   },
+   "min": 72651.671875,
+   "max": 74171.84375,
+   "mean": 73673.5489056724
+  },
+  {
+   "point": "W070.50_S24.75",
+   "short_name": "sp",
+   "serves": [
+    "haslebacher2022/paranal"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.50_S24.75/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "0300aeb63bd733f251941dfb297b8c96fcb323c9700600d9c309ecf5274445f9",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "599ac0a1fd964b4832a9c9759f664b86b427afc6",
+    "dirty": true
+   },
+   "min": 89256.015625,
+   "max": 90448.859375,
+   "mean": 89810.53135820983
+  },
+  {
+   "point": "W070.50_S24.50",
+   "short_name": "sp",
+   "serves": [
+    "haslebacher2022/paranal"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.50_S24.50/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "6a459b130b1e99b46ea0304cc6ca2e507ee214b66446afe1e6b7eaa72e11a679",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "599ac0a1fd964b4832a9c9759f664b86b427afc6",
+    "dirty": true
+   },
+   "min": 88962.015625,
+   "max": 90150.859375,
+   "mean": 89517.79082790679
+  },
+  {
+   "point": "W070.25_S24.75",
+   "short_name": "sp",
+   "serves": [
+    "haslebacher2022/paranal",
+    "tmt2009/cerro_armazones"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.25_S24.75/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "fa458578a0ab865dc4bb39911ae24a2d5eca0062ef5bde310aa779677ef443e0",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "599ac0a1fd964b4832a9c9759f664b86b427afc6",
+    "dirty": true
+   },
+   "min": 79202.625,
+   "max": 80251.3984375,
+   "mean": 79716.4838728137
+  },
+  {
+   "point": "W070.25_S24.50",
+   "short_name": "sp",
+   "serves": [
+    "haslebacher2022/paranal",
+    "tmt2009/cerro_armazones"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.25_S24.50/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "149d34e2c63fd1704c3296b2acb7b3ac0fb8864b52f9930e3166c412b4de9462",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 79716.625,
+   "max": 80735.3984375,
+   "mean": 80200.11126876113
+  },
+  {
+   "point": "W070.25_S22.00",
+   "short_name": "sp",
+   "serves": [
+    "tmt2009/cerro_tolar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.25_S22.00/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "fe4cdaf9cfaa4666566cd83509f12cd12ba732a28dc2af98cf9866d2a5de5a68",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 96908.015625,
+   "max": 98318.515625,
+   "mean": 97566.86868478887
+  },
+  {
+   "point": "W070.25_S21.75",
+   "short_name": "sp",
+   "serves": [
+    "tmt2009/cerro_tolar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.25_S21.75/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "e89ac6b1bd185e0a670f8fae1f5d3e8cfe65f8f2b21fbd03528fdb95cf8716b4",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 98648.65625,
+   "max": 100105.515625,
+   "mean": 99329.22018168555
+  },
+  {
+   "point": "W070.00_S24.75",
+   "short_name": "sp",
+   "serves": [
+    "tmt2009/cerro_armazones"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.00_S24.75/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "eeaf83b185eacd6aa7f00dd01f0dcc8490c55a3523992eaeae9ad393732d0d56",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 77614.875,
+   "max": 78770.3984375,
+   "mean": 78222.58379523063
+  },
+  {
+   "point": "W070.00_S24.50",
+   "short_name": "sp",
+   "serves": [
+    "tmt2009/cerro_armazones"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.00_S24.50/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "0d77ba8532800c0b5ae22be6caef0f87ac91a9a7c574a54b09572c38d69bed63",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 80701.953125,
+   "max": 81856.3984375,
+   "mean": 81283.89821198858
+  },
+  {
+   "point": "W070.00_S22.00",
+   "short_name": "sp",
+   "serves": [
+    "tmt2009/cerro_tolar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.00_S22.00/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "ad0857c2e7020e48cfacb7da27f7094c775fa7bc114a93800f7e06e428dbf1ac",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 87330.015625,
+   "max": 88420.3046875,
+   "mean": 87828.41669501158
+  },
+  {
+   "point": "W070.00_S21.75",
+   "short_name": "sp",
+   "serves": [
+    "tmt2009/cerro_tolar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.00_S21.75/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "9ab2e4d1fa224d5355c59351c001040507f233626355c6fa7b716dfd8c551ec7",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 88956.015625,
+   "max": 90077.3046875,
+   "mean": 89471.30431366802
+  },
+  {
+   "point": "W068.00_S24.00",
+   "short_name": "sp",
+   "serves": [
+    "tmt2009/cerro_tolonchar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W068.00_S24.00/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "639e2de67e6bdc2589579cb7eca08cb20c847c9bcdaf5430ac19fd59e23bbb5f",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 65000.87890625,
+   "max": 66346.328125,
+   "mean": 65875.66115090689
+  },
+  {
+   "point": "W068.00_S23.75",
+   "short_name": "sp",
+   "serves": [
+    "tmt2009/cerro_tolonchar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W068.00_S23.75/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "8925630bc14e3134df75487ff4bdf4c59da7fb3b870692ee90e60ee0e72ce870",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 69666.875,
+   "max": 70939.3984375,
+   "mean": 70398.64775561764
+  },
+  {
+   "point": "W067.75_S24.00",
+   "short_name": "sp",
+   "serves": [
+    "tmt2009/cerro_tolonchar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W067.75_S24.00/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "50d8a551d8e757556a01a9b0fca50099a67185f4bbaa68b280f05e9435c93282",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 59654.26171875,
+   "max": 61313.328125,
+   "mean": 60775.30732402265
+  },
+  {
+   "point": "W067.75_S23.75",
+   "short_name": "sp",
+   "serves": [
+    "tmt2009/cerro_tolonchar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W067.75_S23.75/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "5daf5297ccba8cdb0cd29c08fc470d9d0782d2e71da35c5142e1a9f3f0c01d1f",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 60394.62890625,
+   "max": 61880.328125,
+   "mean": 61397.22462960863
+  },
+  {
+   "point": "W071.00_S30.25",
+   "short_name": "t2m",
+   "serves": [
+    "haslebacher2022/cerro_tololo"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W071.00_S30.25/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "eb2afc66e29b62e7421cd8ae1492de11519ac47210b55dbbf65429544ec8cec1",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 270.54266357421875,
+   "max": 304.6558532714844,
+   "mean": 288.6379225676231
+  },
+  {
+   "point": "W071.00_S30.00",
+   "short_name": "t2m",
+   "serves": [
+    "haslebacher2022/cerro_tololo"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W071.00_S30.00/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "64c9c36a7ded9ef08fe98585f20f37bf62acf314e7a6df567b0cf6489e24d8d9",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 270.18017578125,
+   "max": 304.3628845214844,
+   "mean": 289.0852993439044
+  },
+  {
+   "point": "W070.75_S30.25",
+   "short_name": "t2m",
+   "serves": [
+    "haslebacher2022/cerro_tololo"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.75_S30.25/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "993fb7e8522d56d8336b296d2aadf729971e58e2eaaca01c2d60c7fc5ec6e5ac",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 263.5214538574219,
+   "max": 300.9664001464844,
+   "mean": 285.4496505698308
+  },
+  {
+   "point": "W070.75_S30.00",
+   "short_name": "t2m",
+   "serves": [
+    "haslebacher2022/cerro_tololo"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.75_S30.00/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "d91b1d0e260ff5c3f042a4399731c5c9d50064aee2f5fa47dad520c3955a0bb8",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 263.0859069824219,
+   "max": 301.7476501464844,
+   "mean": 286.46589180429993
+  },
+  {
+   "point": "W070.75_S29.25",
+   "short_name": "t2m",
+   "serves": [
+    "haslebacher2022/la_silla"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.75_S29.25/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "d2a86f680119b9129e0c5b23a03fe2502a19f1494ab215f52f47dd1db1a7dd24",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 266.52313232421875,
+   "max": 300.7554626464844,
+   "mean": 286.6622429047244
+  },
+  {
+   "point": "W070.50_S29.25",
+   "short_name": "t2m",
+   "serves": [
+    "haslebacher2022/la_silla"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.50_S29.25/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "7c2973fa55535e4735c6fad168e41c3f4dd8c41f73ae5f685356344d8872791f",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 255.9287567138672,
+   "max": 296.4652404785156,
+   "mean": 280.7184247072268
+  },
+  {
+   "point": "W070.50_S24.75",
+   "short_name": "t2m",
+   "serves": [
+    "haslebacher2022/paranal"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.50_S24.75/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "bd71226b97f9a564d349b388a48f177aec72e9da4391e1e65d73662b7dd5c27c",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "599ac0a1fd964b4832a9c9759f664b86b427afc6",
+    "dirty": false
+   },
+   "min": 278.9222412109375,
+   "max": 299.36712646484375,
+   "mean": 290.13745701578506
+  },
+  {
+   "point": "W070.50_S24.50",
+   "short_name": "t2m",
+   "serves": [
+    "haslebacher2022/paranal"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.50_S24.50/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "4957c2ae00e7c9c10062363df4addc3bbca237c9eeda800fe6a4781855ff42d6",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 279.3558349609375,
+   "max": 298.836181640625,
+   "mean": 290.5414040361107
+  },
+  {
+   "point": "W070.25_S24.75",
+   "short_name": "t2m",
+   "serves": [
+    "haslebacher2022/paranal",
+    "tmt2009/cerro_armazones"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.25_S24.75/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "f5d04319d44972fee91dd577d2bd0702585658a5e4705f881fd6bc538b70150a",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 272.8480224609375,
+   "max": 299.3039245605469,
+   "mean": 289.2245208249992
+  },
+  {
+   "point": "W070.25_S24.50",
+   "short_name": "t2m",
+   "serves": [
+    "haslebacher2022/paranal",
+    "tmt2009/cerro_armazones"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.25_S24.50/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "b884770d558c7b52eb2a1472bb2621a39f0a39d5b8d23f4df4fc887589764e52",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 273.1488037109375,
+   "max": 299.8488464355469,
+   "mean": 289.5405464242
+  },
+  {
+   "point": "W070.25_S22.00",
+   "short_name": "t2m",
+   "serves": [
+    "tmt2009/cerro_tolar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.25_S22.00/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "78e64c3e6dd3216d2bc818c472af730ae62d21a068563545f55957eb82c44acc",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 284.7073974609375,
+   "max": 295.3507080078125,
+   "mean": 289.22723681145925
+  },
+  {
+   "point": "W070.25_S21.75",
+   "short_name": "t2m",
+   "serves": [
+    "tmt2009/cerro_tolar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.25_S21.75/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "0eb9a0360ca7e39052bf427f7851cdd895ee9cd4e6dab233840af32af09c1b95",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 285.6677551269531,
+   "max": 296.5914306640625,
+   "mean": 289.6291024861609
+  },
+  {
+   "point": "W070.00_S24.75",
+   "short_name": "t2m",
+   "serves": [
+    "tmt2009/cerro_armazones"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.00_S24.75/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "3db7e147982a1ccb5cb7f3eb827c3f3a3f5d993b74463953d7a4337ef894b598",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 273.5767517089844,
+   "max": 302.44500732421875,
+   "mean": 289.2824663410834
+  },
+  {
+   "point": "W070.00_S24.50",
+   "short_name": "t2m",
+   "serves": [
+    "tmt2009/cerro_armazones"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.00_S24.50/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "bd15b5d6b918bed6df9fc3d2c33bdb78491c80ce37a247cd36288dca5d4544a4",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 274.8050537109375,
+   "max": 303.8371276855469,
+   "mean": 290.4085075264214
+  },
+  {
+   "point": "W070.00_S22.00",
+   "short_name": "t2m",
+   "serves": [
+    "tmt2009/cerro_tolar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.00_S22.00/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "010520262d99c405dc87f35df7e1e2fbdcb3f2818e98bc1f5051b09c26cde7c7",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 277.1841125488281,
+   "max": 299.02178955078125,
+   "mean": 289.66624889673216
+  },
+  {
+   "point": "W070.00_S21.75",
+   "short_name": "t2m",
+   "serves": [
+    "tmt2009/cerro_tolar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.00_S21.75/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "808039aa067fc2330574fcae743b08c4b92525ed60caa21025d5babbf38b1b8a",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 279.6372375488281,
+   "max": 298.7664794921875,
+   "mean": 289.6710249255634
+  },
+  {
+   "point": "W068.00_S24.00",
+   "short_name": "t2m",
+   "serves": [
+    "tmt2009/cerro_tolonchar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W068.00_S24.00/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "27fac46698058110f931d233b8602b46095f2e683572eb294cdedc2e769f876f",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 260.2887878417969,
+   "max": 298.0158386230469,
+   "mean": 280.55656277119306
+  },
+  {
+   "point": "W068.00_S23.75",
+   "short_name": "t2m",
+   "serves": [
+    "tmt2009/cerro_tolonchar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W068.00_S23.75/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "c97fc9ae639ddd4d972d2966d860c6dc435f2347e9bc26c85a7c35e6bd32970e",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 264.5924377441406,
+   "max": 301.47821044921875,
+   "mean": 284.7728292486797
+  },
+  {
+   "point": "W067.75_S24.00",
+   "short_name": "t2m",
+   "serves": [
+    "tmt2009/cerro_tolonchar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W067.75_S24.00/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "6e83dde55b8b4848b5fab80c24b397f74dc0e389ada73d09dfe5a1820964bce5",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 256.13873291015625,
+   "max": 294.1916198730469,
+   "mean": 276.2243997351712
+  },
+  {
+   "point": "W067.75_S23.75",
+   "short_name": "t2m",
+   "serves": [
+    "tmt2009/cerro_tolonchar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W067.75_S23.75/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "2abd88d78d4b85cfd8f44c400e900e8d8592fcca080245d010525108812e8027",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 256.15802001953125,
+   "max": 293.69305419921875,
+   "mean": 277.2148284689272
+  },
+  {
+   "point": "W071.00_S30.25",
+   "short_name": "tcc",
+   "serves": [
+    "haslebacher2022/cerro_tololo"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W071.00_S30.25/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "f0a23c31c1654f63fbe95d7a1c3d219cf1cd381c6fc169120b946a9b2fc7a76a",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.20225309307186132,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W071.00_S30.00",
+   "short_name": "tcc",
+   "serves": [
+    "haslebacher2022/cerro_tololo"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W071.00_S30.00/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "a0c9939b20e575dfbf947de6a46e8dc722435f947e550565f308987e996bb373",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.20600432555751236,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W070.75_S30.25",
+   "short_name": "tcc",
+   "serves": [
+    "haslebacher2022/cerro_tololo"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.75_S30.25/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "f519b39584a50a926e1b8c826c649cfbdee31764243c3057d2924e4a83dbd3fe",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.19561891183229901,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W070.75_S30.00",
+   "short_name": "tcc",
+   "serves": [
+    "haslebacher2022/cerro_tololo"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.75_S30.00/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "b427f7ff6428cb88a274e6479dca9456f8893277f2483ffd224d28add2d8e157",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.2001010794498573,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W070.75_S29.25",
+   "short_name": "tcc",
+   "serves": [
+    "haslebacher2022/la_silla"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.75_S29.25/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "1bd7b6bd0dbb3fa77d28684be0b636946b085b9d597c73526e8ca3786e88e192",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.16552502763406252,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W070.50_S29.25",
+   "short_name": "tcc",
+   "serves": [
+    "haslebacher2022/la_silla"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.50_S29.25/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "1709d283fff9eb61a967d340672292842cc0425da8298285a4dbebd6c8e34382",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.18511039856447273,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W070.50_S24.75",
+   "short_name": "tcc",
+   "serves": [
+    "haslebacher2022/paranal"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.50_S24.75/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "75e9c523a923c64996bddd6174db470b1ea568fc5c8170cb5a80defc2b2d0d9c",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "599ac0a1fd964b4832a9c9759f664b86b427afc6",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.12849801193410004,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W070.50_S24.50",
+   "short_name": "tcc",
+   "serves": [
+    "haslebacher2022/paranal"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.50_S24.50/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "8d9509c6331ae354881e0da21c59f0df90a1c26122cefc083ceb57550687e393",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.16044273668938894,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W070.25_S24.75",
+   "short_name": "tcc",
+   "serves": [
+    "haslebacher2022/paranal",
+    "tmt2009/cerro_armazones"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.25_S24.75/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "659872607024744dba19443375750637a8217b5fb5840d930b923954ccbd1842",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.12552209333939987,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W070.25_S24.50",
+   "short_name": "tcc",
+   "serves": [
+    "haslebacher2022/paranal",
+    "tmt2009/cerro_armazones"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.25_S24.50/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "50fd7f8c7fc39568a49ef3a128501c2008d77fe529cd2f856e0d7a75b740422f",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.14427813947440152,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W070.25_S22.00",
+   "short_name": "tcc",
+   "serves": [
+    "tmt2009/cerro_tolar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.25_S22.00/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "94f2e0c0482b3b8a0abe948994688d8d9bcecf703dd2fbe458999d17fed49652",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.35978502146124447,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W070.25_S21.75",
+   "short_name": "tcc",
+   "serves": [
+    "tmt2009/cerro_tolar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.25_S21.75/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "5aa54ddf85262c0c447bd59c343200ca7131ab75f034c3e6fab06544c6cf667e",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.4285951205612578,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W070.00_S24.75",
+   "short_name": "tcc",
+   "serves": [
+    "tmt2009/cerro_armazones"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.00_S24.75/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "09ca594cf10c4dca99d4094cdd0cc9faae5988dab3152893959f2f51a1166ad9",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.12807559026945853,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W070.00_S24.50",
+   "short_name": "tcc",
+   "serves": [
+    "tmt2009/cerro_armazones"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.00_S24.50/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "4874ac9a06f68d03d508343265d4f8ce0979e4d0e615d343b6e14ab6368828a2",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.12741201539333827,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W070.00_S22.00",
+   "short_name": "tcc",
+   "serves": [
+    "tmt2009/cerro_tolar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.00_S22.00/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "d7b13b0ac796117e85fa01baa0b13abfed125fb84dc3c7ebb4c0bc0bdf717640",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.25392566749152146,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W070.00_S21.75",
+   "short_name": "tcc",
+   "serves": [
+    "tmt2009/cerro_tolar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.00_S21.75/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "2ad4096617de862f30e6730114249bde4f175814b2c5d184fb21b153d33cf27e",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.2715732557750088,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W068.00_S24.00",
+   "short_name": "tcc",
+   "serves": [
+    "tmt2009/cerro_tolonchar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W068.00_S24.00/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "72df87f7a7e7bb10904ee60b082624a21d4efe792b8e254d198535aae3acdf6d",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.18631858658555564,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W068.00_S23.75",
+   "short_name": "tcc",
+   "serves": [
+    "tmt2009/cerro_tolonchar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W068.00_S23.75/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "7468b4a3de278e51472b0d3453cc96dde4635a40ae9bc2ce4d3b9e6563eb69f1",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.18618584654112721,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W067.75_S24.00",
+   "short_name": "tcc",
+   "serves": [
+    "tmt2009/cerro_tolonchar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W067.75_S24.00/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "20e02292b4665ba867a357879ec2ce4e83f191a1f9f229e4912e4f3b7b2815bd",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.1943877262980366,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W067.75_S23.75",
+   "short_name": "tcc",
+   "serves": [
+    "tmt2009/cerro_tolonchar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W067.75_S23.75/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "183b0dbe746238b5b597b85f5da3eb5f31fde95f4a8722a2cd834f3e298bbc3c",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.1975440519401826,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "point": "W071.00_S30.25",
+   "short_name": "blh",
+   "serves": [
+    "haslebacher2022/cerro_tololo"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W071.00_S30.25/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "3ac77a35da549369974f1798f74e4572d8cf93ad170f6440a943b73bdb92bca4",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 11.555218696594238,
+   "max": 2284.259521484375,
+   "mean": 278.08829995331513
+  },
+  {
+   "point": "W071.00_S30.00",
+   "short_name": "blh",
+   "serves": [
+    "haslebacher2022/cerro_tololo"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W071.00_S30.00/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "586151072034a5643030ff9350b9952538a4f0b0af01875e3918e43c63920e04",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 10.628917694091797,
+   "max": 1926.1890869140625,
+   "mean": 257.76910707710346
+  },
+  {
+   "point": "W070.75_S30.25",
+   "short_name": "blh",
+   "serves": [
+    "haslebacher2022/cerro_tololo"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.75_S30.25/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "67a5635b7b7aca1c8299d620908b6a7cdf38a696677bc5e650fca5407e246d6e",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 10.991787910461426,
+   "max": 2606.384521484375,
+   "mean": 339.20359070532163
+  },
+  {
+   "point": "W070.75_S30.00",
+   "short_name": "blh",
+   "serves": [
+    "haslebacher2022/cerro_tololo"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.75_S30.00/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "7f9352795302b51fde5a9c0a4bfb2a7392dbfafc5a76189d1447b62bcebdb854",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 10.701170921325684,
+   "max": 2047.73291015625,
+   "mean": 312.61809533096744
+  },
+  {
+   "point": "W070.75_S29.25",
+   "short_name": "blh",
+   "serves": [
+    "haslebacher2022/la_silla"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.75_S29.25/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "dc2a1a27bde33a2af372a79272ff6383e27f2a7beabd93c5040a9dc2048842aa",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 11.782098770141602,
+   "max": 2315.804931640625,
+   "mean": 396.4193700217513
+  },
+  {
+   "point": "W070.50_S29.25",
+   "short_name": "blh",
+   "serves": [
+    "haslebacher2022/la_silla"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.50_S29.25/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "a4ad2a5f27c4011557f2491ea12d1f5f67735ab2371beacab0e6a6f1cc88cc60",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 11.393758773803711,
+   "max": 2769.96484375,
+   "mean": 555.7743596156482
+  },
+  {
+   "point": "W070.50_S24.75",
+   "short_name": "blh",
+   "serves": [
+    "haslebacher2022/paranal"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.50_S24.75/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "7cab8e4ef41c312054db5f5720d701d8a2ad212dc24ed9cb03a20816def85274",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "599ac0a1fd964b4832a9c9759f664b86b427afc6",
+    "dirty": false
+   },
+   "min": 11.773116111755371,
+   "max": 1395.639404296875,
+   "mean": 196.90950243729404
+  },
+  {
+   "point": "W070.50_S24.50",
+   "short_name": "blh",
+   "serves": [
+    "haslebacher2022/paranal"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.50_S24.50/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "2668ca64d01f951fa8f5b003d23cc06f438c64cabd2b18333ccdcd78e88fa1b3",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 12.474166870117188,
+   "max": 1418.889404296875,
+   "mean": 239.06565264965244
+  },
+  {
+   "point": "W070.25_S24.75",
+   "short_name": "blh",
+   "serves": [
+    "haslebacher2022/paranal",
+    "tmt2009/cerro_armazones"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.25_S24.75/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "b6d77c935e816f9b15f2b08ce480b9e1eb0b773feb172bfabd2c5ac02eef0840",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 12.182219505310059,
+   "max": 3385.7138671875,
+   "mean": 501.98879553909154
+  },
+  {
+   "point": "W070.25_S24.50",
+   "short_name": "blh",
+   "serves": [
+    "haslebacher2022/paranal",
+    "tmt2009/cerro_armazones"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.25_S24.50/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "911ccee4fba78d4d5c5a61b605cb34bb5ba5571303acd1397889a1f3812b2958",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 12.211126327514648,
+   "max": 3087.70751953125,
+   "mean": 519.1395661452906
+  },
+  {
+   "point": "W070.25_S22.00",
+   "short_name": "blh",
+   "serves": [
+    "tmt2009/cerro_tolar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.25_S22.00/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "1a3042ab2a0326aecf0f5bcde0af3bf430f661e7395e1ee16d7b9d2514e3bd48",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 14.935251235961914,
+   "max": 392.4776916503906,
+   "mean": 124.22993040598409
+  },
+  {
+   "point": "W070.25_S21.75",
+   "short_name": "blh",
+   "serves": [
+    "tmt2009/cerro_tolar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.25_S21.75/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "745c97ec6e7012d9c8eec06877c62c2e2333ada83d97b692b7bd5d3fd785a881",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 11.113829612731934,
+   "max": 411.5599670410156,
+   "mean": 149.76085236623976
+  },
+  {
+   "point": "W070.00_S24.75",
+   "short_name": "blh",
+   "serves": [
+    "tmt2009/cerro_armazones"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.00_S24.75/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "43a3a7d9830a963e485b322780a6f944c0d909541de6694636d1aaffd930762f",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 10.898693084716797,
+   "max": 4069.88427734375,
+   "mean": 736.9837141589511
+  },
+  {
+   "point": "W070.00_S24.50",
+   "short_name": "blh",
+   "serves": [
+    "tmt2009/cerro_armazones"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.00_S24.50/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "ea8c6ed8644c0f28fd909e22edb666869c88d3ebc855179af27dbfd616ce4091",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 11.746865272521973,
+   "max": 3497.192626953125,
+   "mean": 570.4133074640705
+  },
+  {
+   "point": "W070.00_S22.00",
+   "short_name": "blh",
+   "serves": [
+    "tmt2009/cerro_tolar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.00_S22.00/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "675d27dbf161eb9ed26feb4cff21bae80677b49d34561aaff649e85293a2f1c6",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 12.701347351074219,
+   "max": 1445.140869140625,
+   "mean": 197.74697308435455
+  },
+  {
+   "point": "W070.00_S21.75",
+   "short_name": "blh",
+   "serves": [
+    "tmt2009/cerro_tolar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.00_S21.75/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "ece9d5e77bd7c0b61def4e446e70b525902a3047ef0d6d25500a908c888052ac",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 12.405076026916504,
+   "max": 1110.459716796875,
+   "mean": 189.54628824706754
+  },
+  {
+   "point": "W068.00_S24.00",
+   "short_name": "blh",
+   "serves": [
+    "tmt2009/cerro_tolonchar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W068.00_S24.00/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "a298bbfec2b56b78e76debd3a415f16bb8455f254078328ef3f991896509fe7b",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 12.448782920837402,
+   "max": 4424.39453125,
+   "mean": 769.1697893669763
+  },
+  {
+   "point": "W068.00_S23.75",
+   "short_name": "blh",
+   "serves": [
+    "tmt2009/cerro_tolonchar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W068.00_S23.75/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "8e05692739ad042242a4f6b1a9d0115106da28a3386ef495c23e671163acbe5f",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 10.960540771484375,
+   "max": 4138.822265625,
+   "mean": 749.0608936009202
+  },
+  {
+   "point": "W067.75_S24.00",
+   "short_name": "blh",
+   "serves": [
+    "tmt2009/cerro_tolonchar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W067.75_S24.00/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "542df88644ed532c60e391bc1265ac804db34cf4ca3d3bf17c12330362d218ba",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 9.657587051391602,
+   "max": 4865.7216796875,
+   "mean": 833.4202271103206
+  },
+  {
+   "point": "W067.75_S23.75",
+   "short_name": "blh",
+   "serves": [
+    "tmt2009/cerro_tolonchar"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W067.75_S23.75/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "bb2e71caeca65b974462279a75a50761681152d662544a83e4df14cf9f44b705",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "d19324932336a7b48b61aedc9bf9240c6d91189d",
+    "dirty": false
+   },
+   "min": 10.507801055908203,
+   "max": 4610.69580078125,
+   "mean": 783.8463649143047
+  }
+ ],
+ "check_month": {
+  "sp": {
+   "store": "/data/astro/era5/sl_timeseries/haslebacher2022/paranal/sp_20170601-20170630.zarr",
+   "grid_hours": 720,
+   "hours": 720,
+   "max_abs_diff": 0.0625,
+   "at": "2017-06-02T03:00Z",
+   "missing_in_point": 0,
+   "nan_pairs": 0
+  },
+  "t2m": {
+   "store": "/data/astro/era5/sl_timeseries/haslebacher2022/paranal/t2m_20170601-20170630.zarr",
+   "grid_hours": 720,
+   "hours": 720,
+   "max_abs_diff": 0.0001220703125,
+   "at": "2017-06-01T06:00Z",
+   "missing_in_point": 0,
+   "nan_pairs": 0
+  },
+  "tcc": {
+   "store": "/data/astro/era5/sl_timeseries/haslebacher2022/paranal/tcc_20170601-20170630.zarr",
+   "grid_hours": 720,
+   "hours": 720,
+   "max_abs_diff": 0.0,
+   "at": "2017-06-01T00:00Z",
+   "missing_in_point": 0,
+   "nan_pairs": 0
+  },
+  "blh": {
+   "store": "/data/astro/era5/sl_timeseries/haslebacher2022/paranal/blh_20170601-20170630.zarr",
+   "grid_hours": 720,
+   "hours": 720,
+   "max_abs_diff": 0.000244140625,
+   "at": "2017-06-18T19:00Z",
+   "missing_in_point": 0,
+   "nan_pairs": 0
+  }
+ },
+ "consistency": {
+  "months": 60,
+  "per_point": {
+   "W071.00_S30.25": {
+    "serves": [
+     "haslebacher2022/cerro_tololo"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W071.00_S30.00": {
+    "serves": [
+     "haslebacher2022/cerro_tololo"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W070.75_S30.25": {
+    "serves": [
+     "haslebacher2022/cerro_tololo"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W070.75_S30.00": {
+    "serves": [
+     "haslebacher2022/cerro_tololo"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W070.75_S29.25": {
+    "serves": [
+     "haslebacher2022/la_silla"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W070.50_S29.25": {
+    "serves": [
+     "haslebacher2022/la_silla"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W070.50_S24.75": {
+    "serves": [
+     "haslebacher2022/paranal"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W070.50_S24.50": {
+    "serves": [
+     "haslebacher2022/paranal"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W070.25_S24.75": {
+    "serves": [
+     "haslebacher2022/paranal",
+     "tmt2009/cerro_armazones"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W070.25_S24.50": {
+    "serves": [
+     "haslebacher2022/paranal",
+     "tmt2009/cerro_armazones"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W070.25_S22.00": {
+    "serves": [
+     "tmt2009/cerro_tolar"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W070.25_S21.75": {
+    "serves": [
+     "tmt2009/cerro_tolar"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W070.00_S24.75": {
+    "serves": [
+     "tmt2009/cerro_armazones"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W070.00_S24.50": {
+    "serves": [
+     "tmt2009/cerro_armazones"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W070.00_S22.00": {
+    "serves": [
+     "tmt2009/cerro_tolar"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W070.00_S21.75": {
+    "serves": [
+     "tmt2009/cerro_tolar"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W068.00_S24.00": {
+    "serves": [
+     "tmt2009/cerro_tolonchar"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W068.00_S23.75": {
+    "serves": [
+     "tmt2009/cerro_tolonchar"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W067.75_S24.00": {
+    "serves": [
+     "tmt2009/cerro_tolonchar"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W067.75_S23.75": {
+    "serves": [
+     "tmt2009/cerro_tolonchar"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   }
+  },
+  "per_site": {
+   "haslebacher2022/cerro_tololo": {
+    "points": [
+     "W071.00_S30.25",
+     "W071.00_S30.00",
+     "W070.75_S30.25",
+     "W070.75_S30.00"
+    ],
+    "hours": 94952,
+    "below": 0,
+    "nan_hours": 0
+   },
+   "haslebacher2022/la_silla": {
+    "points": [
+     "W070.75_S29.25",
+     "W070.50_S29.25"
+    ],
+    "hours": 47476,
+    "below": 0,
+    "nan_hours": 0
+   },
+   "haslebacher2022/paranal": {
+    "points": [
+     "W070.50_S24.75",
+     "W070.50_S24.50",
+     "W070.25_S24.75",
+     "W070.25_S24.50"
+    ],
+    "hours": 94952,
+    "below": 0,
+    "nan_hours": 0
+   },
+   "tmt2009/cerro_armazones": {
+    "points": [
+     "W070.25_S24.75",
+     "W070.25_S24.50",
+     "W070.00_S24.75",
+     "W070.00_S24.50"
+    ],
+    "hours": 94952,
+    "below": 0,
+    "nan_hours": 0
+   },
+   "tmt2009/cerro_tolar": {
+    "points": [
+     "W070.25_S22.00",
+     "W070.25_S21.75",
+     "W070.00_S22.00",
+     "W070.00_S21.75"
+    ],
+    "hours": 94952,
+    "below": 0,
+    "nan_hours": 0
+   },
+   "tmt2009/cerro_tolonchar": {
+    "points": [
+     "W068.00_S24.00",
+     "W068.00_S23.75",
+     "W067.75_S24.00",
+     "W067.75_S23.75"
+    ],
+    "hours": 94952,
+    "below": 0,
+    "nan_hours": 0
+   }
+  }
+ },
+ "requests": [
+  {
+   "id": 1,
+   "key": "haslebacher2022/paranal/sp/19790101-20201231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "8159a2f7-b104-4851-9289-eb3e88333b37",
+   "submitted_at": "2026-12-10T21:13:30+00:00",
+   "updated_at": "2026-12-10T21:14:03+00:00",
+   "created_at": "2026-12-10T21:13:22+00:00"
+  },
+  {
+   "id": 2,
+   "key": "haslebacher2022/mauna_kea/sp/19790101-20201231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "9b5ae292-0e3d-4a2a-8a71-9863d917edd7",
+   "submitted_at": "2026-12-10T21:14:19+00:00",
+   "updated_at": "2026-12-10T21:14:56+00:00",
+   "created_at": "2026-12-10T21:14:19+00:00"
+  },
+  {
+   "id": 3,
+   "key": "haslebacher2022/la_silla/sp/19790101-20201231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "828cc756-3a0f-4a60-8b98-2b5186bcd26c",
+   "submitted_at": "2026-12-10T21:14:47+00:00",
+   "updated_at": "2026-12-10T21:15:17+00:00",
+   "created_at": "2026-12-10T21:14:19+00:00"
+  },
+  {
+   "id": 4,
+   "key": "haslebacher2022/cerro_tololo/sp/19790101-20201231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "aee0db45-0540-4e00-913d-f5808984d707",
+   "submitted_at": "2026-12-10T21:15:09+00:00",
+   "updated_at": "2026-12-10T21:15:36+00:00",
+   "created_at": "2026-12-10T21:14:19+00:00"
+  },
+  {
+   "id": 5,
+   "key": "haslebacher2022/la_palma/sp/19790101-20201231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "8b6f767d-4c37-45f4-ba91-0ea87405ef5b",
+   "submitted_at": "2026-12-10T21:15:28+00:00",
+   "updated_at": "2026-12-10T21:15:53+00:00",
+   "created_at": "2026-12-10T21:14:19+00:00"
+  },
+  {
+   "id": 6,
+   "key": "haslebacher2022/siding_spring/sp/19790101-20201231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "a3eb877e-4a86-4e54-a114-33ad85321915",
+   "submitted_at": "2026-12-10T21:15:48+00:00",
+   "updated_at": "2026-12-10T21:16:19+00:00",
+   "created_at": "2026-12-10T21:14:19+00:00"
+  },
+  {
+   "id": 7,
+   "key": "haslebacher2022/sutherland/sp/19790101-20201231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "d973f21b-bb59-4aab-8a21-d6767b09b0c6",
+   "submitted_at": "2026-12-10T21:16:14+00:00",
+   "updated_at": "2026-12-10T21:16:39+00:00",
+   "created_at": "2026-12-10T21:14:19+00:00"
+  },
+  {
+   "id": 8,
+   "key": "haslebacher2022/san_pedro_martir/sp/19790101-20201231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "b0f7732a-2c4b-4209-b34d-737fe3741a3e",
+   "submitted_at": "2026-12-10T21:16:31+00:00",
+   "updated_at": "2026-12-10T21:17:06+00:00",
+   "created_at": "2026-12-10T21:14:19+00:00"
+  },
+  {
+   "id": 9,
+   "key": "chile/W070.50_S24.75/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "7dec4b65-32e2-4500-80db-e86ba5d31e27",
+   "submitted_at": "2026-12-10T21:51:57+00:00",
+   "updated_at": "2026-12-10T21:52:21+00:00",
+   "created_at": "2026-12-10T21:51:57+00:00"
+  },
+  {
+   "id": 10,
+   "key": "chile/W070.50_S24.75/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "0adad5df-bbd3-4e2e-9d1c-00c1fa9b6fef",
+   "submitted_at": "2026-12-10T21:52:46+00:00",
+   "updated_at": "2026-12-10T21:53:09+00:00",
+   "created_at": "2026-12-10T21:52:46+00:00"
+  },
+  {
+   "id": 11,
+   "key": "chile/W070.50_S24.75/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "0e3dfc64-3d29-4254-a1a1-aac1aa8a5446",
+   "submitted_at": "2026-12-10T21:53:12+00:00",
+   "updated_at": "2026-12-10T21:53:41+00:00",
+   "created_at": "2026-12-10T21:53:11+00:00"
+  },
+  {
+   "id": 12,
+   "key": "chile/W071.00_S30.25/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "d103aa0c-086d-46a8-afd9-458d48a1512d",
+   "submitted_at": "2026-12-10T21:53:50+00:00",
+   "updated_at": "2026-12-10T21:54:15+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 13,
+   "key": "chile/W071.00_S30.00/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "22ce27b8-94cc-49ef-a785-1eed74e8cd4a",
+   "submitted_at": "2026-12-10T21:54:11+00:00",
+   "updated_at": "2026-12-10T21:54:37+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 14,
+   "key": "chile/W070.75_S30.25/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "1b5a82a5-3bdb-4ea4-91b9-b358e4e8ea31",
+   "submitted_at": "2026-12-10T21:54:35+00:00",
+   "updated_at": "2026-12-10T21:54:55+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 15,
+   "key": "chile/W070.75_S30.00/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "6f885c72-a92c-4535-91a1-01c22eac8fc1",
+   "submitted_at": "2026-12-10T21:54:54+00:00",
+   "updated_at": "2026-12-10T21:55:19+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 16,
+   "key": "chile/W070.75_S29.25/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "c4181ee1-c282-48e5-9430-2cefc1849219",
+   "submitted_at": "2026-12-10T21:55:15+00:00",
+   "updated_at": "2026-12-10T21:55:32+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 17,
+   "key": "chile/W070.50_S29.25/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "befe9fc2-8215-475c-b32d-81d5be70d005",
+   "submitted_at": "2026-12-10T21:55:30+00:00",
+   "updated_at": "2026-12-10T21:55:55+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 18,
+   "key": "chile/W070.50_S24.75/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "f6ad42a1-4b15-440d-9c3e-c56a3d3f82f5",
+   "submitted_at": "2026-12-10T21:55:52+00:00",
+   "updated_at": "2026-12-10T21:56:15+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 19,
+   "key": "chile/W070.50_S24.50/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "530c97f1-7607-4a4b-bd2c-35c3e2f6fcdd",
+   "submitted_at": "2026-12-10T21:56:13+00:00",
+   "updated_at": "2026-12-10T21:56:35+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 20,
+   "key": "chile/W070.25_S24.75/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "9606e15a-4089-4b0e-b7e6-5a5e22d18fa2",
+   "submitted_at": "2026-12-10T21:56:33+00:00",
+   "updated_at": "2026-12-10T21:56:57+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 21,
+   "key": "chile/W070.25_S24.50/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "86383bfc-b101-4c33-8173-6401bfd5b554",
+   "submitted_at": "2026-12-10T21:56:55+00:00",
+   "updated_at": "2026-12-10T21:57:15+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 22,
+   "key": "chile/W070.25_S22.00/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "084ffc4a-080c-4d60-ab41-5f9ab1ffd196",
+   "submitted_at": "2026-12-10T21:57:14+00:00",
+   "updated_at": "2026-12-10T21:57:36+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 23,
+   "key": "chile/W070.25_S21.75/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "2d0510e1-0dbe-4d96-8e08-d786cdf0eac2",
+   "submitted_at": "2026-12-10T21:57:33+00:00",
+   "updated_at": "2026-12-10T21:58:00+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 24,
+   "key": "chile/W070.00_S24.75/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "4801d286-1731-4f47-9a39-71f5693ac18c",
+   "submitted_at": "2026-12-10T21:57:58+00:00",
+   "updated_at": "2026-12-10T21:58:42+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 25,
+   "key": "chile/W070.00_S24.50/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "6110b6e5-5dde-4281-afea-e825d1493787",
+   "submitted_at": "2026-12-10T21:58:39+00:00",
+   "updated_at": "2026-12-10T21:59:12+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 26,
+   "key": "chile/W070.00_S22.00/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "836fbf09-d185-4cde-8a82-8590ddd7cfbc",
+   "submitted_at": "2026-12-10T21:59:08+00:00",
+   "updated_at": "2026-12-10T21:59:42+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 27,
+   "key": "chile/W070.00_S21.75/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "3f5408eb-cdbb-4e2f-9f36-9ce782dcbfee",
+   "submitted_at": "2026-12-10T21:59:41+00:00",
+   "updated_at": "2026-12-10T22:00:58+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 28,
+   "key": "chile/W068.00_S24.00/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "546eaa4b-e8e1-4229-a0ee-54605c0eb289",
+   "submitted_at": "2026-12-10T22:00:55+00:00",
+   "updated_at": "2026-12-10T22:01:30+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 29,
+   "key": "chile/W068.00_S23.75/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "fb7cb0ff-9c2a-438a-b40e-ed9daf32999e",
+   "submitted_at": "2026-12-10T22:01:29+00:00",
+   "updated_at": "2026-12-10T22:02:04+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 30,
+   "key": "chile/W067.75_S24.00/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "a4b7b5e5-9ef5-4c58-89df-2887e5f25e2b",
+   "submitted_at": "2026-12-10T22:02:02+00:00",
+   "updated_at": "2026-12-10T22:02:36+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 31,
+   "key": "chile/W067.75_S23.75/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "2d258c28-3057-4e50-ab9e-b5e3174e7eb3",
+   "submitted_at": "2026-12-10T22:02:34+00:00",
+   "updated_at": "2026-12-10T22:03:08+00:00",
+   "created_at": "2026-12-10T21:53:50+00:00"
+  },
+  {
+   "id": 32,
+   "key": "chile/W071.00_S30.25/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "69bc6917-282c-4b49-8097-add23dddf130",
+   "submitted_at": "2026-12-10T22:03:11+00:00",
+   "updated_at": "2026-12-10T22:03:37+00:00",
+   "created_at": "2026-12-10T22:03:10+00:00"
+  },
+  {
+   "id": 33,
+   "key": "chile/W071.00_S30.00/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "85b268b6-c66a-4d79-a831-426f441c9462",
+   "submitted_at": "2026-12-10T22:03:34+00:00",
+   "updated_at": "2026-12-10T22:04:02+00:00",
+   "created_at": "2026-12-10T22:03:10+00:00"
+  },
+  {
+   "id": 34,
+   "key": "chile/W070.75_S30.25/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "a31a0f3c-7a7a-4fb3-ab85-4c6ce040a908",
+   "submitted_at": "2026-12-10T22:04:00+00:00",
+   "updated_at": "2026-12-10T22:04:27+00:00",
+   "created_at": "2026-12-10T22:03:10+00:00"
+  },
+  {
+   "id": 35,
+   "key": "chile/W070.75_S30.00/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "569a54b8-61f2-4b4a-a52f-0e89793b508e",
+   "submitted_at": "2026-12-10T22:04:25+00:00",
+   "updated_at": "2026-12-10T22:04:53+00:00",
+   "created_at": "2026-12-10T22:03:10+00:00"
+  },
+  {
+   "id": 36,
+   "key": "chile/W070.75_S29.25/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "27dc2c7c-2f23-40aa-a078-e97977d76aa0",
+   "submitted_at": "2026-12-10T22:04:51+00:00",
+   "updated_at": "2026-12-10T22:05:27+00:00",
+   "created_at": "2026-12-10T22:03:10+00:00"
+  },
+  {
+   "id": 37,
+   "key": "chile/W070.50_S29.25/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "b16df65e-001a-4c74-97fd-7dac8a414f08",
+   "submitted_at": "2026-12-10T22:05:24+00:00",
+   "updated_at": "2026-12-10T22:05:51+00:00",
+   "created_at": "2026-12-10T22:03:10+00:00"
+  },
+  {
+   "id": 38,
+   "key": "chile/W070.50_S24.50/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "f332194a-7be8-424c-a940-680b16556a0a",
+   "submitted_at": "2026-12-10T22:05:49+00:00",
+   "updated_at": "2026-12-10T22:06:16+00:00",
+   "created_at": "2026-12-10T22:03:10+00:00"
+  },
+  {
+   "id": 39,
+   "key": "chile/W070.25_S24.75/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "c2468ab1-9553-4cf6-921c-46c29a794ca3",
+   "submitted_at": "2026-12-10T22:06:15+00:00",
+   "updated_at": "2026-12-10T22:07:32+00:00",
+   "created_at": "2026-12-10T22:03:10+00:00"
+  },
+  {
+   "id": 40,
+   "key": "chile/W070.25_S24.50/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "8446777a-e2d2-4eeb-b0e9-a8fbe657f4c0",
+   "submitted_at": "2026-12-10T22:07:30+00:00",
+   "updated_at": "2026-12-10T22:07:55+00:00",
+   "created_at": "2026-12-10T22:03:10+00:00"
+  },
+  {
+   "id": 41,
+   "key": "chile/W070.25_S22.00/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "939673b6-5eb1-4dba-a20a-5d8fcda374cb",
+   "submitted_at": "2026-12-10T22:07:52+00:00",
+   "updated_at": "2026-12-10T22:08:14+00:00",
+   "created_at": "2026-12-10T22:03:10+00:00"
+  },
+  {
+   "id": 42,
+   "key": "chile/W070.25_S21.75/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "117f68aa-d70e-46c2-8a8f-93c6a765d96b",
+   "submitted_at": "2026-12-10T22:08:12+00:00",
+   "updated_at": "2026-12-10T22:08:37+00:00",
+   "created_at": "2026-12-10T22:03:10+00:00"
+  },
+  {
+   "id": 43,
+   "key": "chile/W070.00_S24.75/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "59758d89-dbe9-49ad-86d8-8da7f4df3df3",
+   "submitted_at": "2026-12-10T22:08:32+00:00",
+   "updated_at": "2026-12-10T22:08:57+00:00",
+   "created_at": "2026-12-10T22:03:10+00:00"
+  },
+  {
+   "id": 44,
+   "key": "chile/W070.00_S24.50/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "5a016d2e-4434-44cc-866b-dd0d11eacf08",
+   "submitted_at": "2026-12-10T22:08:55+00:00",
+   "updated_at": "2026-12-10T22:09:16+00:00",
+   "created_at": "2026-12-10T22:03:11+00:00"
+  },
+  {
+   "id": 45,
+   "key": "chile/W070.00_S22.00/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "7716c32c-5c0c-4726-907e-ce4f35830171",
+   "submitted_at": "2026-12-10T22:09:14+00:00",
+   "updated_at": "2026-12-10T22:09:40+00:00",
+   "created_at": "2026-12-10T22:03:11+00:00"
+  },
+  {
+   "id": 46,
+   "key": "chile/W070.00_S21.75/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "7ba2b3f2-a253-4dcc-aa81-26e71a3a0780",
+   "submitted_at": "2026-12-10T22:09:38+00:00",
+   "updated_at": "2026-12-10T22:10:03+00:00",
+   "created_at": "2026-12-10T22:03:11+00:00"
+  },
+  {
+   "id": 47,
+   "key": "chile/W068.00_S24.00/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "e0e823a9-4839-4ea4-8a6d-b2603711ed15",
+   "submitted_at": "2026-12-10T22:10:00+00:00",
+   "updated_at": "2026-12-10T22:10:22+00:00",
+   "created_at": "2026-12-10T22:03:11+00:00"
+  },
+  {
+   "id": 48,
+   "key": "chile/W068.00_S23.75/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "a36015bd-841f-4c1a-88ac-be2fdea49f77",
+   "submitted_at": "2026-12-10T22:10:20+00:00",
+   "updated_at": "2026-12-10T22:10:36+00:00",
+   "created_at": "2026-12-10T22:03:11+00:00"
+  },
+  {
+   "id": 49,
+   "key": "chile/W067.75_S24.00/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "309f0d97-3edc-41dc-afe3-7bf442ec396a",
+   "submitted_at": "2026-12-10T22:10:34+00:00",
+   "updated_at": "2026-12-10T22:11:01+00:00",
+   "created_at": "2026-12-10T22:03:11+00:00"
+  },
+  {
+   "id": 50,
+   "key": "chile/W067.75_S23.75/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "190814a4-cef9-4fbd-9ccb-19058078c7e9",
+   "submitted_at": "2026-12-10T22:10:59+00:00",
+   "updated_at": "2026-12-10T22:11:27+00:00",
+   "created_at": "2026-12-10T22:03:11+00:00"
+  },
+  {
+   "id": 51,
+   "key": "chile/W071.00_S30.25/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "2c106921-f387-47a4-96cc-c6f55ad94316",
+   "submitted_at": "2026-12-10T22:11:29+00:00",
+   "updated_at": "2026-12-10T22:11:59+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 52,
+   "key": "chile/W071.00_S30.00/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "405cb49f-fa38-4d55-af71-ca86f929d75f",
+   "submitted_at": "2026-12-10T22:11:56+00:00",
+   "updated_at": "2026-12-10T22:12:20+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 53,
+   "key": "chile/W070.75_S30.25/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "bf1a2f82-f62b-4d24-9e66-383aadc66612",
+   "submitted_at": "2026-12-10T22:12:18+00:00",
+   "updated_at": "2026-12-10T22:12:41+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 54,
+   "key": "chile/W070.75_S30.00/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "67134a46-c028-4668-a73c-dc2a49cdb27d",
+   "submitted_at": "2026-12-10T22:12:39+00:00",
+   "updated_at": "2026-12-10T22:13:02+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 55,
+   "key": "chile/W070.75_S29.25/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "f58bfc2a-d212-4d66-95ea-ee1ba63113ab",
+   "submitted_at": "2026-12-10T22:13:00+00:00",
+   "updated_at": "2026-12-10T22:13:21+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 56,
+   "key": "chile/W070.50_S29.25/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "7ff198e8-4442-4108-9cae-91bf0ef846b3",
+   "submitted_at": "2026-12-10T22:13:20+00:00",
+   "updated_at": "2026-12-10T22:13:47+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 57,
+   "key": "chile/W070.50_S24.50/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "270765ef-ff8a-4518-aff5-339f895160ad",
+   "submitted_at": "2026-12-10T22:13:44+00:00",
+   "updated_at": "2026-12-10T22:14:04+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 58,
+   "key": "chile/W070.25_S24.75/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "3b36974f-4eb2-422a-94f6-eb6a6b3340ed",
+   "submitted_at": "2026-12-10T22:14:02+00:00",
+   "updated_at": "2026-12-10T22:14:28+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 59,
+   "key": "chile/W070.25_S24.50/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "708e00c0-fbc0-4f24-8715-c2e94eb034d6",
+   "submitted_at": "2026-12-10T22:14:22+00:00",
+   "updated_at": "2026-12-10T22:14:44+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 60,
+   "key": "chile/W070.25_S22.00/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "c3f08eab-0e1e-44c1-8ca0-2e5e5d5b14a2",
+   "submitted_at": "2026-12-10T22:14:41+00:00",
+   "updated_at": "2026-12-10T22:14:59+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 61,
+   "key": "chile/W070.25_S21.75/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "391ffc0e-edd7-4d45-9ce1-b5ad580ce008",
+   "submitted_at": "2026-12-10T22:14:57+00:00",
+   "updated_at": "2026-12-10T22:15:18+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 62,
+   "key": "chile/W070.00_S24.75/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "db111521-5007-4fd9-9af7-a6d53d40d25a",
+   "submitted_at": "2026-12-10T22:15:17+00:00",
+   "updated_at": "2026-12-10T22:15:40+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 63,
+   "key": "chile/W070.00_S24.50/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "95e2bd42-8786-474b-a320-5a8ddcf2c323",
+   "submitted_at": "2026-12-10T22:15:37+00:00",
+   "updated_at": "2026-12-10T22:16:07+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 64,
+   "key": "chile/W070.00_S22.00/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "57223aa9-b80a-4ba5-9c43-ac70e4a0bd81",
+   "submitted_at": "2026-12-10T22:16:04+00:00",
+   "updated_at": "2026-12-10T22:16:34+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 65,
+   "key": "chile/W070.00_S21.75/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "bfd54bf3-d179-4b87-ab24-1d36fc85e7f2",
+   "submitted_at": "2026-12-10T22:16:32+00:00",
+   "updated_at": "2026-12-10T22:17:00+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 66,
+   "key": "chile/W068.00_S24.00/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "44e4f49f-fb5b-4b35-9c37-b58541063d54",
+   "submitted_at": "2026-12-10T22:16:59+00:00",
+   "updated_at": "2026-12-10T22:17:19+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 67,
+   "key": "chile/W068.00_S23.75/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "1786365d-c418-455a-807c-adf272c9f0a1",
+   "submitted_at": "2026-12-10T22:17:17+00:00",
+   "updated_at": "2026-12-10T22:17:35+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 68,
+   "key": "chile/W067.75_S24.00/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "f251aec6-455d-449c-903a-c4cda8272588",
+   "submitted_at": "2026-12-10T22:17:33+00:00",
+   "updated_at": "2026-12-10T22:17:55+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 69,
+   "key": "chile/W067.75_S23.75/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "2e1a07f6-43a3-4c3b-b948-27234dfe8539",
+   "submitted_at": "2026-12-10T22:17:52+00:00",
+   "updated_at": "2026-12-10T22:18:09+00:00",
+   "created_at": "2026-12-10T22:11:29+00:00"
+  },
+  {
+   "id": 70,
+   "key": "chile/W071.00_S30.25/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "79dfb369-be87-41f7-93da-e6d4e5159857",
+   "submitted_at": "2026-12-10T22:18:11+00:00",
+   "updated_at": "2026-12-10T22:18:41+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 71,
+   "key": "chile/W071.00_S30.00/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "35be4747-09bb-41be-983e-b705bae66dda",
+   "submitted_at": "2026-12-10T22:18:35+00:00",
+   "updated_at": "2026-12-10T22:18:57+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 72,
+   "key": "chile/W070.75_S30.25/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "4f4c762e-99c6-48dc-9858-5c8de6d5ef4c",
+   "submitted_at": "2026-12-10T22:18:55+00:00",
+   "updated_at": "2026-12-10T22:19:45+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 73,
+   "key": "chile/W070.75_S30.00/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "6e7b7db4-5c17-4560-91a3-91ac1ceba7f5",
+   "submitted_at": "2026-12-10T22:19:43+00:00",
+   "updated_at": "2026-12-10T22:20:04+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 74,
+   "key": "chile/W070.75_S29.25/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "d270af69-f145-4b6b-8bd6-48d7d95e6e55",
+   "submitted_at": "2026-12-10T22:20:02+00:00",
+   "updated_at": "2026-12-10T22:20:32+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 75,
+   "key": "chile/W070.50_S29.25/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "8829efdb-65be-495e-bfb2-edaccf52ba6d",
+   "submitted_at": "2026-12-10T22:20:29+00:00",
+   "updated_at": "2026-12-10T22:20:53+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 76,
+   "key": "chile/W070.50_S24.50/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "155885a1-ce59-4ede-8665-31b9c8423168",
+   "submitted_at": "2026-12-10T22:20:51+00:00",
+   "updated_at": "2026-12-10T22:21:12+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 77,
+   "key": "chile/W070.25_S24.75/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "c991637f-391e-4e29-aef5-95d4a6b95c78",
+   "submitted_at": "2026-12-10T22:21:10+00:00",
+   "updated_at": "2026-12-10T22:22:07+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 78,
+   "key": "chile/W070.25_S24.50/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "235adf5a-c445-44b0-9976-7c1466e457c1",
+   "submitted_at": "2026-12-10T22:22:05+00:00",
+   "updated_at": "2026-12-10T22:22:32+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 79,
+   "key": "chile/W070.25_S22.00/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "851dc505-9acc-4907-8e0d-c0a8ee3e5d6d",
+   "submitted_at": "2026-12-10T22:22:28+00:00",
+   "updated_at": "2026-12-10T22:22:58+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 80,
+   "key": "chile/W070.25_S21.75/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "be97740e-ac6b-4d75-9b31-87cd6cd87129",
+   "submitted_at": "2026-12-10T22:22:56+00:00",
+   "updated_at": "2026-12-10T22:23:18+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 81,
+   "key": "chile/W070.00_S24.75/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "4e190f1b-647e-49ef-a315-36f442042f05",
+   "submitted_at": "2026-12-10T22:23:16+00:00",
+   "updated_at": "2026-12-10T22:23:35+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 82,
+   "key": "chile/W070.00_S24.50/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "dd8cd49b-4d98-460c-8d18-fe9bd7cff4fd",
+   "submitted_at": "2026-12-10T22:23:33+00:00",
+   "updated_at": "2026-12-10T22:23:51+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 83,
+   "key": "chile/W070.00_S22.00/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "874470d5-8aba-4e43-8327-d6985db084d9",
+   "submitted_at": "2026-12-10T22:23:49+00:00",
+   "updated_at": "2026-12-10T22:24:19+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 84,
+   "key": "chile/W070.00_S21.75/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "41a70c32-fdf4-4106-821f-cfb92f3768d4",
+   "submitted_at": "2026-12-10T22:24:15+00:00",
+   "updated_at": "2026-12-10T22:24:39+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 85,
+   "key": "chile/W068.00_S24.00/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "2290ad36-93ce-43de-b392-bd99f1630636",
+   "submitted_at": "2026-12-10T22:24:37+00:00",
+   "updated_at": "2026-12-10T22:25:05+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 86,
+   "key": "chile/W068.00_S23.75/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "530a92fb-5553-470d-9128-265659fae30c",
+   "submitted_at": "2026-12-10T22:25:02+00:00",
+   "updated_at": "2026-12-10T22:25:31+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 87,
+   "key": "chile/W067.75_S24.00/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "90e4212d-2807-4131-bde3-0ddabf827fa6",
+   "submitted_at": "2026-12-10T22:25:27+00:00",
+   "updated_at": "2026-12-10T22:25:46+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 88,
+   "key": "chile/W067.75_S23.75/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "b8bf7060-fa4b-46bf-bc25-961eda8c2373",
+   "submitted_at": "2026-12-10T22:25:45+00:00",
+   "updated_at": "2026-12-10T22:26:07+00:00",
+   "created_at": "2026-12-10T22:18:11+00:00"
+  },
+  {
+   "id": 89,
+   "key": "haslebacher2022/paranal/sp/20170601-20170630",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "2338268d-eb26-4c92-8824-0427320a52bc",
+   "submitted_at": "2026-12-10T22:26:34+00:00",
+   "updated_at": "2026-12-10T22:27:29+00:00",
+   "created_at": "2026-12-10T22:26:33+00:00"
+  },
+  {
+   "id": 90,
+   "key": "haslebacher2022/paranal/t2m/20170601-20170630",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "144131f2-23a4-4b97-b36f-3240b35af14b",
+   "submitted_at": "2026-12-10T22:27:32+00:00",
+   "updated_at": "2026-12-10T22:28:01+00:00",
+   "created_at": "2026-12-10T22:27:31+00:00"
+  },
+  {
+   "id": 91,
+   "key": "haslebacher2022/paranal/tcc/20170601-20170630",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "a1aaaa7f-a2af-48a0-8181-d5c364061a71",
+   "submitted_at": "2026-12-10T22:28:03+00:00",
+   "updated_at": "2026-12-10T22:29:12+00:00",
+   "created_at": "2026-12-10T22:28:03+00:00"
+  },
+  {
+   "id": 92,
+   "key": "haslebacher2022/paranal/blh/20170601-20170630",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "be8560a1-2ef8-4707-b236-ace49ba965e4",
+   "submitted_at": "2026-12-10T22:29:15+00:00",
+   "updated_at": "2026-12-10T22:29:38+00:00",
+   "created_at": "2026-12-10T22:29:14+00:00"
+  }
+ ]
+}
