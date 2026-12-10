@@ -274,10 +274,10 @@ def site_model_series(
         raise ValueError(f"estimator must be one of {ESTIMATORS}, got {estimator!r}")
     if not np.isfinite(elevation_m):
         raise ValueError("elevation_m must be finite")
-    rule_c = DEFAULT_OVERLAP_RULE if overlap is None else overlap
-    if rule_c not in OVERLAP_RULES:
+    cloud_rule = DEFAULT_OVERLAP_RULE if overlap is None else overlap
+    if cloud_rule not in OVERLAP_RULES:
         raise ValueError(f"overlap must be one of {OVERLAP_RULES}, got {overlap!r}")
-    length_c = resolve_decorrelation_length(rule_c, decorrelation_length_m)
+    cloud_length_m = resolve_decorrelation_length(cloud_rule, decorrelation_length_m)
     keep_levels = level_subset(levels)
 
     rule = Bilinear() if estimator == "product" else Nearest()
@@ -365,12 +365,12 @@ def site_model_series(
                     f"at {point} do not all hold cloud fraction (cc)"
                 )
         else:
-            c_obs = cloud_cover_above(
+            cloud_here = cloud_cover_above(
                 np.array([observer]),
                 cols.cc,
                 cols.z_m,
                 level_valid=cols.level_valid,
-                rule=rule_c,
+                rule=cloud_rule,
                 qc=qc,
                 decorrelation_length_m=decorrelation_length_m,
             )[:, 0]
@@ -387,7 +387,7 @@ def site_model_series(
         ):
             totals[name] = totals.get(name, 0.0) + w * np.asarray(values, dtype=np.float64)
         if has_cc:
-            cloud = (0.0 if cloud is None else cloud) + w * c_obs
+            cloud = (0.0 if cloud is None else cloud) + w * cloud_here
 
     assert times is not None
     settings = {
@@ -411,8 +411,8 @@ def site_model_series(
         "cloud": (
             {
                 "status": "computed",
-                "rule": rule_c,
-                "decorrelation_length_m": length_c,
+                "rule": cloud_rule,
+                "decorrelation_length_m": cloud_length_m,
                 "blend": "in C, with J's cells, weights and clipping",
             }
             if has_cc

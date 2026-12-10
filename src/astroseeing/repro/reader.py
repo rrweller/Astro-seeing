@@ -209,10 +209,7 @@ class _Store:
 
     @property
     def content_sha256(self) -> str:
-        h = self.group.attrs.get("content_sha256")
-        if not h:
-            raise SiteReadError(f"{self.path}: no content_sha256 attribute")
-        return str(h)
+        return _store_hash(self.group, self.path)
 
     def axes(self) -> tuple[np.ndarray, np.ndarray]:
         """Distinct latitudes and longitude offsets present."""
