@@ -352,10 +352,13 @@ def test_w71_neutral_limit_and_stability_sign():
 
 def test_heat_flux_sign_convention():
     # ECMWF: positive downward. Daytime heating = upward flux = negative H → w′θ′ > 0.
-    assert float(groundlayer.kinematic_heat_flux(-200.0, 1000.0, 300.0)) > 0
+    assert float(groundlayer.kinematic_heat_flux(-200.0, 1000.0, 300.0, positive_downward=True)) > 0
     assert (
         float(groundlayer.kinematic_heat_flux(-200.0, 1000.0, 300.0, positive_downward=False)) < 0
     )
+    # The convention has no default (ticket #135): it is checked on real data first.
+    with pytest.raises(TypeError):
+        groundlayer.kinematic_heat_flux(-200.0, 1000.0, 300.0)  # type: ignore[call-arg]
 
 
 # --- model levels ----------------------------------------------------------------

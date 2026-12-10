@@ -8,6 +8,10 @@
   ground-layer series the fit needs (ticket #118, D105), with cloud above the site's
   height, surface values at the same cells and a level subset (ticket #134, D117).
   Also exported here.
+- ``w71``: :class:`W71Inputs` (instrument height and heat-flux sign, neither with a
+  default) and the ``w71`` option's unit series, which :func:`site_model_series`
+  computes per cell and blends when given them (ticket #135, D119). ``W71Inputs`` is
+  exported here.
 - ``split``: :func:`load_split`, the committed split file (``configs/
   calibration_split.yaml``): the role of any site-night and the file's SHA-256 (ticket
   #119, D106). Imported by name.
@@ -36,6 +40,7 @@ from astroseeing.calibration.site_series import (
     level_subset,
     site_model_series,
 )
+from astroseeing.calibration.w71 import W71Inputs
 
 __all__ = [
     "CN2_MODELS",
@@ -43,6 +48,7 @@ __all__ = [
     "CellUse",
     "SiteModelSeries",
     "SurfaceValues",
+    "W71Inputs",
     "level_subset",
     "site_model_series",
 ]

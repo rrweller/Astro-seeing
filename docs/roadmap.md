@@ -18,37 +18,33 @@
 
 Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions edit only the state word and the link, or delete the whole entry once the item is finished, per `docs/agents/session-handoff.md`; the blank lines between entries are deliberate.
 
-- `C25` · **review** · cloud · The W71 ground-layer series for calibration stage 2 · [#135](https://github.com/rrweller/Astro-seeing/issues/135) · PR [#180](https://github.com/rrweller/Astro-seeing/pull/180)
-
 - `F1-22` · **in-progress** · CT · CT: the 28-night run, size report and reports/f1.md · [#71](https://github.com/rrweller/Astro-seeing/issues/71)
 
 - `K3` · **needs-you** · CT · TMT login · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
 - `K4` · **in-progress** · CT · One model-level (ERA5 complete) test request · [#16](https://github.com/rrweller/Astro-seeing/issues/16)
 
-- `K5` · **ready** · CT · Fetch surface pressure at the 8 Haslebacher sites · ticket: none yet
-
 - `K6` · **in-progress** · CT · Surface-request cost check, then the raw GRIB archive move · ticket: none yet
 
 - `K7` · **blocked** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · ticket: none yet
 
-- `K8` · **in-progress** · CT · ESO DIMM/MASS fetch for 2021–2025 · ticket: none yet
+- `K8` · **review** · CT · ESO DIMM/MASS fetch for 2021–2025 · PR [#184](https://github.com/rrweller/Astro-seeing/pull/184)
 
-- `K9b` · **in-progress** · CT · Priyatikanto at Timau: the 48-variant grid · [#110](https://github.com/rrweller/Astro-seeing/issues/110)
+- `K9b` · **needs-you** · CT · Priyatikanto at Timau: the 48-variant grid · needs you: missed 0.79″ with no bug found, choose how to close it on #110, PR [#186](https://github.com/rrweller/Astro-seeing/pull/186) · [#110](https://github.com/rrweller/Astro-seeing/issues/110)
 
 - `K9c` · **blocked** · CT · Bi at 7 sites: one variant judged across all sites · [#111](https://github.com/rrweller/Astro-seeing/issues/111)
 
 - `K9d` · **blocked** · CT · Osborn & Sarazin at Paranal: the agreed emulation · [#112](https://github.com/rrweller/Astro-seeing/issues/112)
 
-- `K9e` · **blocked** · CT · Haslebacher (b): Table 4 starting levels from surface pressure · [#113](https://github.com/rrweller/Astro-seeing/issues/113)
+- `K9e` · **in-progress** · CT · Haslebacher (b): Table 4 starting levels from surface pressure · [#113](https://github.com/rrweller/Astro-seeing/issues/113)
 
 - `K9f` · **ready** · CT · Haslebacher (a) at Mauna Kea and San Pedro Mártir · [#114](https://github.com/rrweller/Astro-seeing/issues/114)
 
 - `K9g` · **blocked** · CT · Haslebacher (c): the written account · [#115](https://github.com/rrweller/Astro-seeing/issues/115)
 
-- `K10a` · **ready** · CT · Fetch surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites, 2021–2025 · [#136](https://github.com/rrweller/Astro-seeing/issues/136)
+- `K10a` · **in-progress** · CT · Fetch surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites, 2021–2025 · [#136](https://github.com/rrweller/Astro-seeing/issues/136)
 
-- `K10b` · **in-progress** · CT · GLO-30 tiles and site heights for the experiment sites · [#137](https://github.com/rrweller/Astro-seeing/issues/137)
+- `K10b` · **needs-you** · CT · GLO-30 tiles and site heights for the experiment sites · needs you: choose how to fix five Chile site positions (heights 90–370 m low), PR [#185](https://github.com/rrweller/Astro-seeing/pull/185) · [#137](https://github.com/rrweller/Astro-seeing/issues/137)
 
 - `K10c` · **ready** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag (asks you if its check fails) · [#138](https://github.com/rrweller/Astro-seeing/issues/138)
 
@@ -81,12 +77,10 @@ Colors show each item's state (legend at the bottom). The arrows show what has t
 ```mermaid
 flowchart LR
   subgraph cloud["Cloud"]
-    C25["C25 · W71 series #135"]
   end
   subgraph ct["CT, at home"]
     K3["K3 · TMT login #14"]
     K4["K4 · Model-level test #16"]
-    K5["K5 · Fetch surface pressure"]
     K6["K6 · Cost check, archive move"]
     K7["K7 · First 104 GB pilot request"]
     K8["K8 · ESO 2021–2025 fetch"]
@@ -115,7 +109,6 @@ flowchart LR
   K4 --> K7
   K6 --> K7
   K9b --> K9c --> K9d
-  K5 --> K9e
   K9e --> K9g
   K9f --> K9g
   K10b --> K10e
@@ -134,7 +127,6 @@ flowchart LR
   K8 --> K13
   K13 --> K14
   K10a --> K14
-  C25 --> K14
   K14 --> K15
   K9d --> K15
   K9g --> K15
@@ -157,37 +149,33 @@ flowchart LR
   classDef needsyou fill:#fb8f44,stroke:#bc4c00,color:#1f2328
   classDef blocked fill:#ffebe9,stroke:#cf222e,color:#1f2328
   %% Status lines: one per item, each followed by a `%% ---` spacer. Sessions change only the last word.
-  class C25 review
-  %% ---
   class F1_22 inprogress
   %% ---
   class K3 needsyou
   %% ---
   class K4 in-progress
   %% ---
-  class K5 ready
-  %% ---
   class K6 in-progress
   %% ---
   class K7 blocked
   %% ---
-  class K8 in-progress
+  class K8 review
   %% ---
-  class K9b in-progress
+  class K9b needs-you
   %% ---
   class K9c blocked
   %% ---
   class K9d blocked
   %% ---
-  class K9e blocked
+  class K9e in-progress
   %% ---
   class K9f ready
   %% ---
   class K9g blocked
   %% ---
-  class K10a ready
+  class K10a in-progress
   %% ---
-  class K10b in-progress
+  class K10b needs-you
   %% ---
   class K10c ready
   %% ---
@@ -229,7 +217,6 @@ Items in a wave can run at the same time. A later wave usually depends on an ear
 
 | Wave | ID | Needs you? | Touches |
 |---|---|---|---|
-| 6 | C25 | no | `calibration/` W71 series |
 
 ### CT order
 
@@ -239,20 +226,19 @@ Copernicus allows **one job at a time per account** (D39). So the items that use
 2. K7;
 3. K11 (only after your [ASK] on K4's numbers, D59).
 
-F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it either. Items that don't use that slot can run alongside them: K5 uses its own time-series slot, and K6's cost estimates submit nothing. K10a to K10c (the time-series product in its own slot, GLO-30 tiles from AWS, ESO rows) don't use it either, and the experiments K10d to K10h read stores that are already on the NAS. Nor do K12 to K16: K12 talks only to TMT's server, and the calibration runs read stores that are already on the NAS.
+F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it either. Items that don't use that slot can run alongside them: K6's cost estimates submit nothing. K10a to K10c (the time-series product in its own slot, GLO-30 tiles from AWS, ESO rows) don't use it either, and the experiments K10d to K10h read stores that are already on the NAS. Nor do K12 to K16: K12 talks only to TMT's server, and the calibration runs read stores that are already on the NAS.
 
 | ID | Depends on | Uses the CDS slot? |
 |---|---|---|
 | K3 | — | no |
 | K4 | — | **yes** |
-| K5 | — | own slot |
 | K6 | — | estimates only |
 | K7 | K4, K6 | **yes** |
 | K8 | — | no |
 | K9b | — | no |
 | K9c | K9b | no |
 | K9d | K9c | no |
-| K9e | K5 | no |
+| K9e | — | no |
 | K9f | — | no |
 | K9g | K9e, K9f | no |
 | K10a | — | own slot (time-series product) |
@@ -266,7 +252,7 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K11 | K4, K7, and your [ASK] on the size | **yes** |
 | K12 | K3 (the TMT login, #14) | no (TMT's server only) |
 | K13 | K12, K8 | no |
-| K14 | K13, K10a (the point fetch at the Chile sites), C25 (the W71 series) | no |
+| K14 | K13, K10a (the point fetch at the Chile sites) | no |
 | K15 | K14, your ground-layer choice (#124), K9b–K9g (every reproduction landed), K10f (the terrain experiment) | no |
 | K16 | K15 (your merge of its PR is the freeze) | no |
 | F1-22 | — | no |
@@ -279,7 +265,6 @@ Parallel sessions would otherwise take the same number.
 |---|---|
 | D98–D103 | K9b to K9g, in order |
 | D108–D112 | K12 to K16, in order |
-| D113–D119 | C19 to C25, in order |
 | D120–D127 | K10a to K10h, in order |
 | D92 | F1-22 |
 
@@ -293,20 +278,6 @@ Parallel sessions would otherwise take the same number.
 ## Prompts
 
 Every prompt has the same first sentence, which loads the session protocol. Most put a slash command in front of it on the same line, which starts that item's main skill. Copy everything inside the box and send it as one message. If a session ever shows the skill without the rest of the prompt (it shouldn't), send the prompt again without the slash command as the next message.
-
-### C25. The W71 ground-layer series for calibration stage 2
-
-Ticket [#135](https://github.com/rrweller/Astro-seeing/issues/135). Doesn't need you. Can run alongside K10a, K10b and K10c.
-
-```text
-/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C25.
-
-Skills: this message starts implement, and ticket #135 is its spec. Build test-first with mattpocock-skills:tdd at the seams the ticket names, then run mattpocock-skills:code-review on your branch against origin/dev before opening the PR, and fix what it finds. Use any other skill the ticket's "Suggested skills:" line names. Implement ends with a commit; this item still ends with the PR and status steps.
-
-You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #135 with its comments, and the decisions the ticket names (D59 and D69 above all). Also read D7, D58, D68, docs/RESEARCH.md §4.7, src/astroseeing/physics/groundlayer.py, the site model series' `relocation` and `constant` series (src/astroseeing/calibration/) and ticket #123, which calls this.
-
-Task: work ticket #135. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. The heat-flux sign is an input with no default, and the result records it. Log non-trivial choices as D119 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #135. Merge it yourself (D93, D131): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #135 with a comment linking the PR, and do the handoff's after-merge steps.
-```
 
 ### F1-22. CT: the 28-night run, size report and reports/f1.md
 
@@ -371,7 +342,7 @@ Task: work ticket #112. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K9e. Haslebacher (b): Table 4 starting levels from surface pressure
 
-Ticket [#113](https://github.com/rrweller/Astro-seeing/issues/113). Doesn't need you unless the ticket raises an [ASK]. Depends on K5 (the surface-pressure fetch).
+Ticket [#113](https://github.com/rrweller/Astro-seeing/issues/113). Doesn't need you unless the ticket raises an [ASK].
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9e.
@@ -582,7 +553,7 @@ Task: work ticket #122. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K14. Calibration stage 2 = the ground-layer experiment
 
-Ticket [#123](https://github.com/rrweller/Astro-seeing/issues/123). Depends on K13, on K10a ([#136](https://github.com/rrweller/Astro-seeing/issues/136): the fetch of surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites for 2021–2025) and on C25 ([#135](https://github.com/rrweller/Astro-seeing/issues/135): the W71 series). This is one ticket for two things: calibration's stage 2 and the experiment spec's ground-layer experiment. **It ends with a question for you** on [#124](https://github.com/rrweller/Astro-seeing/issues/124): which ground-layer option the calibration freezes.
+Ticket [#123](https://github.com/rrweller/Astro-seeing/issues/123). Depends on K13 and on K10a ([#136](https://github.com/rrweller/Astro-seeing/issues/136): the fetch of surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites for 2021–2025). This is one ticket for two things: calibration's stage 2 and the experiment spec's ground-layer experiment. **It ends with a question for you** on [#124](https://github.com/rrweller/Astro-seeing/issues/124): which ground-layer option the calibration freezes.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K14.
