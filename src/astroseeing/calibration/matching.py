@@ -518,7 +518,7 @@ def build_matched_set(
         raise ValueError("a Night is listed twice")
     wanted = sorted(_nights_of_role(site.name, nights, roles, role))
     if wanted and sun is None:
-        sun = _sun_for(wanted)
+        sun = sun_table_for_nights(wanted)
     prepared = _Prepared.of(samples)
     model_j = dict(zip(model.times.astype(np.int64).tolist(), model.j.tolist(), strict=True))
     matched_nights = tuple(
@@ -569,7 +569,7 @@ def _t64(t: dt.datetime) -> np.datetime64:
     return np.datetime64(t.astimezone(dt.UTC).replace(tzinfo=None), "s")
 
 
-def _sun_for(nights: Sequence[dt.date]) -> SunTable:
+def sun_table_for_nights(nights: Sequence[dt.date]) -> SunTable:
     """A ``SunTable`` covering the Nights, from the project's ephemeris."""
     eph, ts = load_ephemeris()
     first, last = min(nights), max(nights)

@@ -336,7 +336,7 @@ For each ERA5 cell c and hour t:
 2. **Free atmosphere:** J_FA(h, t) = ∫ₕ^top Cₙ² dz, piecewise over the slabs, including the partial slab that contains h.
 3. **Ground layer:** J_GL(c, t), one term per cell, chosen in phase 1 from: none; the Osborn–Sarazin relocation of the model's lowest 1 km; W71; or a calibrated constant. It doesn't depend on h.
 4. **Seeing:** ε(h, t) from J_FA(h, t) + J_GL(c, t).
-5. **Cloud above h:** C(h, t) combines the pressure-level cloud fractions `cc` above h under an overlap rule (random, maximum, or maximum-random).
+5. **Cloud above h:** C(h, t) combines the pressure-level cloud fractions `cc` above h under an overlap rule (random, maximum, maximum-random, or exponential-random with a decorrelation length; D115).
    - Pick the rule by a consistency check: at h = the ERA5 surface, C should reproduce ERA5's own total cloud cover. Log the residuals.
    - ERA5 itself diagnoses `tcc` on its 137 model levels with a generalised (exponential-random) overlap, the same algorithm as its McICA radiation scheme, whose cloud-cover decorrelation length is 2 km (IFS Documentation Cy41r2, Part IV, CLDPP; checked 2026-11-24). So exponential-random is tested as a fourth rule, and some residual is expected whichever rule wins (D59).
 6. **Good hour:** dark(t) ∧ C(h, t) ≤ c₀ ∧ ε(h, t) ≤ ε₀.
