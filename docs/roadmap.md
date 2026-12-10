@@ -22,7 +22,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C18` · **blocked** · cloud · Cross-validation, scoring, freeze file, held-out run guards, report tables · [#120](https://github.com/rrweller/Astro-seeing/issues/120)
 
-- `C19` · **ready** · cloud · Point fetcher: 2 m temperature, total cloud, boundary-layer height, at the grid points around each site · [#129](https://github.com/rrweller/Astro-seeing/issues/129)
+- `C19` · **in-progress** · cloud · Point fetcher: 2 m temperature, total cloud, boundary-layer height, at the grid points around each site · [#129](https://github.com/rrweller/Astro-seeing/issues/129)
 
 - `C20` · **in-progress** · cloud · Terrain tiles for a list of sites, and site heights · [#130](https://github.com/rrweller/Astro-seeing/issues/130)
 
@@ -205,7 +205,7 @@ flowchart LR
   %% ---
   class C18 blocked
   %% ---
-  class C19 ready
+  class C19 inprogress
   %% ---
   class C20 inprogress
   %% ---
