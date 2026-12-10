@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any, Literal, get_args
@@ -32,15 +32,18 @@ import numpy as np
 from astroseeing.download.eso import EsoRows
 from astroseeing.forecast.tonight.rules import counted_basis
 from astroseeing.forecast.tonight.shapes import HOURS_PER_NIGHT, SunTrack, check_utc
-from astroseeing.physics.optics import j_from_seeing, seeing_arcsec
+
+# The window, the 10-sample rule and the median in J are shared with the calibration
+# (``astroseeing.hourvalues``, D104); they are re-exported here under their old names.
+from astroseeing.hourvalues import MIN_SAMPLES as MIN_SAMPLES
+from astroseeing.hourvalues import hour_index as hour_index
+from astroseeing.hourvalues import median_in_j as median_in_j
+from astroseeing.hourvalues import quartiles_in_j
 
 log = logging.getLogger(__name__)
 
-#: D54 item 5: an hour with fewer samples than this is not scored.
-MIN_SAMPLES = 10
 #: The unit of a seeing column (``configs/eso.yaml``): its medians are taken in J.
 SEEING_UNIT = "arcsec"
-_HALF_HOUR = np.timedelta64(30, "m")
 _HOUR = dt.timedelta(hours=1)
 
 #: Why an hour has no ESO hour value. ``monitor_off``: ESO's answer has no readable row
@@ -162,36 +165,6 @@ class EsoHours:
             "rows_outside_night": self.rows_outside_night,
             "columns": {name: c.counts() for name, c in self.columns.items()},
         }
-
-
-def quartiles_in_j(seeing: Sequence[float] | np.ndarray) -> tuple[float, float, float]:
-    """Q1, the median and Q3 of seeing values (arcsec, 500 nm, zenith), taken in J.
-
-    The values are converted to J with the exact form of ``physics.optics``, the
-    quartiles are numpy's default there (linear interpolation between order statistics,
-    so the median of an even count is the mean of its two middle J's), and the results
-    are converted back to seeing. Middle values 0.6 and 0.9″ give 0.760″, not 0.750″.
-    """
-    values = np.asarray(seeing, np.float64)
-    if values.ndim != 1 or values.size == 0 or not (np.isfinite(values) & (values >= 0)).all():
-        raise ValueError(f"a median in J needs seeing values of zero or above, got {seeing!r}")
-    in_j = np.quantile(j_from_seeing(values), [0.25, 0.5, 0.75])
-    q1, median, q3 = (float(q) for q in seeing_arcsec(in_j))
-    return q1, median, q3
-
-
-def median_in_j(seeing: Sequence[float] | np.ndarray) -> float:
-    """The median of seeing values, taken in J (see ``quartiles_in_j``)."""
-    return quartiles_in_j(seeing)[1]
-
-
-def hour_index(times: np.ndarray, hours: Sequence[dt.datetime]) -> np.ndarray:
-    """The hour each sample belongs to: ``k`` when the time lies in
-    [hours[k] - 0:30, hours[k] + 0:30), -1 when it lies in no hour's window. ``times``
-    is ``datetime64[s]`` (UTC); ``hours`` are consecutive hh:00 UTC hours."""
-    first = np.datetime64(hours[0].astimezone(dt.UTC).replace(tzinfo=None), "s") - _HALF_HOUR
-    k = np.floor((times - first) / np.timedelta64(1, "h")).astype(np.int64)
-    return np.where((k >= 0) & (k < len(hours)), k, -1)
 
 
 def hour_values(
