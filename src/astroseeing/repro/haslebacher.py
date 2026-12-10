@@ -1,4 +1,5 @@
-"""Haslebacher et al. 2022 (a): their code vs ours on identical ERA5, month by month.
+"""Haslebacher et al. 2022: (a) their code vs ours on identical ERA5, month by month;
+(b) Table 4's start levels from 42 years of ERA5 surface pressure (section at the end).
 
 Ticket #109 (roadmap K9a), spec #107, D19, D27, D28, D57 item 9, D61, D97.
 
@@ -43,7 +44,7 @@ from astroseeing.paths import Paths
 from astroseeing.physics.optics import seeing_with_convention
 from astroseeing.physics.profile import HASLEBACHER2022_MODEL, compute_profile
 from astroseeing.repro.golden import GoldenResult, summary_statistics
-from astroseeing.repro.reader import HourGrid, SiteColumns, read_site
+from astroseeing.repro.reader import HourGrid, SiteColumns, read_site, read_surface
 from astroseeing.repro.rules import Nearest
 
 log = logging.getLogger(__name__)
@@ -445,13 +446,264 @@ def paper_results(
     *,
     data_root: Path | None = None,
     their_code: TheirCode | None = None,
+    level_sites: Sequence[LevelSite] | None = None,
 ) -> list[GoldenResult]:
-    """Every golden result of this paper's code-vs-code check."""
+    """Every golden result of this paper: (a) the code-vs-code check at ``sites`` and
+    (b) Table 4's start levels at ``level_sites`` (default: the eight sites)."""
     theirs = their_code if their_code is not None else climxa_their_code()
-    return [r for s in sites for r in site_results(s, data_root=data_root, their_code=theirs)]
+    a = [r for s in sites for r in site_results(s, data_root=data_root, their_code=theirs)]
+    b = level_results(LEVEL_SITES if level_sites is None else level_sites, data_root=data_root)
+    return a + b
+
+
+# --- (b): Table 4's start levels from ERA5 surface pressure -------------------------------
+#
+# Ticket #113 (roadmap K9e), spec #107, D19, D28 (b), D57 item 4, D101. Their
+# ``calc_model_seeing_values.py`` (commit 1da3712) takes the time mean of the ERA5 surface
+# pressure at the grid point nearest the site, in hPa, and starts the seeing integral at
+# the closest of their 28 levels. It scans the list from 1000 hPa up to 50 hPa and keeps
+# the first of equally close levels (Python's ``min`` with a key), so an exact tie goes to
+# the higher pressure, the lower level. :func:`pick_level` applies that rule; nothing of
+# their code is copied or run here.
+
+#: Their code's commit, as read for the level rule (D101).
+THEIR_CODE_COMMIT = "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760"
+
+
+@dataclass(frozen=True)
+class LevelPick:
+    """The level their rule picks for a mean surface pressure, and the runner-up."""
+
+    level_hpa: float
+    distance_hpa: float
+    second_level_hpa: float
+    second_distance_hpa: float
+
+    @property
+    def margin_hpa(self) -> float:
+        """How much closer the picked level is than the runner-up (0 on an exact tie)."""
+        return self.second_distance_hpa - self.distance_hpa
+
+
+def pick_level(mean_hpa: float, levels_hpa: Sequence[float] = THEIR_LEVELS_HPA) -> LevelPick:
+    """The level of ``levels_hpa`` closest to ``mean_hpa``, by their code's rule: levels
+    taken from the highest pressure down, the first of equally close ones kept."""
+    mean = float(mean_hpa)
+    if not np.isfinite(mean):
+        raise ValueError(f"mean surface pressure {mean_hpa!r} is not finite")
+    bottom_up = sorted((float(p) for p in levels_hpa), reverse=True)
+    if len(bottom_up) < 2:
+        raise ValueError("need at least two levels")
+    # A stable sort on distance keeps the bottom-up order among equal distances.
+    ranked = sorted(bottom_up, key=lambda p: abs(p - mean))
+    first, second = ranked[0], ranked[1]
+    return LevelPick(first, abs(first - mean), second, abs(second - mean))
+
+
+@dataclass(frozen=True)
+class LevelSite:
+    """One site of the start-level check: where, which levels to compare, which days."""
+
+    site: str  # configs/sites.yaml haslebacher2022 key; also the store directory
+    lon: float  # Table 1
+    lat: float
+    era5_point: tuple[float, float]  # (lon, lat), the nearest 0.25° grid point
+    table4_level_hpa: float  # the paper's Table 4, seeing model, ERA5: the target
+    site_table_level_hpa: float  # their code's site table (``ls_pr_level_seeing``)
+    period: tuple[str, str]  # first and last day, included
+    code_period: tuple[str, str] | None  # their ``time_slice_var_seeing``; None if none
+
+
+@dataclass(frozen=True)
+class LevelVariant:
+    """One way of taking the mean and one level to judge it against."""
+
+    name: str
+    status: str  # "gating" or "informational"
+    period: str  # "full" or "code"
+    target: str  # "table4" or "site_table"
+    description: str
+
+
+#: Fixed before the first real-data run (spec #107; the report cites the commit).
+LEVEL_VARIANT_GRID: tuple[LevelVariant, ...] = (
+    LevelVariant(
+        "table4_level", "gating", "full", "table4",
+        "mean of every hour 1979–2020 at the nearest grid point, their level rule; "
+        "target Table 4's level",
+    ),
+    LevelVariant(
+        "table4_level_code_period", "informational", "code", "table4",
+        "mean over the site's seeing comparison period in their code; target Table 4",
+    ),
+    LevelVariant(
+        "site_table_level", "informational", "full", "site_table",
+        "as the gating variant, judged against their code's site table where it differs "
+        "from Table 4 (La Palma: 975 vs 1000 hPa)",
+    ),
+)  # fmt: skip
+
+#: The 1979–2020 period of their surface-pressure downloads and of K5's stores (D134).
+LEVEL_PERIOD = ("1979-01-01", "2020-12-31")
+
+#: The eight sites: Table 1 coordinates and `era5_point` as in configs/sites.yaml,
+#: Table 4's ERA5 seeing-model level (checked against the PDF), their site table's
+#: level and their seeing comparison period (``sites_lon_lat_dataframe.py``, commit
+#: 1da3712; Sutherland has none: its calibration uses a fixed 1.32″).
+LEVEL_SITES: tuple[LevelSite, ...] = (
+    LevelSite("mauna_kea", -155.47, 19.82, (-155.50, 19.75), 800.0, 800.0,
+              LEVEL_PERIOD, ("2010-01-01", "2019-12-31")),
+    LevelSite("paranal", -70.40, -24.63, (-70.50, -24.75), 900.0, 900.0,
+              LEVEL_PERIOD, ("2000-01-01", "2016-12-31")),
+    LevelSite("la_silla", -70.73, -29.25, (-70.75, -29.25), 825.0, 825.0,
+              LEVEL_PERIOD, ("2000-01-01", "2019-12-31")),
+    LevelSite("cerro_tololo", -70.80, -30.17, (-70.75, -30.25), 825.0, 825.0,
+              LEVEL_PERIOD, ("2004-01-01", "2019-12-31")),
+    LevelSite("la_palma", -17.89, 28.76, (-18.00, 28.75), 1000.0, 975.0,
+              LEVEL_PERIOD, ("2008-01-01", "2019-12-31")),
+    LevelSite("siding_spring", 149.07, -31.28, (149.00, -31.25), 950.0, 950.0,
+              LEVEL_PERIOD, ("1993-01-01", "2019-12-31")),
+    LevelSite("sutherland", 20.81, -32.38, (20.75, -32.50), 850.0, 850.0,
+              LEVEL_PERIOD, None),
+    LevelSite("san_pedro_martir", -115.46, 31.04, (-115.50, 31.00), 850.0, 850.0,
+              LEVEL_PERIOD, ("2005-01-01", "2008-12-31")),
+)  # fmt: skip
+
+#: Their site table's coordinates (``lon_obs``, ``lat_obs``), used only to check that
+#: their code's nearest grid point is ours.
+THEIR_SITE_TABLE_COORDS: dict[str, tuple[float, float]] = {
+    "mauna_kea": (-155.46806, 19.82083),
+    "paranal": (-70.4, -24.63),
+    "la_silla": (-70.73, -29.25),
+    "cerro_tololo": (-70.80, -30.17),
+    "la_palma": (-17.8851, 28.7572),
+    "siding_spring": (149.067, -31.2754),
+    "sutherland": (20.8107, -32.376),
+    "san_pedro_martir": (-115.46, 31.04),
+}
+
+#: The level, exactly (D19: their published precision).
+LEVEL_TOLERANCE = {"abs": 0, "on": ["level_hpa"]}
+
+SP_GROUP = "haslebacher2022"  # era5/sl_timeseries/<group>/<site>/sp_*.zarr (D62)
+
+
+def sp_stores(site: LevelSite, data_root: Path) -> list[Path]:
+    """The site's surface-pressure point stores."""
+    stores = sorted((data_root / "era5" / "sl_timeseries" / SP_GROUP / site.site).glob("sp_*.zarr"))
+    if not stores:
+        raise FileNotFoundError(f"no surface-pressure store for {site.site!r}")
+    return stores
+
+
+def _days(first: str, last: str) -> tuple[np.datetime64, np.datetime64]:
+    return np.datetime64(first, "s"), np.datetime64(last, "D") + np.timedelta64(1, "D")
+
+
+def _level_statistics(sp_pa: np.ndarray) -> dict[str, float | int]:
+    bad = int((~np.isfinite(sp_pa)).sum())
+    if bad:
+        raise ValueError(f"{bad} non-finite surface pressure values; nothing is dropped")
+    hpa = sp_pa.astype(np.float64) / 100.0
+    mean = float(hpa.mean())
+    # Their mean may have been taken in float32 (xarray keeps the stored dtype); the
+    # same in float32 shows whether that could move a near-tie.
+    mean32 = float(np.mean(np.asarray(sp_pa, np.float32), dtype=np.float32)) / 100.0
+    pick = pick_level(mean)
+    return {
+        "hours": int(hpa.size),
+        "hours_nonfinite": bad,
+        "mean_sp_hpa": mean,
+        "sd_sp_hpa": float(hpa.std()),
+        "min_sp_hpa": float(hpa.min()),
+        "max_sp_hpa": float(hpa.max()),
+        "level_hpa": pick.level_hpa,
+        "distance_hpa": pick.distance_hpa,
+        "second_level_hpa": pick.second_level_hpa,
+        "second_distance_hpa": pick.second_distance_hpa,
+        "margin_hpa": pick.margin_hpa,
+        "mean_sp_hpa_float32": mean32,
+        "level_hpa_from_float32_mean": pick_level(mean32).level_hpa,
+    }
+
+
+def level_results(
+    sites: Sequence[LevelSite] = LEVEL_SITES, *, data_root: Path | None = None
+) -> list[GoldenResult]:
+    """One gating result per site (Table 4's level from the 1979–2020 mean) and the
+    informational ones (the code comparison period; their site table where it differs)."""
+    data_root = Path(data_root) if data_root is not None else Paths.from_env().data_root
+    out: list[GoldenResult] = []
+    for site in sites:
+        lon, lat = site.era5_point
+        series = read_surface(
+            sp_stores(site, data_root),
+            lat=lat,
+            lon=lon,
+            variables=["surface_pressure"],
+            start=_days(*site.period)[0],
+            end=_days(*site.period)[1],
+            data_root=data_root,
+        )
+        sp = np.asarray(series.values["surface_pressure"])
+        for variant in LEVEL_VARIANT_GRID:
+            if (
+                variant.target == "site_table"
+                and site.site_table_level_hpa == site.table4_level_hpa
+            ):
+                continue
+            if variant.period == "code":
+                if site.code_period is None:
+                    continue
+                start, end = _days(*site.code_period)
+                sel = (series.times >= start) & (series.times < end)
+                days = site.code_period
+            else:
+                sel, days = np.ones(sp.shape, bool), site.period
+            target = (
+                site.table4_level_hpa if variant.target == "table4" else site.site_table_level_hpa
+            )
+            out.append(
+                GoldenResult(
+                    site=site.site,
+                    variant=variant.name,
+                    status=variant.status,
+                    settings={
+                        "site_coords": {"lon": site.lon, "lat": site.lat},
+                        "era5_point": {"lon": lon, "lat": lat},
+                        "days": list(days),
+                        "hours": "every UTC hour",
+                        "variable": "surface_pressure",
+                        "statistic": "time mean of surface pressure (hPa), then the closest "
+                        "of their levels",
+                        "their_levels_hpa": [float(p) for p in THEIR_LEVELS_HPA],
+                        "tie_rule": "levels scanned from 1000 hPa up; the first of equally "
+                        "close levels is kept (the higher pressure)",
+                        "their_code": {
+                            "file": "calc_model_seeing_values.py",
+                            "commit": THEIR_CODE_COMMIT,
+                            "run": False,
+                        },
+                        "variant": asdict(variant),
+                    },
+                    inputs=[r.as_dict() for r in series.inputs],
+                    statistics=_level_statistics(sp[sel]),
+                    target={"level_hpa": float(target)},
+                    tolerance=dict(LEVEL_TOLERANCE, on=list(LEVEL_TOLERANCE["on"])),
+                    note=(
+                        "Target: Table 4 of the paper (seeing model, ERA5)."
+                        if variant.target == "table4"
+                        else "Target: their code's site table (ls_pr_level_seeing)."
+                    ),
+                )
+            )
+    return out
 
 
 __all__ = [
+    "LEVEL_SITES",
+    "LEVEL_TOLERANCE",
+    "LEVEL_VARIANT_GRID",
     "PAPER",
     "PARANAL",
     "SITES",
@@ -459,14 +711,19 @@ __all__ = [
     "TOLERANCE",
     "VARIANT_GRID",
     "ClimxaCode",
+    "LevelPick",
+    "LevelSite",
+    "LevelVariant",
     "SiteSetup",
     "TheirCode",
     "Variant",
     "climxa_their_code",
     "default_their_code_dir",
+    "level_results",
     "month_list",
     "our_seeing",
     "paper_results",
+    "pick_level",
     "site_results",
     "site_stores",
 ]
