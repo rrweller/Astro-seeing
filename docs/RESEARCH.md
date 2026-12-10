@@ -483,7 +483,7 @@ Their seeing data include La Palma (IAC/ING, 2004–2019), Siding Spring (AAT, 1
 **Terrain: Copernicus DEM**
 - **Products:** GLO-30 (1″, about 30 m) and GLO-90 (3″).
 - **Buckets:** `s3://copernicus-dem-30m` and `s3://copernicus-dem-90m`, region eu-central-1, anonymous access (`--no-sign-request`).
-- **Format:** Cloud-Optimised GeoTIFF, float32, DEFLATE compression (predictor 3). GLO-30 tiles are 1°×1°, 3600 px tall, named e.g. `Copernicus_DSM_COG_10_N28_00_W018_00_DEM` (the "10" means 1″). Ocean has no tiles (assume height 0).
+- **Format:** Cloud-Optimised GeoTIFF, float32, DEFLATE compression (predictor 3). GLO-30 tiles are 1°×1°, 3600 px tall, named e.g. `Copernicus_DSM_COG_10_N28_00_W018_00_DEM` (the "10" means 1″). Ocean has no tiles (assume height 0). For site heights a missing tile is an error instead, never a height of 0 (D114 item 3): it may be a withheld tile, not sea.
 - **Longitude spacing grows with latitude:** ×1 up to 50°, ×1.5 from 50–60°, ×2 from 60–70°, ×3 from 70–80°, ×5 from 80–85°, ×10 from 85–90°.
 - **What it measures:** a digital surface model (it includes forest canopy and buildings), with EGM2008 heights and WGS84 positions, from TanDEM-X data acquired 2011–2015.
 - **Versions:** release 2023_1 (Dec 2023) added the previously restricted Armenia, Azerbaijan and Moldova; 2024_1 (Jul 2024) infilled Spain.

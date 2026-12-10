@@ -17,6 +17,8 @@ a query string (a NOMADS grib-filter call, say) is served from an explicit
 ``route(target, file_or_bytes)``. GET, HEAD and single byte ranges are supported.
 Like S3, every answer with content carries ``ETag: "<MD5 of the whole file>"``;
 ``header(path, name, value)`` overrides a header for one path (``None`` leaves it out).
+A request whose ``If-Match`` differs from the ETag it would get is answered 412, as S3
+answers it.
 Run two servers for a main host and its fallback.
 """
 
@@ -174,6 +176,9 @@ def _handler_for(server: FakeHttpServer) -> type[BaseHTTPRequestHandler]:
             else:
                 status, content, extra = _apply_range(self.headers.get("Range"), found)
                 extra = _with_headers(extra, found, server.header_overrides.get(parts.path, {}))
+                match = self.headers.get("If-Match")
+                if match is not None and match != dict(extra).get("ETag"):
+                    status, content, extra = 412, b"precondition failed\n", ()  # as S3 does
             # Recorded before answering, so a client that has its answer sees the record.
             server._record(RecordedRequest(
                 self.command, parts.path, parse_qs(parts.query), dict(self.headers.items()),

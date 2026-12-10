@@ -765,6 +765,75 @@ def cmd_forecast_place_height(args, paths: Paths) -> int:
     return 0
 
 
+def _terrain(args, paths: Paths):
+    """The terrain settings and the tile store the ``terrain`` commands share."""
+    from astroseeing.forecast.http import HttpClient
+    from astroseeing.manifest import Manifest
+    from astroseeing.terrain.heights import load_terrain_settings
+    from astroseeing.terrain.sites import SiteTiles
+
+    settings = load_terrain_settings(Path(args.settings) if args.settings else None)
+    dem_url = getattr(args, "dem_url", None)
+    tiles = SiteTiles(
+        root=paths.data_root / settings.store_dir,
+        manifest=Manifest(paths.manifest),
+        http=HttpClient(),
+        dem_url=dem_url or settings.dem_url,
+        tile_list_url=f"{(dem_url or settings.dem_url).rstrip('/')}/{settings.tile_list}",
+        staging=paths.tmp_dir,
+    )
+    return settings, tiles
+
+
+def cmd_terrain_fetch_tiles(args, paths: Paths) -> int:
+    """The GLO-30 tiles the listed sites need, written once on the NAS (ticket #130)."""
+    from astroseeing.paths import StorageUnresponsive
+    from astroseeing.terrain.glo30 import TileFormatError
+    from astroseeing.terrain.sites import MissingTiles, TerrainError, require_none_missing
+
+    try:
+        settings, tiles = _terrain(args, paths)
+        outcomes = tiles.fetch(settings.sites)
+        for o in outcomes:
+            print(f"{o.tile}: {o.status} ({', '.join(o.sites)})"
+                  + (f" sha256 {o.sha256}" if o.sha256 else ""))  # fmt: skip
+        require_none_missing(outcomes)
+    except MissingTiles as e:
+        print(f"terrain fetch-tiles: tiles missing from the bucket:\n{e}", file=sys.stderr)
+        return 1
+    except (TerrainError, TileFormatError, StorageUnresponsive) as e:
+        print(f"terrain fetch-tiles: FAILED: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def cmd_terrain_site_heights(args, paths: Paths) -> int:
+    """Each listed site's height from its stored tile, written into the heights file."""
+    from astroseeing.paths import StorageUnresponsive
+    from astroseeing.terrain.glo30 import TileFormatError
+    from astroseeing.terrain.heights import write_site_heights
+    from astroseeing.terrain.sites import TerrainError
+
+    try:
+        settings, tiles = _terrain(args, paths)
+        result = write_site_heights(settings, tiles)
+    except (TerrainError, TileFormatError, StorageUnresponsive) as e:
+        print(f"terrain site-heights: FAILED: {e}", file=sys.stderr)
+        return 1
+    for w in result.written:
+        h = w.height
+        diff = "" if w.difference_m is None else (
+            f", minus the published {w.published_m:g} m = {w.difference_m:+.1f} m"
+            + ("  FLAG" if w.flagged else ""))  # fmt: skip
+        print(f"{h.site}: {h.metres} m (posting row {h.row} col {h.col} at {h.lat:.6f}, "
+              f"{h.lon:.6f} in {h.tile}){diff}")  # fmt: skip
+    if result.written:
+        print(f"written to {settings.heights_file}")
+    for site, why in result.failed.items():
+        print(f"terrain site-heights: {site}: no height written: {why}", file=sys.stderr)
+    return 1 if result.failed else 0
+
+
 def cmd_forecast_tick(args, paths: Paths) -> int:
     """One forecast tick (F1 spec Module 8): what's new is fetched, stored and published."""
     from astroseeing.forecast.http import HttpClient
@@ -1191,6 +1260,20 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--to", dest="last", required=True, help="last month, YYYY-MM")
     p.add_argument("--tables", help="comma-separated (default: bulk_default in configs/eso.yaml)")
     p.set_defaults(fn=cmd_eso_bulk)
+
+    terrain = sub.add_parser("terrain", help="GLO-30 tiles and heights for the historical "
+                             "track's sites (configs/terrain.yaml; ticket #130)")  # fmt: skip
+    tsub = terrain.add_subparsers(dest="terrain_cmd", required=True)
+    p = tsub.add_parser("fetch-tiles", help="fetch the tiles the sites need; each is "
+                        "checked, written once on the NAS and recorded; reruns skip "
+                        "stored tiles")  # fmt: skip
+    p.add_argument("--settings", help="settings file (default: configs/terrain.yaml)")
+    p.add_argument("--dem-url", help="GLO-30 bucket URL (default: from the settings; tests)")
+    p.set_defaults(fn=cmd_terrain_fetch_tiles)
+    p = tsub.add_parser("site-heights", help="read each site's height from its stored tile "
+                        "and write the heights file beside the settings")  # fmt: skip
+    p.add_argument("--settings", help="settings file (default: configs/terrain.yaml)")
+    p.set_defaults(fn=cmd_terrain_site_heights)
 
     forecast = sub.add_parser("forecast", help="the forecast track (F1)")
     fsub = forecast.add_subparsers(dest="forecast_cmd", required=True)

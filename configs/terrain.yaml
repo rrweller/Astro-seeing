@@ -1,0 +1,37 @@
+# Copernicus DEM GLO-30 tiles and site heights for the historical track (ticket #130;
+# spec #128 Implementation Decision 2; D59 item 4, D69 item 8, D114).
+#
+# `astro terrain fetch-tiles` fetches the tiles these sites need from the public bucket
+# (anonymous; RESEARCH §7), checks each against the bucket's ETag (an MD5) and writes
+# it once under $ASTRO_DATA_ROOT/<store_dir>, recorded in the manifest. A needed tile
+# not in the bucket's tile list is an error naming the site; the fallbacks (a newer
+# release, GLO-90) are Riley's call.
+# `astro terrain site-heights` reads each site's height from its stored tile and writes
+# it into <heights_file> (beside this file) with its provenance.
+
+dem:
+  url: "https://copernicus-dem-30m.s3.amazonaws.com"
+  tile_list: tileList.txt  # under the bucket's URL; 26,450 names on 2026-12-03 (D69)
+store_dir: terrain/glo30  # under $ASTRO_DATA_ROOT (AGENTS.md: /data/astro/terrain)
+heights_file: site_heights.yaml  # in the config folder, beside this file
+# A site's GLO-30 height more than this far from its published elevation is flagged in
+# the log (GLO-30 is a surface model; the forecast's place heights use the same 50 m).
+flag_published_difference_m: 50
+
+# Keys of configs/sites.yaml: position and published elevation come from there.
+# The experiment sites (spec #128): the six Chile sites, San Pedro Mártir and Mauna Kea
+# 13N (TMT's positions), Bi et al.'s four DIMM sites, and Timau.
+sites:
+  - haslebacher2022/paranal
+  - haslebacher2022/la_silla
+  - haslebacher2022/cerro_tololo
+  - tmt2009/cerro_armazones
+  - tmt2009/cerro_tolar
+  - tmt2009/cerro_tolonchar
+  - tmt2009/san_pedro_martir
+  - tmt2009/mauna_kea_13n
+  - bi2023/ali
+  - bi2023/daocheng
+  - bi2023/muztagh_ata
+  - bi2023/lenghu
+  - priyatikanto2026/timau

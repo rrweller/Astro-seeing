@@ -1,4 +1,6 @@
-"""Copernicus DEM GLO-30 tiles: names, their grid, and one height from one tile.
+"""Copernicus DEM GLO-30 tiles: names, their grid, the checked download, and the height
+at the posting nearest a place. Shared by the forecast's place heights (D75) and the
+historical track's site heights (ticket #130, D69 item 8, D114).
 
 GLO-30's Cloud-Optimised GeoTIFFs on AWS (``copernicus-dem-30m``) are 1° × 1° tiles
 named after their south-west corner. Checked on two real tiles (N59 E009 and
@@ -17,19 +19,30 @@ S25 W071, 2026-11-26) and against the tiles' own metadata XML (cell geometry
 
 This module reads exactly that and refuses anything else (another registration,
 compression, data type, a grid that doesn't span its 1°, no-data), so a format change
-fails loudly rather than shifting a height by a pixel. Nothing here downloads.
+fails loudly rather than shifting a height by a pixel.
+
+- :func:`fetch_checked` downloads one tile and checks it against the bucket's ETag.
+- :func:`read_height` picks the posting nearest a place, stepping into the tile below
+  or to the east when that posting lies on a tile's south or east edge (D75 items 1–2).
+  Where the tile files come from is the caller's: a temporary download (forecast) or
+  the stored, recorded copy (historical track), so both read heights the same way.
 """
 
 from __future__ import annotations
 
+import hashlib
 import math
+import re
 import struct
 import zlib
+from collections.abc import Callable
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
+
+from astroseeing.forecast.http import HttpClient, HttpError
 
 #: GLO-30's no-data value (``valueInvalidPixels`` in the tiles' metadata XML).
 NODATA = -32767.0
@@ -41,6 +54,11 @@ _PIXEL_IS_POINT = 2
 
 class TileFormatError(ValueError):
     """The file is not laid out as a GLO-30 tile is expected to be."""
+
+
+class TileFetchError(RuntimeError):
+    """A tile could not be downloaded, or its download could not be confirmed against
+    the bucket's checksum; nothing downloaded is left behind."""
 
 
 @dataclass(frozen=True)
@@ -227,3 +245,94 @@ def _undo_float_predictor(data: bytes, width: int, length: int) -> np.ndarray:
     planes = np.frombuffer(data, dtype=np.uint8).reshape(length, 4 * width)
     planes = np.cumsum(planes, axis=1, dtype=np.uint8)  # wraps mod 256, as encoded
     return planes.reshape(length, 4, width).transpose(0, 2, 1).copy().view(">f4")[..., 0]
+
+
+def exact_decimal(x: float) -> Fraction:
+    """A coordinate as the decimal written in a settings file, exactly (59.669 is
+    59669/1000, not the nearest binary float), so halfway cases are decided exactly."""
+    return Fraction(repr(float(x)))
+
+
+@dataclass(frozen=True)
+class FetchedTile:
+    """One tile downloaded by :func:`fetch_checked` and confirmed against its ETag."""
+
+    tile: TileId
+    url: str
+    path: Path
+    bytes: int
+    etag: str  # the bucket's ETag, quotes included: the MD5 of the bytes
+    sha256: str
+
+
+def fetch_checked(http: HttpClient, dem_url: str, tile: TileId, folder: Path) -> FetchedTile:
+    """Download one tile into ``folder`` and check it against the bucket's checksum.
+
+    The bucket publishes no checksum file, but S3 gives an object uploaded in one part
+    an ETag that is the MD5 of its bytes (checked on the two real tiles, 2026-11-26).
+    A tile whose ETag isn't such an MD5 (a multipart upload) can't be checked, so it is
+    refused rather than trusted. ``If-Match`` makes S3 refuse the download if the object
+    changed after the HEAD. Raises :class:`TileFetchError`; on any failure nothing is
+    left in ``folder``.
+    """
+    url = f"{dem_url}/{tile.key}"
+    try:
+        etag = http.head(url).headers.get("ETag")
+        if not etag or not re.fullmatch(r'"[0-9a-f]{32}"', etag):
+            raise TileFetchError(f"tile {tile.name}: the bucket's ETag {etag!r} is not a "
+                                 f"plain MD5, so the download can't be checked")  # fmt: skip
+        dl = http.download(url, Path(folder) / f"{tile.name}.tif", headers={"If-Match": etag})
+    except HttpError as e:
+        raise TileFetchError(f"tile {tile.name} could not be fetched from {url}: {e}") from e
+    md5 = hashlib.md5()
+    with open(dl.path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            md5.update(chunk)
+    if f'"{md5.hexdigest()}"' != etag:
+        dl.path.unlink()
+        raise TileFetchError(f"tile {tile.name}: MD5 {md5.hexdigest()} of the download "
+                             f"doesn't match the bucket's ETag {etag}")  # fmt: skip
+    return FetchedTile(tile, url, dl.path, dl.bytes, etag, dl.sha256)
+
+
+@dataclass(frozen=True)
+class Reading:
+    """The height at the posting nearest a place, and exactly where it was read."""
+
+    metres: float  # above the EGM2008 geoid; GLO-30 is a surface model
+    tile: TileId  # the tile holding the posting (maybe the floor tile's neighbour)
+    path: Path  # the file it was read from
+    row: int
+    col: int
+    lat: float  # the posting's position
+    lon: float
+
+
+def read_height(lat: float, lon: float, tile_file: Callable[[TileId], Path]) -> Reading:
+    """The height at the GLO-30 posting nearest (``lat``, ``lon``) (D75 items 1–2).
+
+    ``tile_file(tile)`` gives a local, checked copy of a tile; it is asked for the tile
+    named by the floor of the coordinates first. A tile's postings stop one spacing
+    short of its south and east edges, so the nearest posting can be row 0 or column 0
+    of the tile below or to the east: that tile is then asked for and read instead (at
+    most one step each way). Raises :class:`TileFormatError` naming the tile, and lets
+    ``tile_file``'s own errors through.
+    """
+    plat, plon = exact_decimal(lat), exact_decimal(lon)
+    tile = TileId.containing(plat, plon)
+    for _ in range(3):
+        path = tile_file(tile)
+        try:
+            t = Tile(path, tile)
+            row, col = t.grid.nearest(plat, plon)
+            if row == t.grid.rows:
+                tile = tile.south_neighbour()
+            elif col == t.grid.cols:
+                tile = tile.east_neighbour()
+            else:
+                return Reading(t.height(row, col), tile, Path(path), row, col,
+                               *t.grid.centre(row, col))  # fmt: skip
+        except TileFormatError as e:
+            raise TileFormatError(f"tile {tile.name}: {e}") from e
+    # unreachable: after one step south and one east the posting is inside
+    raise TileFormatError(f"no tile holds the posting nearest ({lat}, {lon})")
