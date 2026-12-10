@@ -260,7 +260,9 @@ CREATE TABLE IF NOT EXISTS ts_requests (
     check_json     TEXT,
     created_at     TEXT NOT NULL,
     updated_at     TEXT NOT NULL,
-    submitted_at   TEXT
+    submitted_at   TEXT,
+    serves_json    TEXT,
+    valid_range_json TEXT
 );
 CREATE INDEX IF NOT EXISTS ts_requests_state ON ts_requests(state);
 CREATE TABLE IF NOT EXISTS ts_events (
@@ -442,6 +444,12 @@ class Manifest:
             cols = {r["name"] for r in c.execute("PRAGMA table_info(requests)")}
             if "purpose" not in cols:  # measurement-only requests (#10)
                 c.execute("ALTER TABLE requests ADD COLUMN purpose TEXT NOT NULL DEFAULT 'store'")
+            # Point groups (D113): the sites a time-series point serves, and the range
+            # outside which its values are counted. NULL on rows planned before them.
+            ts_cols = {r["name"] for r in c.execute("PRAGMA table_info(ts_requests)")}
+            for col in ("serves_json", "valid_range_json"):
+                if col not in ts_cols:
+                    c.execute(f"ALTER TABLE ts_requests ADD COLUMN {col} TEXT")
 
     def close(self) -> None:
         self.conn.close()

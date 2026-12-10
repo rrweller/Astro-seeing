@@ -111,6 +111,12 @@ ERA5_CITATIONS = {
         "present. Copernicus Climate Change Service (C3S) Climate Data Store (CDS), "
         "DOI: 10.24381/cds.adbb2d47"
     ),
+    # CDS catalogue entry, read 2026-12-03 (D69) and 2026-12-10 (D113): title, licence
+    # CC-BY-4.0 and DOI; the DOI resolves to the CDS dataset page.
+    "reanalysis-era5-single-levels-timeseries": (
+        "ERA5 hourly time-series data on single levels from 1940 to present. Copernicus "
+        "Climate Change Service (C3S) Climate Data Store (CDS), DOI: 10.24381/1cf1ad76"
+    ),
 }
 DEM_ATTRIBUTION = (
     "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and "

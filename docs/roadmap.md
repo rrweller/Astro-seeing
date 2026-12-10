@@ -22,8 +22,6 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C18` · **blocked** · cloud · Cross-validation, scoring, freeze file, held-out run guards, report tables · [#120](https://github.com/rrweller/Astro-seeing/issues/120)
 
-- `C19` · **review** · cloud · Point fetcher: 2 m temperature, total cloud, boundary-layer height, at the grid points around each site · [#129](https://github.com/rrweller/Astro-seeing/issues/129), PR [#173](https://github.com/rrweller/Astro-seeing/pull/173)
-
 - `C20` · **review** · cloud · Terrain tiles for a list of sites, and site heights · [#130](https://github.com/rrweller/Astro-seeing/issues/130), PR [#172](https://github.com/rrweller/Astro-seeing/pull/172)
 
 - `C23` · **ready** · cloud · Cloud at a site, on the site model series · [#134](https://github.com/rrweller/Astro-seeing/issues/134)
@@ -58,7 +56,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K9g` · **blocked** · CT · Haslebacher (c): the written account · [#115](https://github.com/rrweller/Astro-seeing/issues/115)
 
-- `K10a` · **blocked** · CT · Fetch surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites, 2021–2025 · [#136](https://github.com/rrweller/Astro-seeing/issues/136)
+- `K10a` · **ready** · CT · Fetch surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites, 2021–2025 · [#136](https://github.com/rrweller/Astro-seeing/issues/136)
 
 - `K10b` · **blocked** · CT · GLO-30 tiles and site heights for the experiment sites · [#137](https://github.com/rrweller/Astro-seeing/issues/137)
 
@@ -95,7 +93,6 @@ flowchart LR
   subgraph cloud["Cloud"]
     C17["C17 · Split file and fit #119"]
     C18["C18 · Scoring, freeze file, guards #120"]
-    C19["C19 · Point fetcher, four variables #129"]
     C20["C20 · Terrain tiles, site heights #130"]
     C23["C23 · Cloud at a site #134"]
     C25["C25 · W71 series #135"]
@@ -137,7 +134,6 @@ flowchart LR
   K9e --> K9g
   K9f --> K9g
   C23 --> C25
-  C19 --> K10a
   C20 --> K10b
   C23 --> K10d
   C23 --> K10e
@@ -189,8 +185,6 @@ flowchart LR
   %% ---
   class C18 blocked
   %% ---
-  class C19 review
-  %% ---
   class C20 review
   %% ---
   class C23 ready
@@ -225,7 +219,7 @@ flowchart LR
   %% ---
   class K9g blocked
   %% ---
-  class K10a blocked
+  class K10a ready
   %% ---
   class K10b blocked
   %% ---
@@ -272,7 +266,6 @@ Items in a wave can run at the same time. A later wave usually depends on an ear
 | 1 | C26 | no | `download/requests.py`, `verify/grib.py`, `notify.py` (field counts), `configs/era5.yaml`, `cli.py` (`plan-measure`), `docs/ct_runbook.md` §7 |
 | 5 | C17 | yes: merge (it commits the split file) | `calibration/` split file and fit |
 | 6 | C18 | no | `calibration/` cross-validation, scoring, freeze file, held-out run |
-| 4 | C19 | no | `download/` point fetcher, `configs/timeseries.yaml`, `cli.py` |
 | 4 | C20 | no | new shared terrain module; `forecast/places/` (code moves, behaviour unchanged), `cli.py` |
 | 5 | C23 | no | `calibration/` site model series (after C16 and C21) |
 | 6 | C25 | no | `calibration/` W71 series (after C23) |
@@ -301,7 +294,7 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K9e | K5 | no |
 | K9f | — | no |
 | K9g | K9e, K9f | no |
-| K10a | C19 | own slot (time-series product) |
+| K10a | — | own slot (time-series product) |
 | K10b | C20 | no (AWS only) |
 | K10c | — | no (ESO only) |
 | K10d | C23 | no |
@@ -368,20 +361,6 @@ Skills: this message starts implement, and ticket #120 is its spec. Build test-f
 You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #120 with its comments, and the decisions the ticket names (D58 and D68 above all). Also read the calibration package from roadmap items C15 and C17, D19 and D59 item 5, and tests/git_repo.py (the throwaway git repository the guard tests use).
 
 Task: work ticket #120. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D107 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #120. Merge it yourself (D93, D131): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #120 with a comment linking the PR, and do the handoff's after-merge steps.
-```
-
-### C19. Point fetcher: 2 m temperature, total cloud and boundary-layer height, at the grid points around each site
-
-Ticket [#129](https://github.com/rrweller/Astro-seeing/issues/129). Doesn't need you, and waits for nothing: ready now. Can run alongside C20, C21, C22 and C24.
-
-```text
-/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C19.
-
-Skills: this message starts implement, and ticket #129 is its spec. Build test-first with mattpocock-skills:tdd at the seams the ticket names, then run mattpocock-skills:code-review on your branch against origin/dev before opening the PR, and fix what it finds. Use any other skill the ticket's "Suggested skills:" line names. Implement ends with a commit; this item still ends with the PR and status steps.
-
-You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #129 with its comments, and the decisions the ticket names (D59 and D69 above all). Also read D62, the point fetcher from roadmap item C5 (src/astroseeing/download/timeseries.py, configs/timeseries.yaml) and its tests with the fake backend.
-
-Task: work ticket #129. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. The existing surface-pressure setting, command and stores stay exactly as they are. Log non-trivial choices as D113 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #129. Merge it yourself (D93, D131): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #129 with a comment linking the PR, and do the handoff's after-merge steps.
 ```
 
 ### C20. Terrain tiles for a list of sites, and site heights
@@ -574,7 +553,7 @@ Open a PR into dev when done. Merge it yourself once the handoff's merge conditi
 
 ### K10a. Fetch four surface variables at the Chile sites, 2021–2025
 
-Ticket [#136](https://github.com/rrweller/Astro-seeing/issues/136). Depends on C19. Doesn't need you unless the live product's names or units differ in a way a setting can't fix. Can run alongside K10b and K10c.
+Ticket [#136](https://github.com/rrweller/Astro-seeing/issues/136). Doesn't need you unless the live product's names or units differ in a way a setting can't fix. Can run alongside K10b and K10c.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K10a.
