@@ -25,7 +25,7 @@ from astroseeing.calibration.matching import (
     build_matched_set,
     night_hours,
 )
-from astroseeing.physics.optics import j_from_seeing
+from astroseeing.physics.optics import j_from_seeing, seeing_arcsec
 
 # Paranal (configs/sites.yaml, haslebacher2022); on the Night of 2023-06-15 its dark time runs from
 # about 23:40 to 09:40 UTC, so 02:00–07:00 UTC are dark with hours to spare.
@@ -284,7 +284,8 @@ def site_nights(draw):
                 invalid.append(t)
             else:
                 times.append(t)
-                values.append(draw(st.floats(0.2, 2.5)) if kind == "ok" else 0.0)
+                bad = draw(st.sampled_from([0.0, -0.1]))
+                values.append(draw(st.floats(0.2, 2.5)) if kind == "ok" else bad)
         stored = draw(st.sampled_from(["value", "value", "nan", "absent"]))
         if stored != "absent":
             model_t.append(t64(hour))
@@ -477,6 +478,7 @@ def test_saved_paranal_mass_answer_outside_dark_time_is_counted_not_used():
         "usable_elsewhere": 8,
         "nonpositive": 0,
         "invalid": {},
+        "duplicate_times": 0,
         "source_drops": {"missing": 0, "nonnumeric": 0, "malformed_rows": 0, "bad_times": 0},
     }
 
@@ -492,20 +494,90 @@ def test_from_eso_refuses_a_column_that_is_not_seeing():
 
 
 def test_combined_answers_add_up():
-    one = samples_at({DARK[0]: 0.8}, n=2)
+    a = samples_at({DARK[0]: 0.8}, n=2)
+    b = samples_at({DARK[1]: 0.8}, n=2)
     a = MeasuredSamples(
         "paranal",
         "mass_seeing",
         "s",
-        one.times,
-        one.values,
-        invalid={"****": one.times[:1]},
+        a.times,
+        a.values,
+        invalid={"****": a.times[:1]},
         drops={"missing": 2},
     )
     b = MeasuredSamples(
-        "paranal", "mass_seeing", "s", one.times, one.values, drops={"missing": 1, "bad_times": 4}
+        "paranal", "mass_seeing", "s", b.times, b.values, drops={"missing": 1, "bad_times": 4}
     )
-    both = MeasuredSamples.combine([a, b])
+    both = MeasuredSamples.combine([b, a])
     assert both.values.size == 4
     assert {m: t.size for m, t in both.invalid.items()} == {"****": 1}
     assert dict(both.drops) == {"bad_times": 4, "missing": 3}
+
+
+def test_combine_refuses_answers_that_overlap_in_time():
+    """The same month file read twice would count its samples twice."""
+    one = samples_at({DARK[0]: 0.8}, n=2)
+    with pytest.raises(ValueError, match="overlap"):
+        MeasuredSamples.combine([one, one])
+
+
+def test_saved_paranal_dimm_answers_full_and_empty():
+    """Paranal's saved DIMM answer (8 rows, before dark time) and its saved empty
+    answer (daytime, no rows) both go through the real reader and matching; every dark
+    hour of the Night then has no samples, and each sample is accounted for."""
+    paranal = SitePosition("paranal", -24.63, -70.40)
+    night = dt.date(2026, 11, 13)
+    hours = night_hours(night, paranal.lon_deg)
+    model = ModelSeries(
+        "paranal", np.array([t64(h) for h in hours], "datetime64[s]"), np.full(24, 1e-13)
+    )
+    for name, rows in (("paranal-dimm.csv", 8), ("paranal-dimm-empty.csv", 0)):
+        samples = MeasuredSamples.from_eso(
+            eso_rows("paranal-dimm", name), "seeing", site="paranal", quantity="dimm_total"
+        )
+        result = build_matched_set(
+            samples, model, site=paranal, nights=(night,), roles=fit_role, role="fit"
+        )
+        (n,) = result.nights
+        assert n.reason_counts()["no_samples"] == len(n.dark_hours) > 0
+        c = result.counts()["samples"]
+        assert (c["given"], c["usable_elsewhere"], c["usable_in_dark_hours"]) == (rows, rows, 0)
+
+
+def test_hours_with_samples_count_any_sample_even_unusable(sun):
+    """An hour whose samples are all 0″ or marked invalid still had a monitor running:
+    it counts as an hour with samples (the TMT 20% check needs that), not with a value."""
+    zeros = one_hour_samples(list(range(0, 300, 60)), DARK[0], value=0.0)
+    samples = MeasuredSamples(
+        "paranal",
+        "mass_seeing",
+        "tmt",
+        zeros.times,
+        zeros.values,
+        invalid={"99999": np.array([t64(DARK[1])])},
+    )
+    (n,) = build(samples, model_at(dict.fromkeys(DARK[:3], 0.8)), sun=sun).nights
+    assert (n.hours_with_samples, n.hours_with_value) == (2, 0)
+
+
+def test_repeated_sample_times_are_kept_and_counted(sun):
+    s = samples_at({DARK[0]: 0.8}, n=10)
+    times = np.concatenate([s.times, s.times[:3]])
+    values = np.concatenate([s.values, s.values[:3]])
+    samples = MeasuredSamples("paranal", "mass_seeing", "eso", times, values)
+    result = build(samples, model_at({DARK[0]: 0.8}), sun=sun)
+    assert result.counts()["samples"]["duplicate_times"] == 3
+    assert result.nights[0].matched[0].measured_n == 13
+
+
+def test_matched_hours_table_keeps_values_in_j(sun):
+    """Hour 0.6, 0.6, …, 0.9″ (12 samples, 6 of each): quartiles and median in J."""
+    hour = DARK[0]
+    s = one_hour_samples(list(range(0, 720, 60)), hour)
+    values = np.array([0.6] * 6 + [0.9] * 6)
+    samples = MeasuredSamples("paranal", "mass_seeing", "x", s.times, values)
+    t = build(samples, model_at({hour: 0.8}), sun=sun).matched_hours_table()
+    assert list(t["hour"]) == [t64(hour)]
+    assert float(seeing_arcsec(t["measured_j"][0])) == pytest.approx(0.760, abs=5e-4)
+    assert t["measured_q1_j"][0] == pytest.approx(float(j_from_seeing(0.6)))
+    assert t["measured_q3_j"][0] == pytest.approx(float(j_from_seeing(0.9)))

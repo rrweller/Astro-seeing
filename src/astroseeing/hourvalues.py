@@ -22,7 +22,21 @@ from astroseeing.physics.optics import j_from_seeing, seeing_arcsec
 
 #: D54 item 5 and D58 item 6: an hour with fewer samples than this has no hour value.
 MIN_SAMPLES = 10
-_HALF_HOUR = np.timedelta64(30, "m")
+#: The unit of every seeing value here: arcseconds at 500 nm and zenith.
+SEEING_UNIT = "arcsec"
+#: The window of hour hh:00, as recorded with results.
+HOUR_WINDOW = "[hh-0:30, hh+0:30)"
+HALF_HOUR = np.timedelta64(30, "m")
+
+
+def quartiles_j(seeing: Sequence[float] | np.ndarray) -> tuple[float, float, float]:
+    """Q1, the median and Q3 of seeing values (arcsec, 500 nm, zenith), taken in J and
+    returned in J (m^(1/3)); see ``quartiles_in_j``."""
+    values = np.asarray(seeing, np.float64)
+    if values.ndim != 1 or values.size == 0 or not (np.isfinite(values) & (values >= 0)).all():
+        raise ValueError(f"a median in J needs seeing values of zero or above, got {seeing!r}")
+    q1, median, q3 = (float(q) for q in np.quantile(j_from_seeing(values), [0.25, 0.5, 0.75]))
+    return q1, median, q3
 
 
 def quartiles_in_j(seeing: Sequence[float] | np.ndarray) -> tuple[float, float, float]:
@@ -33,11 +47,7 @@ def quartiles_in_j(seeing: Sequence[float] | np.ndarray) -> tuple[float, float, 
     so the median of an even count is the mean of its two middle J's), and the results
     are converted back to seeing. Middle values 0.6 and 0.9″ give 0.760″, not 0.750″.
     """
-    values = np.asarray(seeing, np.float64)
-    if values.ndim != 1 or values.size == 0 or not (np.isfinite(values) & (values >= 0)).all():
-        raise ValueError(f"a median in J needs seeing values of zero or above, got {seeing!r}")
-    in_j = np.quantile(j_from_seeing(values), [0.25, 0.5, 0.75])
-    q1, median, q3 = (float(q) for q in seeing_arcsec(in_j))
+    q1, median, q3 = (float(q) for q in seeing_arcsec(np.array(quartiles_j(seeing))))
     return q1, median, q3
 
 
@@ -54,6 +64,6 @@ def hour_index(times: np.ndarray, hours: Sequence[dt.datetime]) -> np.ndarray:
     So a sample at exactly hh-0:30 belongs to hh, and one at exactly hh+0:30 to the
     next hour.
     """
-    first = np.datetime64(hours[0].astimezone(dt.UTC).replace(tzinfo=None), "s") - _HALF_HOUR
+    first = np.datetime64(hours[0].astimezone(dt.UTC).replace(tzinfo=None), "s") - HALF_HOUR
     k = np.floor((times - first) / np.timedelta64(1, "h")).astype(np.int64)
     return np.where((k >= 0) & (k < len(hours)), k, -1)

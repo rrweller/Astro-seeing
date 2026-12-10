@@ -30,6 +30,7 @@ stops the call before anything is computed.
 from __future__ import annotations
 
 import datetime as dt
+import itertools
 import logging
 import math
 from collections import Counter
@@ -42,20 +43,23 @@ import numpy as np
 
 from astroseeing.constants import LAMBDA_REF, SEEING_COEFF
 from astroseeing.download.eso import EsoRows
-from astroseeing.hourvalues import MIN_SAMPLES, hour_index, quartiles_in_j
-from astroseeing.physics.optics import j_from_seeing, seeing_arcsec
+from astroseeing.hourvalues import (
+    HALF_HOUR,
+    HOUR_WINDOW,
+    MIN_SAMPLES,
+    SEEING_UNIT,
+    hour_index,
+    quartiles_j,
+)
+from astroseeing.physics.optics import seeing_arcsec
 from astroseeing.solar.darkness import ASTRONOMICAL, night_start_unix
-from astroseeing.solar.sun import SunTable, solar_altitude_deg, to_unix
+from astroseeing.solar.sun import SunTable, load_ephemeris, solar_altitude_deg, to_unix
 
 log = logging.getLogger(__name__)
 
 #: D58 item 6: the matched hours a Night needs to be scored.
 MIN_MATCHED_HOURS = 4
-#: The unit every measured value is in: arcseconds at 500 nm and zenith.
-SEEING_UNIT = "arcsec"
 HOURS_PER_NIGHT = 24
-_HALF_HOUR = np.timedelta64(30, "m")
-_S = np.timedelta64(1, "s")
 
 #: Why the model side has no value for an hour considered. ``not_stored``: the hour's
 #: hh:00 is not in the model series (outside the store's UTC window; expected never,
@@ -93,6 +97,8 @@ class SitePosition:
 
 
 def _seconds(times: Any, what: str) -> np.ndarray:
+    """Times as ``datetime64[s]``. A finer time is floored to its second, which never
+    moves it across a window edge (the edges are whole seconds)."""
     t = np.asarray(times)
     if t.ndim != 1 or not np.issubdtype(t.dtype, np.datetime64):
         raise TypeError(f"{what} must be a 1-D datetime64 array (UTC), got {t.dtype} {t.shape}")
@@ -176,6 +182,15 @@ class MeasuredSamples:
                     f"cannot combine {p.site}/{p.quantity}/{p.source} with "
                     f"{first.site}/{first.quantity}/{first.source}"
                 )
+        spans = sorted(
+            (p.times.min(), p.times.max(), i) for i, p in enumerate(parts) if p.times.size
+        )
+        for (_, end, i), (start, _, j) in itertools.pairwise(spans):
+            if start <= end:
+                raise ValueError(
+                    f"parts {i} and {j} overlap in time ({start} <= {end}): the "
+                    "same answer read twice would count its samples twice"
+                )
         markers = sorted({m for p in parts for m in p.invalid})
         drops: Counter[str] = Counter()
         for p in parts:
@@ -238,7 +253,7 @@ class MatchSettings:
             "min_samples": self.min_samples,
             "min_matched_hours": self.min_matched_hours,
             "dark_limit_deg": self.dark_limit_deg,
-            "hour_window": "[hh-0:30, hh+0:30)",
+            "hour_window": HOUR_WINDOW,
             "medians": "in J, hourly and nightly, on both sides",
             "seeing_from_j": {
                 "wavelength_m": LAMBDA_REF,
@@ -253,15 +268,16 @@ class MatchSettings:
 
 @dataclass(frozen=True)
 class MatchedHour:
-    """A matched hour: the model's J and the measured hour value (median in J, with its
-    sample count and quartiles, given as seeing)."""
+    """A matched hour: the model's J and the measured hour value (its median in J, with
+    its sample count and quartiles, also in J; all J in m^(1/3)). The ``*_seeing``
+    properties give the same values as seeing (″, 500 nm, zenith)."""
 
     hour: dt.datetime
     model_j: float
     measured_j: float
     measured_n: int
-    measured_q1: float
-    measured_q3: float
+    measured_q1_j: float
+    measured_q3_j: float
 
     @property
     def model_seeing(self) -> float:
@@ -270,6 +286,14 @@ class MatchedHour:
     @property
     def measured_seeing(self) -> float:
         return float(seeing_arcsec(self.measured_j))
+
+    @property
+    def measured_q1_seeing(self) -> float:
+        return float(seeing_arcsec(self.measured_q1_j))
+
+    @property
+    def measured_q3_seeing(self) -> float:
+        return float(seeing_arcsec(self.measured_q3_j))
 
 
 @dataclass(frozen=True)
@@ -294,7 +318,7 @@ class MatchedNight:
     night: dt.date
     role: str
     dark_hours: tuple[dt.datetime, ...]
-    hours_with_samples: int  # dark hours with at least one usable sample
+    hours_with_samples: int  # dark hours with any sample (usable, 0″ or below, or invalid)
     hours_with_value: int  # dark hours with a measured hour value
     matched: tuple[MatchedHour, ...]
     unmatched: tuple[UnmatchedHour, ...]
@@ -374,19 +398,18 @@ class MatchedSet:
             "samples": dict(self.sample_counts),
         }
 
-    def pairs(self) -> dict[str, np.ndarray]:
-        """Every matched hour as columns, scored Night or not (the stored pairs)."""
+    def matched_hours_table(self) -> dict[str, np.ndarray]:
+        """Every matched hour as columns (J in m^(1/3)), scored Night or not: what the
+        CT stores, so a later rule can be recomputed without the raw files."""
         rows = [(n.night, h) for n in self.nights for h in n.matched]
         return {
             "night": np.array([np.datetime64(d, "D") for d, _ in rows], "datetime64[D]"),
-            "hour": np.array(
-                [np.datetime64(h.hour.replace(tzinfo=None), "s") for _, h in rows], "datetime64[s]"
-            ),
+            "hour": np.array([_t64(h.hour) for _, h in rows], "datetime64[s]"),
             "model_j": np.array([h.model_j for _, h in rows], np.float64),
             "measured_j": np.array([h.measured_j for _, h in rows], np.float64),
             "measured_n": np.array([h.measured_n for _, h in rows], np.int64),
-            "measured_q1": np.array([h.measured_q1 for _, h in rows], np.float64),
-            "measured_q3": np.array([h.measured_q3 for _, h in rows], np.float64),
+            "measured_q1_j": np.array([h.measured_q1_j for _, h in rows], np.float64),
+            "measured_q3_j": np.array([h.measured_q3_j for _, h in rows], np.float64),
         }
 
     def to_dict(self) -> dict[str, Any]:
@@ -417,8 +440,8 @@ class MatchedSet:
                             "model_j": h.model_j,
                             "measured_j": h.measured_j,
                             "measured_n": h.measured_n,
-                            "measured_q1": h.measured_q1,
-                            "measured_q3": h.measured_q3,
+                            "measured_q1_j": h.measured_q1_j,
+                            "measured_q3_j": h.measured_q3_j,
                         }
                         for h in n.matched
                     ],
@@ -457,9 +480,14 @@ def dark_hours(
 ) -> tuple[dt.datetime, ...]:
     """The hours of a Night whose hh:00 is in dark time: the Sun below ``limit_deg``."""
     hours = night_hours(evening, site.lon_deg)
+    return tuple(h for h, d in zip(hours, _is_dark(site, hours, sun, limit_deg), strict=True) if d)
+
+
+def _is_dark(
+    site: SitePosition, hours: Sequence[dt.datetime], sun: SunTable, limit_deg: float
+) -> np.ndarray:
     gha, dec = sun.at(np.array([float(to_unix(h)) for h in hours]))
-    alt = solar_altitude_deg(site.lat_deg, site.lon_deg, gha, dec)
-    return tuple(h for h, a in zip(hours, alt, strict=True) if a < limit_deg)
+    return solar_altitude_deg(site.lat_deg, site.lon_deg, gha, dec) < limit_deg
 
 
 def build_matched_set(
@@ -488,23 +516,23 @@ def build_matched_set(
         )
     if len(set(nights)) != len(nights):
         raise ValueError("a Night is listed twice")
-    wanted = _nights_of_role(site.name, nights, roles, role)
-    if sun is None:
-        sun = _sun_for(site, wanted)
+    wanted = sorted(_nights_of_role(site.name, nights, roles, role))
+    if wanted and sun is None:
+        sun = _sun_for(wanted)
     prepared = _Prepared.of(samples)
     model_j = dict(zip(model.times.astype(np.int64).tolist(), model.j.tolist(), strict=True))
-    used_in_dark = 0
-    matched_nights = []
-    for night in sorted(wanted):
-        m = _match_night(night, role, site, prepared, model_j, sun, settings)
-        used_in_dark += m.samples["usable"]
-        matched_nights.append(m)
+    matched_nights = tuple(
+        _match_night(night, role, site, prepared, model_j, sun, settings) for night in wanted
+    )
+    used_in_dark = sum(n.samples["usable"] for n in matched_nights)
     sample_counts = {
         "given": int(samples.values.size),
         "usable_in_dark_hours": used_in_dark,
         "usable_elsewhere": int(prepared.usable.size) - used_in_dark,
         "nonpositive": int(prepared.nonpositive.size),
         "invalid": {m: int(t.size) for m, t in prepared.invalid.items()},
+        # kept, as the ESO reader keeps them, and counted only
+        "duplicate_times": int(samples.times.size - np.unique(samples.times).size),
         "source_drops": dict(samples.drops),
     }
     result = MatchedSet(
@@ -513,7 +541,7 @@ def build_matched_set(
         source=samples.source,
         role=role,
         settings=settings,
-        nights=tuple(matched_nights),
+        nights=matched_nights,
         sample_counts=MappingProxyType(sample_counts),
     )
     _log(result)
@@ -537,11 +565,12 @@ def _nights_of_role(
     return [n for n, r in found.items() if r == role]
 
 
-def _sun_for(site: SitePosition, nights: Sequence[dt.date]) -> SunTable:
-    from astroseeing.solar.sun import load_ephemeris
+def _t64(t: dt.datetime) -> np.datetime64:
+    return np.datetime64(t.astimezone(dt.UTC).replace(tzinfo=None), "s")
 
-    if not nights:
-        return SunTable(0.0, 1.0, np.zeros(2), np.zeros(2))  # never read
+
+def _sun_for(nights: Sequence[dt.date]) -> SunTable:
+    """A ``SunTable`` covering the Nights, from the project's ephemeris."""
     eph, ts = load_ephemeris()
     first, last = min(nights), max(nights)
     start = dt.datetime(first.year, first.month, first.day, tzinfo=dt.UTC)
@@ -573,10 +602,30 @@ class _Prepared:
 def _in_hours(times: np.ndarray, hours: Sequence[dt.datetime]) -> tuple[slice, np.ndarray]:
     """The slice of sorted ``times`` that can fall in the hours' windows, and the hour
     index of each time in it (-1: in none)."""
-    lo = np.datetime64(hours[0].replace(tzinfo=None), "s") - _HALF_HOUR
-    hi = np.datetime64(hours[-1].replace(tzinfo=None), "s") + _HALF_HOUR
+    lo = _t64(hours[0]) - HALF_HOUR
+    hi = _t64(hours[-1]) + HALF_HOUR
     sl = slice(int(np.searchsorted(times, lo, "left")), int(np.searchsorted(times, hi, "left")))
     return sl, hour_index(times[sl], hours)
+
+
+def _model_reason(model_j: Mapping[int, float], key: int) -> ModelReason | None:
+    if key not in model_j:
+        return "not_stored"
+    if not math.isfinite(model_j[key]):
+        return "no_model_value"
+    return None
+
+
+def _measured_reason(
+    n: int, n_nonpositive: int, n_invalid: int, min_samples: int
+) -> MeasuredReason | None:
+    if n >= min_samples:
+        return None
+    if n + n_nonpositive + n_invalid == 0:
+        return "no_samples"
+    if n + n_invalid >= min_samples:
+        return "source_invalid"
+    return "too_few_samples"
 
 
 def _match_night(
@@ -589,7 +638,7 @@ def _match_night(
     settings: MatchSettings,
 ) -> MatchedNight:
     hours = night_hours(night, site.lon_deg)
-    dark = set(dark_hours(site, night, sun, settings.dark_limit_deg))
+    dark = _is_dark(site, hours, sun, settings.dark_limit_deg)
     sl, k = _in_hours(s.usable, hours)
     values = s.usable_values[sl]
     _, k_nonpositive = _in_hours(s.nonpositive, hours)
@@ -598,50 +647,37 @@ def _match_night(
     matched, unmatched = [], []
     with_samples = with_value = usable = nonpositive = 0
     invalid_total: Counter[str] = Counter()
-    for i, hour in enumerate(hours):
-        if hour not in dark:
-            continue
+    for i in np.flatnonzero(dark):
+        hour = hours[i]
         window = values[k == i]
         n = int(window.size)
         n_nonpositive = int((k_nonpositive == i).sum())
-        invalid = {m: int((ki == i).sum()) for m, ki in k_invalid.items()}
-        invalid = {m: c for m, c in invalid.items() if c}
+        invalid = {m: c for m, ki in k_invalid.items() if (c := int((ki == i).sum()))}
+        n_invalid = sum(invalid.values())
         usable += n
         nonpositive += n_nonpositive
         invalid_total.update(invalid)
-        with_samples += n > 0
+        with_samples += n + n_nonpositive + n_invalid > 0
 
         key = int(to_unix(hour))
-        model_reason: ModelReason | None = None
-        if key not in model_j:
-            model_reason = "not_stored"
-        elif not math.isfinite(model_j[key]):
-            model_reason = "no_model_value"
-
-        measured_reason: MeasuredReason | None = None
-        n_invalid = sum(invalid.values())
-        if n < settings.min_samples:
-            if n + n_nonpositive + n_invalid == 0:
-                measured_reason = "no_samples"
-            elif n + n_invalid >= settings.min_samples:
-                measured_reason = "source_invalid"
-            else:
-                measured_reason = "too_few_samples"
-        else:
-            with_value += 1
-
-        if model_reason is None and measured_reason is None:
-            q1, median, q3 = quartiles_in_j(window)
-            matched.append(
-                MatchedHour(hour, float(model_j[key]), float(j_from_seeing(median)), n, q1, q3)
-            )
-        else:
-            reason: Reason = model_reason or measured_reason  # type: ignore[assignment]
+        model_reason = _model_reason(model_j, key)
+        measured_reason = _measured_reason(n, n_nonpositive, n_invalid, settings.min_samples)
+        with_value += measured_reason is None
+        if model_reason is not None:
             unmatched.append(
                 UnmatchedHour(
-                    hour, reason, model_reason, measured_reason, n, MappingProxyType(invalid)
+                    hour, model_reason, model_reason, measured_reason, n, MappingProxyType(invalid)
                 )
             )
+        elif measured_reason is not None:
+            unmatched.append(
+                UnmatchedHour(
+                    hour, measured_reason, None, measured_reason, n, MappingProxyType(invalid)
+                )
+            )
+        else:
+            q1, median, q3 = quartiles_j(window)
+            matched.append(MatchedHour(hour, float(model_j[key]), median, n, q1, q3))
 
     status: NightStatus = (
         "scored" if len(matched) >= settings.min_matched_hours else "too_few_matched_hours"
@@ -653,7 +689,7 @@ def _match_night(
     return MatchedNight(
         night=night,
         role=role,
-        dark_hours=tuple(h for h in hours if h in dark),
+        dark_hours=tuple(h for h, d in zip(hours, dark, strict=True) if d),
         hours_with_samples=with_samples,
         hours_with_value=with_value,
         matched=tuple(matched),
@@ -668,8 +704,8 @@ def _match_night(
 
 
 def _log(result: MatchedSet) -> None:
-    """Counted and logged (AGENTS.md): unscored Nights, unscored hours by reason, and the
-    samples left out. The same numbers are in ``result.counts()``."""
+    """Counted and logged (AGENTS.md): unscored Nights, unscored hours by reason, and
+    every sample not used, with why. The same numbers are in ``result.counts()``."""
     c = result.counts()
     name = f"{result.site.name} {result.quantity} ({result.source}, {result.role})"
     log.info(
@@ -690,10 +726,21 @@ def _log(result: MatchedSet) -> None:
             short,
         )
     s = c["samples"]
-    if s["nonpositive"] or any(s["invalid"].values()):
+    log.info(
+        "%s: samples given %d: %d used in dark hours, %d usable outside the dark hours of "
+        "these Nights (not used); dropped by the source before matching: %s",
+        name,
+        s["given"],
+        s["usable_in_dark_hours"],
+        s["usable_elsewhere"],
+        s["source_drops"],
+    )
+    if s["nonpositive"] or any(s["invalid"].values()) or s["duplicate_times"]:
         log.warning(
-            "%s: samples left out: %d of 0″ or below (no J); marked invalid by the source: %s",
+            "%s: samples left out: %d of 0″ or below (no J); marked invalid by the source: "
+            "%s. Samples at a repeated time (kept, counted only): %d",
             name,
             s["nonpositive"],
             s["invalid"],
+            s["duplicate_times"],
         )

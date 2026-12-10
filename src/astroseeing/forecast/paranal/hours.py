@@ -36,14 +36,13 @@ from astroseeing.forecast.tonight.shapes import HOURS_PER_NIGHT, SunTrack, check
 # The window, the 10-sample rule and the median in J are shared with the calibration
 # (``astroseeing.hourvalues``, D104); they are re-exported here under their old names.
 from astroseeing.hourvalues import MIN_SAMPLES as MIN_SAMPLES
+from astroseeing.hourvalues import SEEING_UNIT as SEEING_UNIT
 from astroseeing.hourvalues import hour_index as hour_index
 from astroseeing.hourvalues import median_in_j as median_in_j
-from astroseeing.hourvalues import quartiles_in_j
+from astroseeing.hourvalues import quartiles_in_j as quartiles_in_j
 
 log = logging.getLogger(__name__)
 
-#: The unit of a seeing column (``configs/eso.yaml``): its medians are taken in J.
-SEEING_UNIT = "arcsec"
 _HOUR = dt.timedelta(hours=1)
 
 #: Why an hour has no ESO hour value. ``monitor_off``: ESO's answer has no readable row
