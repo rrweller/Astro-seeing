@@ -1,0 +1,1764 @@
+{
+ "cross_validation": {
+  "osborn_sarazin": {
+   "constant": {
+    "folds": [
+     {
+      "bias": -0.010400772554624828,
+      "bound_binds": true,
+      "kind": "site",
+      "left_out": "paranal",
+      "number": 0.0,
+      "site_bias": {
+       "paranal": -0.010400772554624828
+      },
+      "test_nights": {
+       "paranal": 19
+      },
+      "train_nights": {
+       "la_silla": 19
+      }
+     },
+     {
+      "bias": 0.012603049440146626,
+      "bound_binds": false,
+      "kind": "site",
+      "left_out": "la_silla",
+      "number": 8.754850159747474e-15,
+      "site_bias": {
+       "la_silla": 0.012603049440146626
+      },
+      "test_nights": {
+       "la_silla": 19
+      },
+      "train_nights": {
+       "paranal": 19
+      }
+     },
+     {
+      "bias": -0.0031500509278205254,
+      "bound_binds": false,
+      "kind": "year",
+      "left_out": "2021",
+      "number": 2.463875047337556e-15,
+      "site_bias": {
+       "la_silla": -0.008072553539061758,
+       "paranal": 0.0017724516834207078
+      },
+      "test_nights": {
+       "la_silla": 7,
+       "paranal": 7
+      },
+      "train_nights": {
+       "la_silla": 12,
+       "paranal": 12
+      }
+     },
+     {
+      "bias": -0.013958463446901003,
+      "bound_binds": true,
+      "kind": "year",
+      "left_out": "2023",
+      "number": 0.0,
+      "site_bias": {
+       "la_silla": -0.0028015510139221913,
+       "paranal": -0.025115375879879814
+      },
+      "test_nights": {
+       "la_silla": 6,
+       "paranal": 6
+      },
+      "train_nights": {
+       "la_silla": 13,
+       "paranal": 13
+      }
+     },
+     {
+      "bias": 0.017622682227662046,
+      "bound_binds": false,
+      "kind": "year",
+      "left_out": "2025",
+      "number": 8.387854158133215e-15,
+      "site_bias": {
+       "la_silla": 0.030349101781936467,
+       "paranal": 0.004896262673387626
+      },
+      "test_nights": {
+       "la_silla": 6,
+       "paranal": 6
+      },
+      "train_nights": {
+       "la_silla": 13,
+       "paranal": 13
+      }
+     }
+    ],
+    "k": 3.3573091495993794,
+    "mean_abs_bias": 0.011547003719431006,
+    "mean_abs_bias_by_kind": {
+     "site": 0.011501910997385727,
+     "year": 0.01157706553412786
+    },
+    "option": "constant",
+    "quantity": "total_seeing",
+    "skipped": {},
+    "split": {
+     "path": "/home/user/Astro-seeing/.claude/worktrees/agent-a28a03463b4f1b629/configs/calibration_split.yaml",
+     "plan": "full",
+     "roles": {
+      "fit": {
+       "cerro_armazones": [
+        2006,
+        2007
+       ],
+       "cerro_tolar": [
+        2006,
+        2007
+       ],
+       "cerro_tolonchar": [
+        2006,
+        2007
+       ],
+       "la_silla": [
+        2021,
+        2023,
+        2025
+       ],
+       "paranal": [
+        2021,
+        2023,
+        2025
+       ]
+      },
+      "held_out": {
+       "la_silla": [
+        2022,
+        2024
+       ],
+       "mauna_kea_13n": [
+        2006,
+        2007
+       ],
+       "paranal": [
+        2022,
+        2024
+       ],
+       "san_pedro_martir": [
+        2006,
+        2007
+       ]
+      }
+     },
+     "sha256": "b699c3b6a4dbebc4e5810eaa8edb7aabce273f333aa58e26c2b8bbf75ec241db"
+    }
+   },
+   "none": {
+    "folds": [
+     {
+      "bias": -0.010400772554624828,
+      "bound_binds": false,
+      "kind": "site",
+      "left_out": "paranal",
+      "number": 0.0,
+      "site_bias": {
+       "paranal": -0.010400772554624828
+      },
+      "test_nights": {
+       "paranal": 19
+      },
+      "train_nights": {
+       "la_silla": 19
+      }
+     },
+     {
+      "bias": 0.0025107052250530277,
+      "bound_binds": false,
+      "kind": "site",
+      "left_out": "la_silla",
+      "number": 0.0,
+      "site_bias": {
+       "la_silla": 0.0025107052250530277
+      },
+      "test_nights": {
+       "la_silla": 19
+      },
+      "train_nights": {
+       "paranal": 19
+      }
+     },
+     {
+      "bias": -0.006103508726580613,
+      "bound_binds": false,
+      "kind": "year",
+      "left_out": "2021",
+      "number": 0.0,
+      "site_bias": {
+       "la_silla": -0.01096008833107868,
+       "paranal": -0.0012469291220825462
+      },
+      "test_nights": {
+       "la_silla": 7,
+       "paranal": 7
+      },
+      "train_nights": {
+       "la_silla": 12,
+       "paranal": 12
+      }
+     },
+     {
+      "bias": -0.013958463446901003,
+      "bound_binds": false,
+      "kind": "year",
+      "left_out": "2023",
+      "number": 0.0,
+      "site_bias": {
+       "la_silla": -0.0028015510139221913,
+       "paranal": -0.025115375879879814
+      },
+      "test_nights": {
+       "la_silla": 6,
+       "paranal": 6
+      },
+      "train_nights": {
+       "la_silla": 13,
+       "paranal": 13
+      }
+     },
+     {
+      "bias": 0.008226871179123916,
+      "bound_binds": false,
+      "kind": "year",
+      "left_out": "2025",
+      "number": 0.0,
+      "site_bias": {
+       "la_silla": 0.021293755020159955,
+       "paranal": -0.004840012661912123
+      },
+      "test_nights": {
+       "la_silla": 6,
+       "paranal": 6
+      },
+      "train_nights": {
+       "la_silla": 13,
+       "paranal": 13
+      }
+     }
+    ],
+    "k": 3.3573091495993794,
+    "mean_abs_bias": 0.008240064226456676,
+    "mean_abs_bias_by_kind": {
+     "site": 0.006455738889838927,
+     "year": 0.00942961445086851
+    },
+    "option": "none",
+    "quantity": "total_seeing",
+    "skipped": {},
+    "split": {
+     "path": "/home/user/Astro-seeing/.claude/worktrees/agent-a28a03463b4f1b629/configs/calibration_split.yaml",
+     "plan": "full",
+     "roles": {
+      "fit": {
+       "cerro_armazones": [
+        2006,
+        2007
+       ],
+       "cerro_tolar": [
+        2006,
+        2007
+       ],
+       "cerro_tolonchar": [
+        2006,
+        2007
+       ],
+       "la_silla": [
+        2021,
+        2023,
+        2025
+       ],
+       "paranal": [
+        2021,
+        2023,
+        2025
+       ]
+      },
+      "held_out": {
+       "la_silla": [
+        2022,
+        2024
+       ],
+       "mauna_kea_13n": [
+        2006,
+        2007
+       ],
+       "paranal": [
+        2022,
+        2024
+       ],
+       "san_pedro_martir": [
+        2006,
+        2007
+       ]
+      }
+     },
+     "sha256": "b699c3b6a4dbebc4e5810eaa8edb7aabce273f333aa58e26c2b8bbf75ec241db"
+    }
+   }
+  }
+ },
+ "held_out": {
+  "freeze": {
+   "models": {
+    "osborn_sarazin": {
+     "bound_binds": false,
+     "estimator": "product",
+     "fit_commit": "51c9a40c3848dbd8a54eb9b3b17373f9965f71b6",
+     "height_grid": {
+      "first": -500.0,
+      "last": 9000.0,
+      "step": 50.0
+     },
+     "k": 3.3573091495993794,
+     "k_interval": [
+      3.2214018454174354,
+      3.4840921943508953
+     ],
+     "k_over_6": 0.5595515249332299,
+     "option": "constant",
+     "unstable": "zero",
+     "x": 3.3594050487641472e-15,
+     "x_interval": [
+      0.0,
+      9.778507889826336e-15
+     ]
+    }
+   },
+   "split": {
+    "plan": "full",
+    "sha256": "b699c3b6a4dbebc4e5810eaa8edb7aabce273f333aa58e26c2b8bbf75ec241db"
+   }
+  },
+  "models": {
+   "osborn_sarazin": {
+    "gate": {
+     "checks": [
+      {
+       "bias": 0.05095078917233665,
+       "crosses_limit": false,
+       "interval": [
+        0.013548408503612575,
+        0.07798031582552636
+       ],
+       "kind": "mass",
+       "limit": 0.1,
+       "nights": 12,
+       "passed": true,
+       "site": "paranal",
+       "status": "judged"
+      },
+      {
+       "bias": null,
+       "crosses_limit": false,
+       "interval": null,
+       "kind": "mass",
+       "limit": 0.1,
+       "nights": 0,
+       "passed": false,
+       "site": "san_pedro_martir",
+       "status": "no_scored_nights"
+      },
+      {
+       "bias": null,
+       "crosses_limit": false,
+       "interval": null,
+       "kind": "mass",
+       "limit": 0.1,
+       "nights": 0,
+       "passed": false,
+       "site": "mauna_kea_13n",
+       "status": "no_scored_nights"
+      },
+      {
+       "bias": 0.003150775480713547,
+       "crosses_limit": false,
+       "interval": [
+        -0.029933258073908096,
+        0.04606992758243645
+       ],
+       "kind": "total",
+       "limit": 0.15,
+       "nights": 12,
+       "passed": true,
+       "site": "paranal",
+       "status": "judged"
+      },
+      {
+       "bias": -0.014890564776841086,
+       "crosses_limit": false,
+       "interval": [
+        -0.049781111484718726,
+        0.013138785706401188
+       ],
+       "kind": "total",
+       "limit": 0.15,
+       "nights": 12,
+       "passed": true,
+       "site": "la_silla",
+       "status": "judged"
+      },
+      {
+       "bias": null,
+       "crosses_limit": false,
+       "interval": null,
+       "kind": "total",
+       "limit": 0.15,
+       "nights": 0,
+       "passed": false,
+       "site": "san_pedro_martir",
+       "status": "no_scored_nights"
+      },
+      {
+       "bias": null,
+       "crosses_limit": false,
+       "interval": null,
+       "kind": "total",
+       "limit": 0.15,
+       "nights": 0,
+       "passed": false,
+       "site": "mauna_kea_13n",
+       "status": "no_scored_nights"
+      }
+     ],
+     "passed": false,
+     "plan": "full",
+     "provisional": false,
+     "settings": {
+      "block_nights": 7,
+      "judged_on": "the point estimate: the site's mean nightly-median bias",
+      "mass_quantity": {
+       "eso": "mass_seeing_1km",
+       "tmt": "mass_seeing_0.5km"
+      },
+      "percentiles": [
+       5.0,
+       95.0
+      ],
+      "resamples": 50,
+      "seed": 119
+     }
+    },
+    "numbers": {
+     "bound_binds": false,
+     "estimator": "product",
+     "fit_commit": "51c9a40c3848dbd8a54eb9b3b17373f9965f71b6",
+     "height_grid": {
+      "first": -500.0,
+      "last": 9000.0,
+      "step": 50.0
+     },
+     "k": 3.3573091495993794,
+     "k_interval": [
+      3.2214018454174354,
+      3.4840921943508953
+     ],
+     "k_over_6": 0.5595515249332299,
+     "option": "constant",
+     "unstable": "zero",
+     "x": 3.3594050487641472e-15,
+     "x_interval": [
+      0.0,
+      9.778507889826336e-15
+     ]
+    },
+    "scores": [
+     {
+      "baseline": 0.6447490948118499,
+      "bias_by_season": {
+       "MAM": 0.05095078917233665
+      },
+      "bias_by_year": {
+       "2022": 0.04791912231432121,
+       "2024": 0.053982456030352094
+      },
+      "coverage": {
+       "hours": {
+        "dark": 75,
+        "matched": 75,
+        "reasons": {
+         "no_model_value": 0,
+         "no_samples": 0,
+         "not_stored": 0,
+         "source_invalid": 0,
+         "too_few_samples": 0
+        },
+        "with_samples": 75,
+        "with_value": 75
+       },
+       "nights": {
+        "considered": 13,
+        "scored": 12,
+        "too_few_matched_hours": 1
+       },
+       "samples": {}
+      },
+      "hourly": {
+       "baseline_rmse": 0.2558551223884394,
+       "bias": 0.05322866750446747,
+       "n": 72,
+       "pearson": 0.8317103628434144,
+       "rmse": 0.15260912665613324,
+       "spearman": 0.8427551611036082
+      },
+      "hours": 72,
+      "iqr_ratio": 0.40399710764055524,
+      "measured": {
+       "fraction_below": {
+        "0.6": 0.3333333333333333,
+        "0.8": 1.0,
+        "1.0": 1.0
+       },
+       "quartiles": [
+        0.5515429587057767,
+        0.6266570229921791,
+        0.7071646966201843
+       ]
+      },
+      "model": {
+       "fraction_below": {
+        "0.6": 0.16666666666666666,
+        "0.8": 0.9166666666666666,
+        "1.0": 1.0
+       },
+       "quartiles": [
+        0.6445927660293229,
+        0.6626705952899727,
+        0.7074634980327401
+       ]
+      },
+      "nightly": {
+       "baseline_rmse": 0.10903486354900446,
+       "bias": 0.05095078917233665,
+       "n": 12,
+       "pearson": 0.8161773957344224,
+       "rmse": 0.08064905769995982,
+       "spearman": 0.7832167832167832
+      },
+      "nights": 12,
+      "numbers": {
+       "k": 3.3573091495993794,
+       "option": "none",
+       "x": 0.0
+      },
+      "quantity": "mass_seeing_1km",
+      "role": "held_out",
+      "site": "paranal",
+      "source": "synthetic"
+     },
+     {
+      "baseline": 0.645247653892978,
+      "bias_by_season": {
+       "MAM": 0.003150775480713547
+      },
+      "bias_by_year": {
+       "2022": 0.0060675739553816554,
+       "2024": 0.00023397700604543825
+      },
+      "coverage": {
+       "hours": {
+        "dark": 75,
+        "matched": 75,
+        "reasons": {
+         "no_model_value": 0,
+         "no_samples": 0,
+         "not_stored": 0,
+         "source_invalid": 0,
+         "too_few_samples": 0
+        },
+        "with_samples": 75,
+        "with_value": 75
+       },
+       "nights": {
+        "considered": 13,
+        "scored": 12,
+        "too_few_matched_hours": 1
+       },
+       "samples": {}
+      },
+      "hourly": {
+       "baseline_rmse": 0.18873763533933144,
+       "bias": -0.017223704752696536,
+       "n": 72,
+       "pearson": 0.7453567482341146,
+       "rmse": 0.12827299986399643,
+       "spearman": 0.7738761335134093
+      },
+      "hours": 72,
+      "iqr_ratio": 0.5702973186869903,
+      "measured": {
+       "fraction_below": {
+        "0.6": 0.3333333333333333,
+        "0.8": 1.0,
+        "1.0": 1.0
+       },
+       "quartiles": [
+        0.5915908942489381,
+        0.666480763937909,
+        0.7223969853778361
+       ]
+      },
+      "model": {
+       "fraction_below": {
+        "0.6": 0.08333333333333333,
+        "0.8": 1.0,
+        "1.0": 1.0
+       },
+       "quartiles": [
+        0.6158634240820395,
+        0.6491787208181065,
+        0.6904617871207762
+       ]
+      },
+      "nightly": {
+       "baseline_rmse": 0.07369436574768407,
+       "bias": 0.003150775480713547,
+       "n": 12,
+       "pearson": 0.5645858925124484,
+       "rmse": 0.06309464645182088,
+       "spearman": 0.5734265734265735
+      },
+      "nights": 12,
+      "numbers": {
+       "k": 3.3573091495993794,
+       "option": "constant",
+       "x": 3.3594050487641472e-15
+      },
+      "quantity": "total_seeing",
+      "role": "held_out",
+      "site": "paranal",
+      "source": "synthetic"
+     },
+     {
+      "baseline": 0.645247653892978,
+      "bias_by_season": {
+       "MAM": -0.014890564776841086
+      },
+      "bias_by_year": {
+       "2022": -0.03420098109537845,
+       "2024": 0.004419851541696274
+      },
+      "coverage": {
+       "hours": {
+        "dark": 75,
+        "matched": 75,
+        "reasons": {
+         "no_model_value": 0,
+         "no_samples": 0,
+         "not_stored": 0,
+         "source_invalid": 0,
+         "too_few_samples": 0
+        },
+        "with_samples": 75,
+        "with_value": 75
+       },
+       "nights": {
+        "considered": 13,
+        "scored": 12,
+        "too_few_matched_hours": 1
+       },
+       "samples": {}
+      },
+      "hourly": {
+       "baseline_rmse": 0.21893199051183326,
+       "bias": -0.01844663103249651,
+       "n": 72,
+       "pearson": 0.8025472584275297,
+       "rmse": 0.13387485558424483,
+       "spearman": 0.806547044826034
+      },
+      "hours": 72,
+      "iqr_ratio": 1.052005966000658,
+      "measured": {
+       "fraction_below": {
+        "0.6": 0.3333333333333333,
+        "0.8": 0.8333333333333334,
+        "1.0": 1.0
+       },
+       "quartiles": [
+        0.5927797232648903,
+        0.6524146645587099,
+        0.7039841395278852
+       ]
+      },
+      "model": {
+       "fraction_below": {
+        "0.6": 0.3333333333333333,
+        "0.8": 0.9166666666666666,
+        "1.0": 1.0
+       },
+       "quartiles": [
+        0.5825193176181341,
+        0.674557866075731,
+        0.6995070269724254
+       ]
+      },
+      "nightly": {
+       "baseline_rmse": 0.11735892284255439,
+       "bias": -0.014890564776841086,
+       "n": 12,
+       "pearson": 0.8477909322978593,
+       "rmse": 0.06357173142609981,
+       "spearman": 0.8111888111888113
+      },
+      "nights": 12,
+      "numbers": {
+       "k": 3.3573091495993794,
+       "option": "constant",
+       "x": 3.3594050487641472e-15
+      },
+      "quantity": "total_seeing",
+      "role": "held_out",
+      "site": "la_silla",
+      "source": "synthetic"
+     }
+    ]
+   }
+  },
+  "role": "held_out"
+ },
+ "recommendation": {
+  "osborn_sarazin": {
+   "applied": false,
+   "lowest": "none",
+   "margin": 0.03,
+   "option": "none",
+   "rule": "lowest mean cross-validated |bias| on DIMM total over both kinds of fold; the simpler option (none, constant, relocation, w71) unless a more complex one is better by >= 0.03\u2033 (D59 item 5)",
+   "scores": {
+    "constant": 0.011547003719431006,
+    "none": 0.008240064226456676
+   }
+  }
+ },
+ "reported": [
+  {
+   "baseline": 0.6447490948118499,
+   "bias_by_season": {
+    "MAM": 0.03503100338095012
+   },
+   "bias_by_year": {
+    "2021": 0.04194024675927568,
+    "2023": 0.06184568514799584,
+    "2025": 0.0013070782355788328
+   },
+   "cn2_model": "osborn_sarazin",
+   "coverage": {
+    "hours": {
+     "dark": 111,
+     "matched": 111,
+     "reasons": {
+      "no_model_value": 0,
+      "no_samples": 0,
+      "not_stored": 0,
+      "source_invalid": 0,
+      "too_few_samples": 0
+     },
+     "with_samples": 111,
+     "with_value": 111
+    },
+    "nights": {
+     "considered": 19,
+     "scored": 18,
+     "too_few_matched_hours": 1
+    },
+    "samples": {}
+   },
+   "data": "fit",
+   "hourly": {
+    "baseline_rmse": 0.1784917991603035,
+    "bias": 0.03423718768641198,
+    "n": 108,
+    "pearson": 0.7758473796738605,
+    "rmse": 0.11814289761481,
+    "spearman": 0.8009564910876752
+   },
+   "hours": 108,
+   "iqr_ratio": 1.2845794209217407,
+   "measured": {
+    "fraction_below": {
+     "0.6": 0.4444444444444444,
+     "0.8": 0.9444444444444444,
+     "1.0": 1.0
+    },
+    "quartiles": [
+     0.5741309897137616,
+     0.6108189170899112,
+     0.6551898717166229
+    ]
+   },
+   "model": {
+    "fraction_below": {
+     "0.6": 0.2777777777777778,
+     "0.8": 0.9444444444444444,
+     "1.0": 1.0
+    },
+    "quartiles": [
+     0.5981788423026887,
+     0.6746084829104553,
+     0.7023054140064879
+    ]
+   },
+   "nightly": {
+    "baseline_rmse": 0.10703501471699779,
+    "bias": 0.03503100338095012,
+    "n": 18,
+    "pearson": 0.7744661858772233,
+    "rmse": 0.0743328770899411,
+    "spearman": 0.6656346749226005
+   },
+   "nights": 18,
+   "numbers": {
+    "k": 3.3573091495993794,
+    "option": "none",
+    "x": 0.0
+   },
+   "quantity": "mass_seeing_1km",
+   "role": "fit",
+   "site": "paranal",
+   "source": "synthetic"
+  },
+  {
+   "baseline": 0.645247653892978,
+   "bias_by_season": {
+    "MAM": -0.006395836685948098
+   },
+   "bias_by_year": {
+    "2021": 0.0028671973028957984,
+    "2023": -0.021125756458406253,
+    "2025": -0.0009289509023338397
+   },
+   "cn2_model": "osborn_sarazin",
+   "coverage": {
+    "hours": {
+     "dark": 111,
+     "matched": 111,
+     "reasons": {
+      "no_model_value": 0,
+      "no_samples": 0,
+      "not_stored": 0,
+      "source_invalid": 0,
+      "too_few_samples": 0
+     },
+     "with_samples": 111,
+     "with_value": 111
+    },
+    "nights": {
+     "considered": 19,
+     "scored": 18,
+     "too_few_matched_hours": 1
+    },
+    "samples": {}
+   },
+   "data": "fit",
+   "hourly": {
+    "baseline_rmse": 0.23440597179373696,
+    "bias": -0.008169140756316952,
+    "n": 108,
+    "pearson": 0.8508112474172539,
+    "rmse": 0.12273972823037842,
+    "spearman": 0.8157230367639352
+   },
+   "hours": 108,
+   "iqr_ratio": 0.5437647175843858,
+   "measured": {
+    "fraction_below": {
+     "0.6": 0.3333333333333333,
+     "0.8": 0.8888888888888888,
+     "1.0": 1.0
+    },
+    "quartiles": [
+     0.5909232815325577,
+     0.6340597328660194,
+     0.719112319898206
+    ]
+   },
+   "model": {
+    "fraction_below": {
+     "0.6": 0.16666666666666666,
+     "0.8": 0.9444444444444444,
+     "1.0": 1.0
+    },
+    "quartiles": [
+     0.6173491146786374,
+     0.6549290684940641,
+     0.6870537909229482
+    ]
+   },
+   "nightly": {
+    "baseline_rmse": 0.08930799098272113,
+    "bias": -0.006395836685948098,
+    "n": 18,
+    "pearson": 0.6689740272571026,
+    "rmse": 0.06949149063012032,
+    "spearman": 0.6842105263157895
+   },
+   "nights": 18,
+   "numbers": {
+    "k": 3.3573091495993794,
+    "option": "constant",
+    "x": 3.3594050487641472e-15
+   },
+   "quantity": "total_seeing",
+   "role": "fit",
+   "site": "paranal",
+   "source": "synthetic"
+  },
+  {
+   "baseline": 0.645247653892978,
+   "bias_by_season": {
+    "MAM": 0.0063958366859480885
+   },
+   "bias_by_year": {
+    "2021": -0.007025176773023815,
+    "2023": 0.0012827955977770718,
+    "2025": 0.02492989123309101
+   },
+   "cn2_model": "osborn_sarazin",
+   "coverage": {
+    "hours": {
+     "dark": 111,
+     "matched": 111,
+     "reasons": {
+      "no_model_value": 0,
+      "no_samples": 0,
+      "not_stored": 0,
+      "source_invalid": 0,
+      "too_few_samples": 0
+     },
+     "with_samples": 111,
+     "with_value": 111
+    },
+    "nights": {
+     "considered": 19,
+     "scored": 18,
+     "too_few_matched_hours": 1
+    },
+    "samples": {}
+   },
+   "data": "fit",
+   "hourly": {
+    "baseline_rmse": 0.23232847009011917,
+    "bias": -0.0016832874768052191,
+    "n": 108,
+    "pearson": 0.7978529937658809,
+    "rmse": 0.14017941720655433,
+    "spearman": 0.8027856373907989
+   },
+   "hours": 108,
+   "iqr_ratio": 1.0023288814900746,
+   "measured": {
+    "fraction_below": {
+     "0.6": 0.2222222222222222,
+     "0.8": 0.8888888888888888,
+     "1.0": 1.0
+    },
+    "quartiles": [
+     0.607131552547395,
+     0.6564355749199366,
+     0.7372210515322468
+    ]
+   },
+   "model": {
+    "fraction_below": {
+     "0.6": 0.2777777777777778,
+     "0.8": 0.9444444444444444,
+     "1.0": 1.0
+    },
+    "quartiles": [
+     0.5879715156215752,
+     0.6691574572551129,
+     0.7183639776326659
+    ]
+   },
+   "nightly": {
+    "baseline_rmse": 0.09283466910280622,
+    "bias": 0.0063958366859480885,
+    "n": 18,
+    "pearson": 0.7660199651648082,
+    "rmse": 0.0667458083142874,
+    "spearman": 0.8101135190918473
+   },
+   "nights": 18,
+   "numbers": {
+    "k": 3.3573091495993794,
+    "option": "constant",
+    "x": 3.3594050487641472e-15
+   },
+   "quantity": "total_seeing",
+   "role": "fit",
+   "site": "la_silla",
+   "source": "synthetic"
+  },
+  {
+   "baseline": 0.645247653892978,
+   "bias_by_season": {
+    "MAM": -0.006148887174357159
+   },
+   "bias_by_year": {
+    "2021": 0.0017724516834207078,
+    "2023": -0.025115375879879814,
+    "2025": 0.004896262673387626
+   },
+   "cn2_model": "osborn_sarazin",
+   "coverage": {
+    "hours": {
+     "dark": 111,
+     "matched": 111,
+     "reasons": {
+      "no_model_value": 0,
+      "no_samples": 0,
+      "not_stored": 0,
+      "source_invalid": 0,
+      "too_few_samples": 0
+     },
+     "with_samples": 111,
+     "with_value": 111
+    },
+    "nights": {
+     "considered": 19,
+     "scored": 18,
+     "too_few_matched_hours": 1
+    },
+    "samples": {}
+   },
+   "data": "cross-validation (years)",
+   "hourly": {
+    "baseline_rmse": 0.23440597179373696,
+    "bias": -0.007890075513514354,
+    "n": 108,
+    "pearson": 0.8492533174939861,
+    "rmse": 0.12328947924203235,
+    "spearman": 0.8149989996856154
+   },
+   "hours": 108,
+   "iqr_ratio": 0.49751651170907096,
+   "measured": {
+    "fraction_below": {
+     "0.6": 0.3333333333333333,
+     "0.8": 0.8888888888888888,
+     "1.0": 1.0
+    },
+    "quartiles": [
+     0.5909232815325577,
+     0.6340597328660194,
+     0.719112319898206
+    ]
+   },
+   "model": {
+    "fraction_below": {
+     "0.6": 0.2222222222222222,
+     "0.8": 0.9444444444444444,
+     "1.0": 1.0
+    },
+    "quartiles": [
+     0.6208832136485547,
+     0.6607720593770187,
+     0.6846593768555723
+    ]
+   },
+   "nightly": {
+    "baseline_rmse": 0.08930799098272113,
+    "bias": -0.006148887174357159,
+    "n": 18,
+    "pearson": 0.6659777341047164,
+    "rmse": 0.06997036747489889,
+    "spearman": 0.6780185758513931
+   },
+   "nights": 18,
+   "numbers": {
+    "k": 3.3573091495993794,
+    "option": "constant",
+    "parts": [
+     {
+      "k": 3.3573091495993794,
+      "option": "constant",
+      "x": 2.463875047337556e-15
+     },
+     {
+      "k": 3.3573091495993794,
+      "option": "constant",
+      "x": 0.0
+     },
+     {
+      "k": 3.3573091495993794,
+      "option": "constant",
+      "x": 8.387854158133215e-15
+     }
+    ]
+   },
+   "quantity": "total_seeing",
+   "role": "fit",
+   "site": "paranal",
+   "source": "synthetic"
+  },
+  {
+   "baseline": 0.645247653892978,
+   "bias_by_season": {
+    "MAM": 0.006491665742984172
+   },
+   "bias_by_year": {
+    "2021": -0.008072553539061758,
+    "2023": -0.0028015510139221913,
+    "2025": 0.030349101781936467
+   },
+   "cn2_model": "osborn_sarazin",
+   "coverage": {
+    "hours": {
+     "dark": 111,
+     "matched": 111,
+     "reasons": {
+      "no_model_value": 0,
+      "no_samples": 0,
+      "not_stored": 0,
+      "source_invalid": 0,
+      "too_few_samples": 0
+     },
+     "with_samples": 111,
+     "with_value": 111
+    },
+    "nights": {
+     "considered": 19,
+     "scored": 18,
+     "too_few_matched_hours": 1
+    },
+    "samples": {}
+   },
+   "data": "cross-validation (years)",
+   "hourly": {
+    "baseline_rmse": 0.23232847009011917,
+    "bias": -0.0015652355015949961,
+    "n": 108,
+    "pearson": 0.7976424853069293,
+    "rmse": 0.14044837773807153,
+    "spearman": 0.8032048167519316
+   },
+   "hours": 108,
+   "iqr_ratio": 1.0336349455375375,
+   "measured": {
+    "fraction_below": {
+     "0.6": 0.2222222222222222,
+     "0.8": 0.8888888888888888,
+     "1.0": 1.0
+    },
+    "quartiles": [
+     0.607131552547395,
+     0.6564355749199366,
+     0.7372210515322468
+    ]
+   },
+   "model": {
+    "fraction_below": {
+     "0.6": 0.2777777777777778,
+     "0.8": 0.9444444444444444,
+     "1.0": 1.0
+    },
+    "quartiles": [
+     0.5877573455485278,
+     0.6681280880865662,
+     0.7222223977467406
+    ]
+   },
+   "nightly": {
+    "baseline_rmse": 0.09283466910280622,
+    "bias": 0.006491665742984172,
+    "n": 18,
+    "pearson": 0.7690536252830674,
+    "rmse": 0.06735078946121655,
+    "spearman": 0.8142414860681115
+   },
+   "nights": 18,
+   "numbers": {
+    "k": 3.3573091495993794,
+    "option": "constant",
+    "parts": [
+     {
+      "k": 3.3573091495993794,
+      "option": "constant",
+      "x": 2.463875047337556e-15
+     },
+     {
+      "k": 3.3573091495993794,
+      "option": "constant",
+      "x": 0.0
+     },
+     {
+      "k": 3.3573091495993794,
+      "option": "constant",
+      "x": 8.387854158133215e-15
+     }
+    ]
+   },
+   "quantity": "total_seeing",
+   "role": "fit",
+   "site": "la_silla",
+   "source": "synthetic"
+  },
+  {
+   "baseline": 0.6447490948118499,
+   "bias_by_season": {
+    "MAM": 0.05095078917233665
+   },
+   "bias_by_year": {
+    "2022": 0.04791912231432121,
+    "2024": 0.053982456030352094
+   },
+   "cn2_model": "osborn_sarazin",
+   "coverage": {
+    "hours": {
+     "dark": 75,
+     "matched": 75,
+     "reasons": {
+      "no_model_value": 0,
+      "no_samples": 0,
+      "not_stored": 0,
+      "source_invalid": 0,
+      "too_few_samples": 0
+     },
+     "with_samples": 75,
+     "with_value": 75
+    },
+    "nights": {
+     "considered": 13,
+     "scored": 12,
+     "too_few_matched_hours": 1
+    },
+    "samples": {}
+   },
+   "data": "held-out",
+   "hourly": {
+    "baseline_rmse": 0.2558551223884394,
+    "bias": 0.05322866750446747,
+    "n": 72,
+    "pearson": 0.8317103628434144,
+    "rmse": 0.15260912665613324,
+    "spearman": 0.8427551611036082
+   },
+   "hours": 72,
+   "iqr_ratio": 0.40399710764055524,
+   "measured": {
+    "fraction_below": {
+     "0.6": 0.3333333333333333,
+     "0.8": 1.0,
+     "1.0": 1.0
+    },
+    "quartiles": [
+     0.5515429587057767,
+     0.6266570229921791,
+     0.7071646966201843
+    ]
+   },
+   "model": {
+    "fraction_below": {
+     "0.6": 0.16666666666666666,
+     "0.8": 0.9166666666666666,
+     "1.0": 1.0
+    },
+    "quartiles": [
+     0.6445927660293229,
+     0.6626705952899727,
+     0.7074634980327401
+    ]
+   },
+   "nightly": {
+    "baseline_rmse": 0.10903486354900446,
+    "bias": 0.05095078917233665,
+    "n": 12,
+    "pearson": 0.8161773957344224,
+    "rmse": 0.08064905769995982,
+    "spearman": 0.7832167832167832
+   },
+   "nights": 12,
+   "numbers": {
+    "k": 3.3573091495993794,
+    "option": "none",
+    "x": 0.0
+   },
+   "quantity": "mass_seeing_1km",
+   "role": "held_out",
+   "site": "paranal",
+   "source": "synthetic"
+  },
+  {
+   "baseline": 0.645247653892978,
+   "bias_by_season": {
+    "MAM": 0.003150775480713547
+   },
+   "bias_by_year": {
+    "2022": 0.0060675739553816554,
+    "2024": 0.00023397700604543825
+   },
+   "cn2_model": "osborn_sarazin",
+   "coverage": {
+    "hours": {
+     "dark": 75,
+     "matched": 75,
+     "reasons": {
+      "no_model_value": 0,
+      "no_samples": 0,
+      "not_stored": 0,
+      "source_invalid": 0,
+      "too_few_samples": 0
+     },
+     "with_samples": 75,
+     "with_value": 75
+    },
+    "nights": {
+     "considered": 13,
+     "scored": 12,
+     "too_few_matched_hours": 1
+    },
+    "samples": {}
+   },
+   "data": "held-out",
+   "hourly": {
+    "baseline_rmse": 0.18873763533933144,
+    "bias": -0.017223704752696536,
+    "n": 72,
+    "pearson": 0.7453567482341146,
+    "rmse": 0.12827299986399643,
+    "spearman": 0.7738761335134093
+   },
+   "hours": 72,
+   "iqr_ratio": 0.5702973186869903,
+   "measured": {
+    "fraction_below": {
+     "0.6": 0.3333333333333333,
+     "0.8": 1.0,
+     "1.0": 1.0
+    },
+    "quartiles": [
+     0.5915908942489381,
+     0.666480763937909,
+     0.7223969853778361
+    ]
+   },
+   "model": {
+    "fraction_below": {
+     "0.6": 0.08333333333333333,
+     "0.8": 1.0,
+     "1.0": 1.0
+    },
+    "quartiles": [
+     0.6158634240820395,
+     0.6491787208181065,
+     0.6904617871207762
+    ]
+   },
+   "nightly": {
+    "baseline_rmse": 0.07369436574768407,
+    "bias": 0.003150775480713547,
+    "n": 12,
+    "pearson": 0.5645858925124484,
+    "rmse": 0.06309464645182088,
+    "spearman": 0.5734265734265735
+   },
+   "nights": 12,
+   "numbers": {
+    "k": 3.3573091495993794,
+    "option": "constant",
+    "x": 3.3594050487641472e-15
+   },
+   "quantity": "total_seeing",
+   "role": "held_out",
+   "site": "paranal",
+   "source": "synthetic"
+  },
+  {
+   "baseline": 0.645247653892978,
+   "bias_by_season": {
+    "MAM": -0.014890564776841086
+   },
+   "bias_by_year": {
+    "2022": -0.03420098109537845,
+    "2024": 0.004419851541696274
+   },
+   "cn2_model": "osborn_sarazin",
+   "coverage": {
+    "hours": {
+     "dark": 75,
+     "matched": 75,
+     "reasons": {
+      "no_model_value": 0,
+      "no_samples": 0,
+      "not_stored": 0,
+      "source_invalid": 0,
+      "too_few_samples": 0
+     },
+     "with_samples": 75,
+     "with_value": 75
+    },
+    "nights": {
+     "considered": 13,
+     "scored": 12,
+     "too_few_matched_hours": 1
+    },
+    "samples": {}
+   },
+   "data": "held-out",
+   "hourly": {
+    "baseline_rmse": 0.21893199051183326,
+    "bias": -0.01844663103249651,
+    "n": 72,
+    "pearson": 0.8025472584275297,
+    "rmse": 0.13387485558424483,
+    "spearman": 0.806547044826034
+   },
+   "hours": 72,
+   "iqr_ratio": 1.052005966000658,
+   "measured": {
+    "fraction_below": {
+     "0.6": 0.3333333333333333,
+     "0.8": 0.8333333333333334,
+     "1.0": 1.0
+    },
+    "quartiles": [
+     0.5927797232648903,
+     0.6524146645587099,
+     0.7039841395278852
+    ]
+   },
+   "model": {
+    "fraction_below": {
+     "0.6": 0.3333333333333333,
+     "0.8": 0.9166666666666666,
+     "1.0": 1.0
+    },
+    "quartiles": [
+     0.5825193176181341,
+     0.674557866075731,
+     0.6995070269724254
+    ]
+   },
+   "nightly": {
+    "baseline_rmse": 0.11735892284255439,
+    "bias": -0.014890564776841086,
+    "n": 12,
+    "pearson": 0.8477909322978593,
+    "rmse": 0.06357173142609981,
+    "spearman": 0.8111888111888113
+   },
+   "nights": 12,
+   "numbers": {
+    "k": 3.3573091495993794,
+    "option": "constant",
+    "x": 3.3594050487641472e-15
+   },
+   "quantity": "total_seeing",
+   "role": "held_out",
+   "site": "la_silla",
+   "source": "synthetic"
+  }
+ ],
+ "stage1": {
+  "osborn_sarazin": {
+   "bias": 2.0816681711721685e-17,
+   "bound_binds": false,
+   "comparison": {
+    "least_squares": 3.3508152159724953,
+    "ratio_of_medians": 3.2440128069689007
+   },
+   "diagnostics": {
+    "season": {
+     "MAM": {
+      "bias": 2.0816681711721685e-17,
+      "bound_binds": false,
+      "interval": [
+       3.2214018454174354,
+       3.4840921943508953
+      ],
+      "nights": 30,
+      "number": 3.3573091495993794
+     }
+    },
+    "site": {
+     "cerro_tolar": {
+      "bias": 1.850371707708594e-17,
+      "bound_binds": false,
+      "interval": [
+       3.404826771115731,
+       3.9762358145813437
+      ],
+      "nights": 12,
+      "number": 3.6660527562751657
+     },
+     "paranal": {
+      "bias": 3.0839528461809902e-18,
+      "bound_binds": false,
+      "interval": [
+       2.848705301366184,
+       3.1925466527163358
+      ],
+      "nights": 18,
+      "number": 3.062533288740661
+     }
+    },
+    "year": {
+     "2006": {
+      "bias": 0.0,
+      "bound_binds": false,
+      "interval": [
+       3.838305444934545,
+       3.8792211397927314
+      ],
+      "nights": 6,
+      "number": 3.858034602996144
+     },
+     "2007": {
+      "bias": 0.0,
+      "bound_binds": false,
+      "interval": [
+       3.091747329665137,
+       3.948300392020281
+      ],
+      "nights": 6,
+      "number": 3.4932433376643375
+     },
+     "2021": {
+      "bias": 9.251858538542972e-17,
+      "bound_binds": false,
+      "interval": [
+       2.8474193184604553,
+       3.218757674692965
+      ],
+      "nights": 6,
+      "number": 3.025929472371328
+     },
+     "2023": {
+      "bias": -3.700743415417188e-17,
+      "bound_binds": false,
+      "interval": [
+       2.601763878917931,
+       3.132475066615549
+      ],
+      "nights": 6,
+      "number": 2.846151553180163
+     },
+     "2025": {
+      "bias": 3.700743415417188e-17,
+      "bound_binds": false,
+      "interval": [
+       3.0963183232956197,
+       3.5681425059326766
+      ],
+      "nights": 6,
+      "number": 3.3453222809243655
+     }
+    }
+   },
+   "interval": [
+    3.2214018454174354,
+    3.4840921943508953
+   ],
+   "k": null,
+   "nights_per_site": {
+    "cerro_tolar": 12,
+    "paranal": 18
+   },
+   "number": 3.3573091495993794,
+   "option": null,
+   "quantity": "mass_seeing_1km",
+   "seed": 119,
+   "split": {
+    "path": "/home/user/Astro-seeing/.claude/worktrees/agent-a28a03463b4f1b629/configs/calibration_split.yaml",
+    "plan": "full",
+    "roles": {
+     "fit": {
+      "cerro_armazones": [
+       2006,
+       2007
+      ],
+      "cerro_tolar": [
+       2006,
+       2007
+      ],
+      "cerro_tolonchar": [
+       2006,
+       2007
+      ],
+      "la_silla": [
+       2021,
+       2023,
+       2025
+      ],
+      "paranal": [
+       2021,
+       2023,
+       2025
+      ]
+     },
+     "held_out": {
+      "la_silla": [
+       2022,
+       2024
+      ],
+      "mauna_kea_13n": [
+       2006,
+       2007
+      ],
+      "paranal": [
+       2022,
+       2024
+      ],
+      "san_pedro_martir": [
+       2006,
+       2007
+      ]
+     }
+    },
+    "sha256": "b699c3b6a4dbebc4e5810eaa8edb7aabce273f333aa58e26c2b8bbf75ec241db"
+   },
+   "stage": 1
+  }
+ },
+ "stage2": {
+  "osborn_sarazin": {
+   "constant": {
+    "bias": -4.7704895589362195e-18,
+    "bound_binds": false,
+    "comparison": {
+     "least_squares": 5.302067430389564e-15,
+     "ratio_of_medians": 0.0
+    },
+    "diagnostics": {
+     "season": {
+      "MAM": {
+       "bias": -4.7704895589362195e-18,
+       "bound_binds": false,
+       "interval": [
+        0.0,
+        9.778507889826336e-15
+       ],
+       "nights": 36,
+       "number": 3.3594050487641472e-15
+      }
+     },
+     "site": {
+      "la_silla": {
+       "bias": 0.0025107052250530277,
+       "bound_binds": true,
+       "interval": [
+        0.0,
+        5.578295707938525e-15
+       ],
+       "nights": 18,
+       "number": 0.0
+      },
+      "paranal": {
+       "bias": 6.1679056923619804e-18,
+       "bound_binds": false,
+       "interval": [
+        0.0,
+        3.8834566855679717e-14
+       ],
+       "nights": 18,
+       "number": 8.754850159747476e-15
+      }
+     },
+     "year": {
+      "2021": {
+       "bias": 3.729655473350135e-17,
+       "bound_binds": false,
+       "interval": [
+        0.0,
+        1.3193731188360364e-14
+       ],
+       "nights": 12,
+       "number": 5.1007334513085985e-15
+      },
+      "2023": {
+       "bias": 0.0,
+       "bound_binds": false,
+       "interval": [
+        0.0,
+        3.0354890346284916e-14
+       ],
+       "nights": 12,
+       "number": 1.1677983286694869e-14
+      },
+      "2025": {
+       "bias": 0.008226871179123916,
+       "bound_binds": true,
+       "interval": [
+        0.0,
+        2.7731595693126616e-14
+       ],
+       "nights": 12,
+       "number": 0.0
+      }
+     }
+    },
+    "interval": [
+     0.0,
+     9.778507889826336e-15
+    ],
+    "k": 3.3573091495993794,
+    "nights_per_site": {
+     "la_silla": 18,
+     "paranal": 18
+    },
+    "number": 3.3594050487641472e-15,
+    "option": "constant",
+    "quantity": "total_seeing",
+    "seed": 119,
+    "split": {
+     "path": "/home/user/Astro-seeing/.claude/worktrees/agent-a28a03463b4f1b629/configs/calibration_split.yaml",
+     "plan": "full",
+     "roles": {
+      "fit": {
+       "cerro_armazones": [
+        2006,
+        2007
+       ],
+       "cerro_tolar": [
+        2006,
+        2007
+       ],
+       "cerro_tolonchar": [
+        2006,
+        2007
+       ],
+       "la_silla": [
+        2021,
+        2023,
+        2025
+       ],
+       "paranal": [
+        2021,
+        2023,
+        2025
+       ]
+      },
+      "held_out": {
+       "la_silla": [
+        2022,
+        2024
+       ],
+       "mauna_kea_13n": [
+        2006,
+        2007
+       ],
+       "paranal": [
+        2022,
+        2024
+       ],
+       "san_pedro_martir": [
+        2006,
+        2007
+       ]
+      }
+     },
+     "sha256": "b699c3b6a4dbebc4e5810eaa8edb7aabce273f333aa58e26c2b8bbf75ec241db"
+    },
+    "stage": 2
+   },
+   "none": null
+  }
+ }
+}
