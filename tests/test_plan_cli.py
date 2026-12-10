@@ -38,8 +38,14 @@ def test_plan_area_merges_single_levels_into_three_month_requests(ct):
     ]
 
 
-def test_plan_area_stays_monthly_unless_asked(ct):
+def test_plan_area_single_levels_default_to_three_months(ct):
+    """K6's cost check passed (2026-12-10): single levels default to 3 months (D63 item 7)."""
     assert cli.main(SL_2023) == 0
+    assert len(_keys(ct)) == 4
+
+
+def test_plan_area_stays_monthly_when_asked(ct):
+    assert cli.main([*SL_2023, "--months", "1"]) == 0
     assert len(_keys(ct)) == 12
 
 
@@ -57,7 +63,7 @@ def test_plan_area_refuses_dates_another_request_of_the_region_already_covers(ct
         cli.main([*SL_2023, "--months", "3"])
     assert _keys(ct) == ["sl/chile/2023-01", "sl/chile/2023-02"]
     assert cli.main([*SL_2023[:-1], "2023-02-28"]) == 0  # re-planning the same is a no-op
-    assert cli.main(SL_2023) == 0  # monthly, adding March onward, is fine
+    assert cli.main([*SL_2023, "--months", "1"]) == 0  # monthly, adding March onward, is fine
     assert len(_keys(ct)) == 12
 
 
@@ -207,14 +213,14 @@ def test_plan_area_default_months_come_from_the_config_per_kind(ct, monkeypatch,
     shutil.copytree(config.REPO_CONFIG_DIR, cfg_dir)
     path = cfg_dir / "era5.yaml"
     cfg = yaml.safe_load(path.read_text())
-    assert cfg["request"]["default_months_per_request"] == {"pl": 1, "sl": 1, "static": 1}
-    cfg["request"]["default_months_per_request"]["sl"] = 3
+    assert cfg["request"]["default_months_per_request"] == {"pl": 1, "sl": 3, "static": 1}
+    cfg["request"]["default_months_per_request"]["sl"] = 2  # any value is read from the file
     path.write_text(yaml.safe_dump(cfg))
     monkeypatch.setenv("ASTRO_CONFIG_DIR", str(cfg_dir))
     config.load_config.cache_clear()
     try:
-        assert cli.main([*SL_2023[:-1], "2023-03-31"]) == 0
-        assert _keys(ct) == ["sl/chile/2023-01_2023-03"]
+        assert cli.main([*SL_2023[:-1], "2023-04-30"]) == 0
+        assert _keys(ct) == ["sl/chile/2023-01_2023-02", "sl/chile/2023-03_2023-04"]
         pl = ["plan-area", "chile", "--kinds", "pl", "--start", "2023-01-01",
               "--end", "2023-01-31"]  # fmt: skip
         assert cli.main(pl) == 0  # pressure levels keep their one-month default

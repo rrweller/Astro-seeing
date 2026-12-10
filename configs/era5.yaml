@@ -115,11 +115,12 @@ request:
     sl: 3
     static: 1
   # Months per request `astro plan-area` uses unless `--months` is given. Single levels
-  # stay monthly until the cost check on non-existent dates (`astro cost-check`, roadmap
-  # K6) passes; then sl becomes 3 (Riley, 2026-11-27; D63).
+  # are 3 since K6's cost check passed on 2026-12-10: the CDS counts only the real dates
+  # of a months x days request (Riley, 2026-11-27; D63 item 7; D134;
+  # reports/cds_cost_check_multi_month.md).
   default_months_per_request:
     pl: 1
-    sl: 1
+    sl: 3
     static: 1
   # CDS time for the estimates printed when planning (D63, replacing D40's single
   # fields_per_s). At one job at a time (D39) each request takes its queue wait, then

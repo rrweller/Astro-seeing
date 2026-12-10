@@ -400,9 +400,13 @@ checks against the limit). The verdict line says which one the CDS charged.
 If it exits 0 with the verdict "counts the non-existent dates" or "counts only the real
 dates", the check has passed. Set `request.default_months_per_request.sl` to 3 in
 `configs/era5.yaml` in the report PR (Riley, 2026-11-27; D63). Any other result goes to
-Riley first. Until then `plan-area` plans single levels monthly unless `--months` asks
-for more (at most `request.max_months_per_request`: 3 for single levels, 1 for
-pressure levels).
+Riley first.
+
+**Done 2026-12-10 (K6, D134):** exit 0, "counts only the real dates"
+(`reports/cds_cost_check_multi_month.md`). `plan-area` now plans single levels in
+3-month blocks unless `--months` asks for fewer (at most
+`request.max_months_per_request`: 3 for single levels, 1 for pressure levels). Re-run
+the check before a large campaign if the CDS may have changed its costing.
 
 ## 10. Moving the kept raw GRIB to the NAS (C7/K6, ticket #100; D55 item 7, D64)
 
