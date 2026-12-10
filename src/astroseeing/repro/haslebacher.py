@@ -165,8 +165,8 @@ PARANAL = SiteSetup(
 #: Mauna Kea (Table 1: 19.82, −155.47; nearest grid point (19.75, −155.50), the same as
 #: TMT's 13N), Table 4 start level 800 hPa. San Pedro Mártir (Table 1: 31.04, −115.46;
 #: nearest grid point (31.00, −115.50)), Table 4 start level 850 hPa. Both on K2's TMT
-#: boxes, January 2006 to December 2007 (D57 item 9), on the night hours those boxes
-#: store (MK 4–16, SPM 2–14 UTC, D58). Both codes get the same hours, so the hour set
+#: boxes, January 2006 to December 2007 (D57 item 9), on those boxes' Night windows
+#: (MK 4–16, SPM 2–14 UTC, D58). Both codes get the same hours, so the hour set
 #: doesn't matter for a code-vs-code check (ticket #114, D102).
 MAUNA_KEA = SiteSetup(
     site="mauna_kea",
@@ -362,6 +362,16 @@ def _disjoint(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
     return {**a, **b}
 
 
+def _statistic_label(hours: HourGrid) -> str:
+    """What each month's mean is taken over, for the golden file."""
+    if hours == HourGrid():
+        return "mean seeing over all hours of the month"
+    h = sorted(hours.utc_hours)
+    if h != list(range(h[0], h[-1] + 1)) or hours.day_step != 1:
+        raise ValueError(f"no label for the hour grid {hours.settings()}")
+    return f"mean seeing over the stored UTC hours {h[0]:02d}–{h[-1]:02d} of every day of the month"
+
+
 def _count(qc: dict[str, dict[str, int]], name: str) -> int:
     return int(qc[name]["count"])
 
@@ -451,7 +461,7 @@ def site_results(
                     settings={
                         **_disjoint(cols.settings, setup.settings()),
                         "month": month,
-                        "statistic": "mean seeing over all hours of the month",
+                        "statistic": _statistic_label(setup.hours),
                         "model": asdict(HASLEBACHER2022_MODEL),
                         "seeing": asdict(HASLEBACHER2022),
                         "variant": asdict(variant),

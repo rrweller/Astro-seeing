@@ -109,8 +109,8 @@ def test_their_code_and_ours_agree_month_by_month_to_the_arcsec_constant(tmp_pat
 
 
 @needs_their_code
-def test_a_store_of_night_hours_only_is_read_and_agrees_at_the_800_hpa_start(tmp_path):
-    # The TMT boxes store 13 night hours a day (Mauna Kea 4–16 UTC, D58), and Mauna
+def test_a_night_window_store_is_read_and_agrees_at_the_800_hpa_start(tmp_path):
+    # The TMT boxes store a 13-hour Night window a day (Mauna Kea 4–16 UTC, D58), and Mauna
     # Kea starts at 800 hPa: January 2023 is 31 × 13 = 403 hours on 20 levels.
     night = np.concatenate([hourly(f"2023-01-{d:02d}T04:00", 13) for d in range(1, 32)])
     _write_box(tmp_path, times=night)
@@ -126,6 +126,9 @@ def test_a_store_of_night_hours_only_is_read_and_agrees_at_the_800_hpa_start(tmp
     assert meets_target(gating) is True
     assert gating.statistics["max_rel_diff_hourly"] == pytest.approx(
         206265.0 / ARCSEC_PER_RAD - 1.0, abs=1e-12
+    )
+    assert gating.settings["statistic"] == (
+        "mean seeing over the stored UTC hours 04–16 of every day of the month"
     )
 
 
@@ -238,7 +241,7 @@ REPO = Path(__file__).resolve().parents[1]
 @pytest.mark.parametrize(
     ("setup", "key", "region", "start_level", "utc_hours"),
     [
-        # Ticket #114: Table 4's start levels, the TMT boxes, their stored night hours
+        # Ticket #114: Table 4's start levels, the TMT boxes, their Night windows
         # (SPM 2–14, MK 4–16 UTC, D58).
         (MAUNA_KEA, "mauna_kea", "tmt_mauna_kea", 800.0, range(4, 17)),
         (SAN_PEDRO_MARTIR, "san_pedro_martir", "tmt_spm", 850.0, range(2, 15)),
@@ -258,10 +261,11 @@ def test_the_tmt_grids_are_the_ones_ticket_114_fixed(setup, key, region, start_l
     assert len(setup.months) == 24
     assert setup.hours == HourGrid(utc_hours=tuple(utc_hours))
     assert setup.levels_hpa()[0] == start_level and setup.levels_hpa()[-1] == 50.0
-    # Their code's nearest 0.25° point is the era5_point configs/sites.yaml records.
+    # The nearest 0.25° point (our Nearest rule, the rule their code uses) is the
+    # era5_point configs/sites.yaml records.
     grid = np.arange(-180.0, 180.0, 0.25)
-    st_ = Nearest().stencil(np.arange(-90.0, 90.25, 0.25), grid - setup.lon, setup.lat)
-    assert [float(setup.lon + st_.dlon[0]), float(st_.lat[0])] == pytest.approx(
+    stencil = Nearest().stencil(np.arange(-90.0, 90.25, 0.25), grid - setup.lon, setup.lat)
+    assert [float(setup.lon + stencil.dlon[0]), float(stencil.lat[0])] == pytest.approx(
         table1["era5_point"], abs=1e-6
     )
 

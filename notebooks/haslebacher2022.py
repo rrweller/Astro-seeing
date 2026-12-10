@@ -11,8 +11,8 @@
 # calibration divided out:
 #
 # * Paranal (−24.75, −70.50), 900 hPa, April 2016 – January 2018, all 24 UTC hours;
-# * Mauna Kea (19.75, −155.50), 800 hPa, 2006–2007, the TMT box's stored 4–16 UTC;
-# * San Pedro Mártir (31.00, −115.50), 850 hPa, 2006–2007, the TMT box's stored 2–14 UTC.
+# * Mauna Kea (19.75, −155.50), 800 hPa, 2006–2007, the TMT box's Night window, 04–16 UTC;
+# * San Pedro Mártir (31.00, −115.50), 850 hPa, 2006–2007, the TMT box's Night window, 02–14 UTC.
 #
 # The calculation is in `astroseeing.repro.haslebacher`; this notebook only runs it,
 # writes the golden file and draws the plots.

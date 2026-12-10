@@ -135,28 +135,28 @@ Over the 16,104 hours (22 months, all 24 UTC hours, 0 missing and 0 duplicate; t
 - `tests/golden/haslebacher2022.json`: 140 results for part (a), 70 gating and 70 informational (Paranal 44, Mauna Kea 48, San Pedro Mártir 48; schema `astro-golden/1`).
 - `tests/test_repro_haslebacher.py`:
   - the golden test (marked `data`, skips without `/data` or without their code). It recomputes every result from the NAS, and `check_golden` must report no differences;
-  - synthetic-store tests: the arcsec constant as a known answer with their real code; the underground-hour count as a known answer (100 of 744 hours); a property test that masking never raises seeing and that higher ground hides no fewer hours; the target being their code's mean; the committed grids (Paranal, and the two TMT set-ups with their Table 1 coordinates and `era5_point`s); a store of night hours only at an 800 hPa start, agreeing to the arcsec constant (#114); refusing modified code.
+  - synthetic-store tests: the arcsec constant as a known answer with their real code; the underground-hour count as a known answer (100 of 744 hours); a property test that masking never raises seeing and that higher ground hides no fewer hours; the target being their code's mean; the committed grids (Paranal, and the two TMT set-ups with their Table 1 coordinates and `era5_point`s); a store holding only a Night window, at an 800 hPa start, agreeing to the arcsec constant (#114); refusing modified code.
 - The one-hour smoke-test notebook `notebooks/haslebacher2022_code_vs_code.py` is retired (one notebook per paper, AGENTS.md): this notebook replaces it, and it stays in git history. Its result, `reports/haslebacher2022_code_vs_code.json`, stays as the record of that first check.
 
 ## 8. Mauna Kea and San Pedro Mártir (ticket #114, roadmap K9f)
 
-**Outcome: passed.** All 48 months (24 per site, January 2006 to December 2007) are within 0.1 %: every month and every hour differ by −9.39 × 10⁻⁷, the same radian-to-arcsecond ratio as at Paranal (§3). Nothing else differs at that level. Over the 18,980 hours, 0 were dropped as non-finite.
+**Outcome: passed.** All 48 months (24 per site, January 2006 to December 2007) are within 0.1 %: every monthly mean differs by −9.39 × 10⁻⁷, and the largest hourly relative difference is 9.39 × 10⁻⁷ in every month, the same radian-to-arcsecond ratio as at Paranal (§3). Nothing else differs at that level. Over the 18,980 hours, 0 were dropped as non-finite.
 
 ### 8.1 Settings, and the commit that fixed them
 
-- **Grid fixed in commit `e6a214a`** on branch `k9f-haslebacher`, pushed before the first real-data run (it stays readable from the pull request that closes #114 after the squash merge). It adds `MAUNA_KEA` and `SAN_PEDRO_MARTIR` to `SITES` in `src/astroseeing/repro/haslebacher.py`. The variant grid (`VARIANT_GRID`, §2) is unchanged, and so are the site reader, physics and constants. Nothing changed after that commit except the notebook, this report and the golden file.
+- **Grid fixed in commit `e6a214a`** on branch `k9f-haslebacher`, pushed before the first real-data run (it stays readable from the pull request that closes #114 after the squash merge). It adds `MAUNA_KEA` and `SAN_PEDRO_MARTIR` to `SITES` in `src/astroseeing/repro/haslebacher.py`. The variant grid (`VARIANT_GRID`, §2) is unchanged, and so are the site reader, physics and constants. After that commit only the notebook, this report, D102, the figures and the golden file changed, plus one recording fix from the code review: each result's `statistic` text now names the hours it is taken over (it said "all hours" for the TMT sites too). The golden file was rewritten from `dev`'s copy after that fix; no number changed, and Paranal's 44 results are byte-identical.
 - **Their code:** as §1, commit `1da37124f6dd41b9e4d1b24f4b289c02b4aaa760`, unmodified.
-- **Sites:** Table 1 coordinates as in `configs/sites.yaml` (`haslebacher2022`): Mauna Kea 19.82, −155.47; San Pedro Mártir 31.04, −115.46. The nearest grid points, which their code also picks, are (19.75, −155.50) and (31.00, −115.50): the `era5_point`s in `configs/sites.yaml`, and a unit test checks that. For Mauna Kea it is also the nearest point to TMT's 13N (19.833, −155.481).
+- **Sites:** Table 1 coordinates as in `configs/sites.yaml` (`haslebacher2022`): Mauna Kea 19.82, −155.47; San Pedro Mártir 31.04, −115.46. The nearest grid points are (19.75, −155.50) and (31.00, −115.50). Our `Nearest` rule picks them, which is the rule their code applies (`sel(…, method='nearest')`); a unit test checks that our pick equals the `era5_point`s in `configs/sites.yaml`. For Mauna Kea it is also the nearest point to TMT's 13N (19.833, −155.481).
 - **Start levels (Table 4):** Mauna Kea 800 hPa (20 of their levels, 19 slabs); San Pedro Mártir 850 hPa (22 levels, 21 slabs); up to 50 hPa, no 70 hPa.
-- **Input:** K2's TMT boxes, `era5/pl/tmt_mauna_kea/*.zarr` and `era5/pl/tmt_spm/*.zarr`, one store per month, 2006-01 … 2007-12; static stores `era5/static/tmt_mauna_kea/2023-01-01.zarr` and `era5/static/tmt_spm/2023-01-01.zarr`. Each month's ids and `content_sha256` are in the golden file; the full list is below.
-- **Hours:** the stored night hours of the TMT boxes (D58): Mauna Kea 04–16 UTC, San Pedro Mártir 02–14 UTC, 13 hours a day, every day. The reader refuses a missing or duplicate hour; none was found.
+- **Input:** K2's TMT boxes, `era5/pl/tmt_mauna_kea/*.zarr` and `era5/pl/tmt_spm/*.zarr`, one store per month, 2006-01 … 2007-12; static stores `era5/static/tmt_mauna_kea/2023-01-01.zarr` and `era5/static/tmt_spm/2023-01-01.zarr` (ERA5's orography is time-invariant, so the static store's 2023 date doesn't matter for 2006–2007). Each month's ids and `content_sha256` are in the golden file; the full list is below.
+- **Hours:** the TMT boxes' Night windows (D58): Mauna Kea 04–16 UTC, San Pedro Mártir 02–14 UTC, 13 hours a day, every day. The reader refuses a missing or duplicate hour; none was found. The golden file's `statistic` names the hours ("mean seeing over the stored UTC hours 04–16 of every day of the month").
 - **Physics, k, statistic:** as §1 (k = 1 in both codes, their calibration divided out, monthly mean of hourly seeing).
 
 ### 8.2 The variant grid against target and tolerance
 
 The grid is §2's: `code_vs_code` gating, `ours_masked` informational, both judged against their code's monthly mean on the same input, tolerance `{"rel": 0.001, "on": ["mean_seeing"]}`. `code_vs_code` is gating for the same reason as at Paranal.
 
-**Not run:** a check that the stored night hours change anything. Both codes see identical input, so which hours they see doesn't matter to a code-vs-code check; the all-hours comparison at Paranal (§2) already covers day and night hours. The means below are therefore night-hour means and are not comparable with Paranal's all-hour means.
+**Not run:** a check that the Night window changes anything. Both codes see identical input, so which hours they see doesn't matter to a code-vs-code check; the all-hours comparison at Paranal (§2) already covers day and night. The means below are therefore Night-window means and are not comparable with Paranal's all-hour means.
 
 **Mauna Kea** (UTC hours 4–16):
 
@@ -225,6 +225,8 @@ The grid is §2's: `code_vs_code` gating, `ours_masked` informational, both judg
 
 ### 8.3 Counts
 
+The counts are from the golden file. The model-ground heights and level-height ranges in the notes below are not stored there: they come from one `read_site` call per site over the 24 months, at the start level and the next one up, with the same stores and rule (run on 2026-12-10).
+
 | Count | Mauna Kea, gating | Mauna Kea, masked | SPM, gating | SPM, masked |
 |---|---|---|---|---|
 | Hours used | 9,490 | 9,490 | 9,490 | 9,490 |
@@ -235,7 +237,7 @@ The grid is §2's: `code_vs_code` gating, `ours_masked` informational, both judg
 | Unstable slabs (Δθ ≤ 0; both codes use \|Δθ\|) | 46 | 46 | 317 | 317 |
 | Non-finite level values (`level_nonfinite`) | 0 | 0 | 0 | 0 |
 
-- **Mauna Kea's model ground** in the nearest cell is 2185.2 m (static z/g₀); the summit is at 4200 m. 800 hPa lies at 1981–2112 m (median 2051 m), so it is below the model ground in every hour. 775 hPa (2245–2378 m) never is. Table 4's 800 hPa still follows from their rule: K9e (#113, PR #187) finds the cell's 1979–2020 mean surface pressure is 787.7 hPa, 12.3 hPa from 800 and 12.7 hPa from 775 (San Pedro Mártir: 847.2 hPa, so 850). Both views agree: the cell's ground lies above the 800 hPa surface and almost halfway to 775 hPa (134 m above 800 hPa's median height, 131 m below 775 hPa's), so their rule's pick is close to a tie.
+- **Mauna Kea's model ground** in the nearest cell is 2185.2 m (static z/g₀); the summit is at 4200 m. 800 hPa lies at 1981–2112 m (median 2051 m), so it is below the model ground in every hour. 775 hPa (2245–2378 m) never is. Table 4's 800 hPa still follows from their rule: the cell's 1979–2020 mean surface pressure is 787.74 hPa (K5, `reports/k5_haslebacher_sp_fetch.md`; part (b), #113, judges the levels), 12.3 hPa from 800 and 12.7 hPa from 775 (San Pedro Mártir: 847.22 hPa, so 850). Both views agree: the cell's ground lies above the 800 hPa surface and almost halfway to 775 hPa (134 m above 800 hPa's median height, 131 m below 775 hPa's), so their rule's pick is close to a tie.
 - **San Pedro Mártir's model ground** is 1536.2 m; the observatory is at 2800 m. 850 hPa lies at 1392–1606 m (median 1507 m), below the ground in 87.9 % of hours; 825 hPa (1631–1859 m) never is.
 - **Unstable slabs** are rare at Mauna Kea (46 of 180,310 slab-hours) and more common at San Pedro Mártir (317 of 199,290); San Pedro Mártir's cluster in June–September of both years (22–58 a month). Both codes take |Δθ|, so they agree on them.
 - **D57 item 1's height-vs-pressure check** was run only at Paranal (§4), as D57 asks; it isn't repeated here.
@@ -313,5 +315,5 @@ The grid is §2's: `code_vs_code` gating, `ours_masked` informational, both judg
 ### 8.5 What is uncertain
 
 - As §6: the check covers their seeing function, not their NetCDF reader or calibration.
-- **Night hours only:** the TMT boxes hold 13 night hours a day, so these monthly means aren't their code's monthly means over all hours. That doesn't affect the check (both codes see the same hours), but these numbers can't be set beside the paper's all-hour climatology.
+- **Night window only:** the TMT boxes hold a 13-hour Night window a day, so these monthly means aren't their code's monthly means over all hours. That doesn't affect the check (both codes see the same hours), but these numbers can't be set beside the paper's all-hour climatology.
 - **The start level is underground at both sites** (always at Mauna Kea), as at Paranal. Their method integrates from it regardless; our product's mask would drop it. The masked variant shows the size of that choice here (1–7 % of the monthly mean), which is a question for our product's design, not for this check.
