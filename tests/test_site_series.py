@@ -358,16 +358,16 @@ def test_masked_levels_are_counted(tmp_path):
 
 
 def test_a_missing_hour_raises_naming_it(tmp_path):
-    times = np.delete(TIMES, 3)
+    times = np.delete(TIMES, [3, 5])  # two gaps: the first, 03:00, is named
     pl, static = _stores(tmp_path, times=times)
     with pytest.raises(ValueError, match=r"missing, first 2023-06-01T03:00:00Z"):
         _series(pl, static, **SITE, elevation_m=2100.0)
 
 
 def test_a_duplicate_hour_raises_naming_it(tmp_path):
-    a, static = _stores(tmp_path, times=TIMES[:4], name="a")
-    b, _ = _stores(tmp_path, times=TIMES[3:], name="b")
-    with pytest.raises(ValueError, match=r"duplicate hours.*first 2023-06-01T03:00:00Z"):
+    a, static = _stores(tmp_path, times=TIMES[:5], name="a")
+    b, _ = _stores(tmp_path, times=TIMES[3:], name="b")  # 03:00 and 04:00 twice
+    with pytest.raises(ValueError, match=r"2 duplicate hours.*first 2023-06-01T03:00:00Z"):
         _series([a, b], static, **SITE, elevation_m=2100.0)
 
 
@@ -505,3 +505,13 @@ def test_a_store_outside_the_time_range_is_not_consulted(tmp_path):
     )
     s = _series([other_day, pl], static, **SITE, elevation_m=2100.0)
     assert {r.store for r in s.inputs} == {"pl.zarr", "static.zarr"}
+
+
+def test_the_relocation_unit_series_is_blended_like_j(tmp_path):
+    # Every cell's ground is 1300 m, the shear differs from cell to cell: each cell's
+    # unit series is 280 c of its own, and the result is their blend by the weights.
+    pl, static = _stores(tmp_path, orography=1300.0)
+    s = _series(pl, static, **SITE, elevation_m=2400.0)
+    want = sum(W[p] * 280.0 * _slab_cn2(pl, static, *p) for p in W)
+    np.testing.assert_allclose(s.unit_relocation, want, rtol=1e-6)
+    assert len({float(_slab_cn2(pl, static, *p)[0]) for p in W}) == 4
