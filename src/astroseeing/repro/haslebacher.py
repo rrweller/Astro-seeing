@@ -543,6 +543,24 @@ LEVEL_VARIANT_GRID: tuple[LevelVariant, ...] = (
     ),
 )  # fmt: skip
 
+#: Added after the fact (2026-12-10, D101 item 6), so always informational and outside
+#: the committed grid: the mean over the span their download script fetched, where it
+#: differs from 1979–2020 (:data:`THEIR_SP_DOWNLOAD_PERIODS`).
+LEVEL_VARIANTS_ADDED: tuple[LevelVariant, ...] = (
+    LevelVariant(
+        "table4_level_their_sp_download_period", "informational", "download", "table4",
+        "added after the fact: mean over the years their download script fetched surface "
+        "pressure for, where that is not 1979–2020; target Table 4",
+    ),
+)  # fmt: skip
+
+#: Their download scripts' surface-pressure years where not 1979–2020: Mauna Kea's
+#: ``Full_Download_script_MaunaKea.py`` fetches 1984–1995, 1996–2007 and 2008–2020 (the
+#: helper it calls isn't in their repository, so the exact days are assumed whole years).
+THEIR_SP_DOWNLOAD_PERIODS: dict[str, tuple[str, str]] = {
+    "mauna_kea": ("1984-01-01", "2020-12-31"),
+}
+
 #: The 1979–2020 period of their surface-pressure downloads and of K5's stores (D134).
 LEVEL_PERIOD = ("1979-01-01", "2020-12-31")
 
@@ -628,10 +646,15 @@ def _level_statistics(sp_pa: np.ndarray) -> dict[str, float | int]:
 
 
 def level_results(
-    sites: Sequence[LevelSite] = LEVEL_SITES, *, data_root: Path | None = None
+    sites: Sequence[LevelSite] = LEVEL_SITES,
+    *,
+    data_root: Path | None = None,
+    added_periods: dict[str, tuple[str, str]] | None = None,
 ) -> list[GoldenResult]:
     """One gating result per site (Table 4's level from the 1979–2020 mean) and the
-    informational ones (the code comparison period; their site table where it differs)."""
+    informational ones (the code comparison period; their site table where it differs;
+    after the fact, their download period where ``added_periods`` has the site)."""
+    added = THEIR_SP_DOWNLOAD_PERIODS if added_periods is None else added_periods
     data_root = Path(data_root) if data_root is not None else Paths.from_env().data_root
     out: list[GoldenResult] = []
     for site in sites:
@@ -646,7 +669,7 @@ def level_results(
             data_root=data_root,
         )
         sp = np.asarray(series.values["surface_pressure"])
-        for variant in LEVEL_VARIANT_GRID:
+        for variant in LEVEL_VARIANT_GRID + LEVEL_VARIANTS_ADDED:
             if (
                 variant.target == "site_table"
                 and site.site_table_level_hpa == site.table4_level_hpa
@@ -658,6 +681,12 @@ def level_results(
                 start, end = _days(*site.code_period)
                 sel = (series.times >= start) & (series.times < end)
                 days = site.code_period
+            elif variant.period == "download":
+                if site.site not in added:
+                    continue
+                days = added[site.site]
+                start, end = _days(*days)
+                sel = (series.times >= start) & (series.times < end)
             else:
                 sel, days = np.ones(sp.shape, bool), site.period
             target = (
@@ -694,6 +723,11 @@ def level_results(
                         "Target: Table 4 of the paper (seeing model, ERA5)."
                         if variant.target == "table4"
                         else "Target: their code's site table (ls_pr_level_seeing)."
+                    )
+                    + (
+                        " Added after the fact (D101 item 6)."
+                        if variant in LEVEL_VARIANTS_ADDED
+                        else ""
                     ),
                 )
             )
@@ -703,6 +737,7 @@ def level_results(
 __all__ = [
     "LEVEL_SITES",
     "LEVEL_TOLERANCE",
+    "LEVEL_VARIANTS_ADDED",
     "LEVEL_VARIANT_GRID",
     "PAPER",
     "PARANAL",

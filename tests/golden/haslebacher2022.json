@@ -4,6 +4,966 @@
     {
       "inputs": [
         {
+          "content_sha256": "3805df0821c62ad779b0bf819a831ed5df9841380c9f3f8230f8a8105a0f6dfe",
+          "store": "era5/sl_timeseries/haslebacher2022/cerro_tololo/sp_19790101-20201231.zarr"
+        }
+      ],
+      "note": "Target: Table 4 of the paper (seeing model, ERA5).",
+      "settings": {
+        "days": [
+          "1979-01-01",
+          "2020-12-31"
+        ],
+        "era5_point": {
+          "lat": -30.25,
+          "lon": -70.75
+        },
+        "hours": "every UTC hour",
+        "site_coords": {
+          "lat": -30.17,
+          "lon": -70.8
+        },
+        "statistic": "time mean of surface pressure (hPa), then the closest of their levels",
+        "their_code": {
+          "commit": "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760",
+          "file": "calc_model_seeing_values.py",
+          "run": false
+        },
+        "their_levels_hpa": [
+          50.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0,
+          200.0,
+          225.0,
+          250.0,
+          300.0,
+          350.0,
+          400.0,
+          450.0,
+          500.0,
+          550.0,
+          600.0,
+          650.0,
+          700.0,
+          750.0,
+          775.0,
+          800.0,
+          825.0,
+          850.0,
+          875.0,
+          900.0,
+          925.0,
+          950.0,
+          975.0,
+          1000.0
+        ],
+        "tie_rule": "levels scanned from 1000 hPa up; the first of equally close levels is kept (the higher pressure)",
+        "variable": "surface_pressure",
+        "variant": {
+          "description": "mean of every hour 1979\u20132020 at the nearest grid point, their level rule; target Table 4's level",
+          "name": "table4_level",
+          "period": "full",
+          "status": "gating",
+          "target": "table4"
+        }
+      },
+      "site": "cerro_tololo",
+      "statistics": {
+        "distance_hpa": 1.2952859976686568,
+        "hours": 368184,
+        "hours_nonfinite": 0,
+        "level_hpa": 825.0,
+        "level_hpa_from_float32_mean": 825.0,
+        "margin_hpa": 22.409428004662686,
+        "max_sp_hpa": 830.750078125,
+        "mean_sp_hpa": 823.7047140023313,
+        "mean_sp_hpa_float32": 823.7046875,
+        "min_sp_hpa": 812.29828125,
+        "sd_sp_hpa": 1.5483035509238534,
+        "second_distance_hpa": 23.704714002331343,
+        "second_level_hpa": 800.0
+      },
+      "status": "gating",
+      "target": {
+        "level_hpa": 825.0
+      },
+      "tolerance": {
+        "abs": 0,
+        "on": [
+          "level_hpa"
+        ]
+      },
+      "variant": "table4_level"
+    },
+    {
+      "inputs": [
+        {
+          "content_sha256": "3805df0821c62ad779b0bf819a831ed5df9841380c9f3f8230f8a8105a0f6dfe",
+          "store": "era5/sl_timeseries/haslebacher2022/cerro_tololo/sp_19790101-20201231.zarr"
+        }
+      ],
+      "note": "Target: Table 4 of the paper (seeing model, ERA5).",
+      "settings": {
+        "days": [
+          "2004-01-01",
+          "2019-12-31"
+        ],
+        "era5_point": {
+          "lat": -30.25,
+          "lon": -70.75
+        },
+        "hours": "every UTC hour",
+        "site_coords": {
+          "lat": -30.17,
+          "lon": -70.8
+        },
+        "statistic": "time mean of surface pressure (hPa), then the closest of their levels",
+        "their_code": {
+          "commit": "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760",
+          "file": "calc_model_seeing_values.py",
+          "run": false
+        },
+        "their_levels_hpa": [
+          50.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0,
+          200.0,
+          225.0,
+          250.0,
+          300.0,
+          350.0,
+          400.0,
+          450.0,
+          500.0,
+          550.0,
+          600.0,
+          650.0,
+          700.0,
+          750.0,
+          775.0,
+          800.0,
+          825.0,
+          850.0,
+          875.0,
+          900.0,
+          925.0,
+          950.0,
+          975.0,
+          1000.0
+        ],
+        "tie_rule": "levels scanned from 1000 hPa up; the first of equally close levels is kept (the higher pressure)",
+        "variable": "surface_pressure",
+        "variant": {
+          "description": "mean over the site's seeing comparison period in their code; target Table 4",
+          "name": "table4_level_code_period",
+          "period": "code",
+          "status": "informational",
+          "target": "table4"
+        }
+      },
+      "site": "cerro_tololo",
+      "statistics": {
+        "distance_hpa": 1.24208740122981,
+        "hours": 140256,
+        "hours_nonfinite": 0,
+        "level_hpa": 825.0,
+        "level_hpa_from_float32_mean": 825.0,
+        "margin_hpa": 22.51582519754038,
+        "max_sp_hpa": 830.750078125,
+        "mean_sp_hpa": 823.7579125987702,
+        "mean_sp_hpa_float32": 823.757890625,
+        "min_sp_hpa": 812.29828125,
+        "sd_sp_hpa": 1.5327372432038313,
+        "second_distance_hpa": 23.75791259877019,
+        "second_level_hpa": 800.0
+      },
+      "status": "informational",
+      "target": {
+        "level_hpa": 825.0
+      },
+      "tolerance": {
+        "abs": 0,
+        "on": [
+          "level_hpa"
+        ]
+      },
+      "variant": "table4_level_code_period"
+    },
+    {
+      "inputs": [
+        {
+          "content_sha256": "280e8bbeb74ff8fc42269b81237cc02edbdef5373f1db74c4a89675b8b9cebff",
+          "store": "era5/sl_timeseries/haslebacher2022/la_palma/sp_19790101-20201231.zarr"
+        }
+      ],
+      "note": "Target: their code's site table (ls_pr_level_seeing).",
+      "settings": {
+        "days": [
+          "1979-01-01",
+          "2020-12-31"
+        ],
+        "era5_point": {
+          "lat": 28.75,
+          "lon": -18.0
+        },
+        "hours": "every UTC hour",
+        "site_coords": {
+          "lat": 28.76,
+          "lon": -17.89
+        },
+        "statistic": "time mean of surface pressure (hPa), then the closest of their levels",
+        "their_code": {
+          "commit": "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760",
+          "file": "calc_model_seeing_values.py",
+          "run": false
+        },
+        "their_levels_hpa": [
+          50.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0,
+          200.0,
+          225.0,
+          250.0,
+          300.0,
+          350.0,
+          400.0,
+          450.0,
+          500.0,
+          550.0,
+          600.0,
+          650.0,
+          700.0,
+          750.0,
+          775.0,
+          800.0,
+          825.0,
+          850.0,
+          875.0,
+          900.0,
+          925.0,
+          950.0,
+          975.0,
+          1000.0
+        ],
+        "tie_rule": "levels scanned from 1000 hPa up; the first of equally close levels is kept (the higher pressure)",
+        "variable": "surface_pressure",
+        "variant": {
+          "description": "as the gating variant, judged against their code's site table where it differs from Table 4 (La Palma: 975 vs 1000 hPa)",
+          "name": "site_table_level",
+          "period": "full",
+          "status": "informational",
+          "target": "site_table"
+        }
+      },
+      "site": "la_palma",
+      "statistics": {
+        "distance_hpa": 0.8386088199532651,
+        "hours": 368184,
+        "hours_nonfinite": 0,
+        "level_hpa": 1000.0,
+        "level_hpa_from_float32_mean": 1000.0,
+        "margin_hpa": 23.32278236009347,
+        "max_sp_hpa": 1015.6178125,
+        "mean_sp_hpa": 999.1613911800467,
+        "mean_sp_hpa_float32": 999.16140625,
+        "min_sp_hpa": 966.77375,
+        "sd_sp_hpa": 3.8624389846157197,
+        "second_distance_hpa": 24.161391180046735,
+        "second_level_hpa": 975.0
+      },
+      "status": "informational",
+      "target": {
+        "level_hpa": 975.0
+      },
+      "tolerance": {
+        "abs": 0,
+        "on": [
+          "level_hpa"
+        ]
+      },
+      "variant": "site_table_level"
+    },
+    {
+      "inputs": [
+        {
+          "content_sha256": "280e8bbeb74ff8fc42269b81237cc02edbdef5373f1db74c4a89675b8b9cebff",
+          "store": "era5/sl_timeseries/haslebacher2022/la_palma/sp_19790101-20201231.zarr"
+        }
+      ],
+      "note": "Target: Table 4 of the paper (seeing model, ERA5).",
+      "settings": {
+        "days": [
+          "1979-01-01",
+          "2020-12-31"
+        ],
+        "era5_point": {
+          "lat": 28.75,
+          "lon": -18.0
+        },
+        "hours": "every UTC hour",
+        "site_coords": {
+          "lat": 28.76,
+          "lon": -17.89
+        },
+        "statistic": "time mean of surface pressure (hPa), then the closest of their levels",
+        "their_code": {
+          "commit": "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760",
+          "file": "calc_model_seeing_values.py",
+          "run": false
+        },
+        "their_levels_hpa": [
+          50.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0,
+          200.0,
+          225.0,
+          250.0,
+          300.0,
+          350.0,
+          400.0,
+          450.0,
+          500.0,
+          550.0,
+          600.0,
+          650.0,
+          700.0,
+          750.0,
+          775.0,
+          800.0,
+          825.0,
+          850.0,
+          875.0,
+          900.0,
+          925.0,
+          950.0,
+          975.0,
+          1000.0
+        ],
+        "tie_rule": "levels scanned from 1000 hPa up; the first of equally close levels is kept (the higher pressure)",
+        "variable": "surface_pressure",
+        "variant": {
+          "description": "mean of every hour 1979\u20132020 at the nearest grid point, their level rule; target Table 4's level",
+          "name": "table4_level",
+          "period": "full",
+          "status": "gating",
+          "target": "table4"
+        }
+      },
+      "site": "la_palma",
+      "statistics": {
+        "distance_hpa": 0.8386088199532651,
+        "hours": 368184,
+        "hours_nonfinite": 0,
+        "level_hpa": 1000.0,
+        "level_hpa_from_float32_mean": 1000.0,
+        "margin_hpa": 23.32278236009347,
+        "max_sp_hpa": 1015.6178125,
+        "mean_sp_hpa": 999.1613911800467,
+        "mean_sp_hpa_float32": 999.16140625,
+        "min_sp_hpa": 966.77375,
+        "sd_sp_hpa": 3.8624389846157197,
+        "second_distance_hpa": 24.161391180046735,
+        "second_level_hpa": 975.0
+      },
+      "status": "gating",
+      "target": {
+        "level_hpa": 1000.0
+      },
+      "tolerance": {
+        "abs": 0,
+        "on": [
+          "level_hpa"
+        ]
+      },
+      "variant": "table4_level"
+    },
+    {
+      "inputs": [
+        {
+          "content_sha256": "280e8bbeb74ff8fc42269b81237cc02edbdef5373f1db74c4a89675b8b9cebff",
+          "store": "era5/sl_timeseries/haslebacher2022/la_palma/sp_19790101-20201231.zarr"
+        }
+      ],
+      "note": "Target: Table 4 of the paper (seeing model, ERA5).",
+      "settings": {
+        "days": [
+          "2008-01-01",
+          "2019-12-31"
+        ],
+        "era5_point": {
+          "lat": 28.75,
+          "lon": -18.0
+        },
+        "hours": "every UTC hour",
+        "site_coords": {
+          "lat": 28.76,
+          "lon": -17.89
+        },
+        "statistic": "time mean of surface pressure (hPa), then the closest of their levels",
+        "their_code": {
+          "commit": "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760",
+          "file": "calc_model_seeing_values.py",
+          "run": false
+        },
+        "their_levels_hpa": [
+          50.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0,
+          200.0,
+          225.0,
+          250.0,
+          300.0,
+          350.0,
+          400.0,
+          450.0,
+          500.0,
+          550.0,
+          600.0,
+          650.0,
+          700.0,
+          750.0,
+          775.0,
+          800.0,
+          825.0,
+          850.0,
+          875.0,
+          900.0,
+          925.0,
+          950.0,
+          975.0,
+          1000.0
+        ],
+        "tie_rule": "levels scanned from 1000 hPa up; the first of equally close levels is kept (the higher pressure)",
+        "variable": "surface_pressure",
+        "variant": {
+          "description": "mean over the site's seeing comparison period in their code; target Table 4",
+          "name": "table4_level_code_period",
+          "period": "code",
+          "status": "informational",
+          "target": "table4"
+        }
+      },
+      "site": "la_palma",
+      "statistics": {
+        "distance_hpa": 0.805565122882399,
+        "hours": 105192,
+        "hours_nonfinite": 0,
+        "level_hpa": 1000.0,
+        "level_hpa_from_float32_mean": 1000.0,
+        "margin_hpa": 23.388869754235202,
+        "max_sp_hpa": 1013.40671875,
+        "mean_sp_hpa": 999.1944348771176,
+        "mean_sp_hpa_float32": 999.194453125,
+        "min_sp_hpa": 976.67375,
+        "sd_sp_hpa": 3.9712767757981333,
+        "second_distance_hpa": 24.1944348771176,
+        "second_level_hpa": 975.0
+      },
+      "status": "informational",
+      "target": {
+        "level_hpa": 1000.0
+      },
+      "tolerance": {
+        "abs": 0,
+        "on": [
+          "level_hpa"
+        ]
+      },
+      "variant": "table4_level_code_period"
+    },
+    {
+      "inputs": [
+        {
+          "content_sha256": "65e80c2309d4831648b74777c6db5d117cbed2fcaccce697815cc11ac5585285",
+          "store": "era5/sl_timeseries/haslebacher2022/la_silla/sp_19790101-20201231.zarr"
+        }
+      ],
+      "note": "Target: Table 4 of the paper (seeing model, ERA5).",
+      "settings": {
+        "days": [
+          "1979-01-01",
+          "2020-12-31"
+        ],
+        "era5_point": {
+          "lat": -29.25,
+          "lon": -70.75
+        },
+        "hours": "every UTC hour",
+        "site_coords": {
+          "lat": -29.25,
+          "lon": -70.73
+        },
+        "statistic": "time mean of surface pressure (hPa), then the closest of their levels",
+        "their_code": {
+          "commit": "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760",
+          "file": "calc_model_seeing_values.py",
+          "run": false
+        },
+        "their_levels_hpa": [
+          50.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0,
+          200.0,
+          225.0,
+          250.0,
+          300.0,
+          350.0,
+          400.0,
+          450.0,
+          500.0,
+          550.0,
+          600.0,
+          650.0,
+          700.0,
+          750.0,
+          775.0,
+          800.0,
+          825.0,
+          850.0,
+          875.0,
+          900.0,
+          925.0,
+          950.0,
+          975.0,
+          1000.0
+        ],
+        "tie_rule": "levels scanned from 1000 hPa up; the first of equally close levels is kept (the higher pressure)",
+        "variable": "surface_pressure",
+        "variant": {
+          "description": "mean of every hour 1979\u20132020 at the nearest grid point, their level rule; target Table 4's level",
+          "name": "table4_level",
+          "period": "full",
+          "status": "gating",
+          "target": "table4"
+        }
+      },
+      "site": "la_silla",
+      "statistics": {
+        "distance_hpa": 10.949813952356408,
+        "hours": 368184,
+        "hours_nonfinite": 0,
+        "level_hpa": 825.0,
+        "level_hpa_from_float32_mean": 825.0,
+        "margin_hpa": 3.1003720952871845,
+        "max_sp_hpa": 843.250078125,
+        "mean_sp_hpa": 835.9498139523564,
+        "mean_sp_hpa_float32": 835.94984375,
+        "min_sp_hpa": 826.913046875,
+        "sd_sp_hpa": 1.5114940121446099,
+        "second_distance_hpa": 14.050186047643592,
+        "second_level_hpa": 850.0
+      },
+      "status": "gating",
+      "target": {
+        "level_hpa": 825.0
+      },
+      "tolerance": {
+        "abs": 0,
+        "on": [
+          "level_hpa"
+        ]
+      },
+      "variant": "table4_level"
+    },
+    {
+      "inputs": [
+        {
+          "content_sha256": "65e80c2309d4831648b74777c6db5d117cbed2fcaccce697815cc11ac5585285",
+          "store": "era5/sl_timeseries/haslebacher2022/la_silla/sp_19790101-20201231.zarr"
+        }
+      ],
+      "note": "Target: Table 4 of the paper (seeing model, ERA5).",
+      "settings": {
+        "days": [
+          "2000-01-01",
+          "2019-12-31"
+        ],
+        "era5_point": {
+          "lat": -29.25,
+          "lon": -70.75
+        },
+        "hours": "every UTC hour",
+        "site_coords": {
+          "lat": -29.25,
+          "lon": -70.73
+        },
+        "statistic": "time mean of surface pressure (hPa), then the closest of their levels",
+        "their_code": {
+          "commit": "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760",
+          "file": "calc_model_seeing_values.py",
+          "run": false
+        },
+        "their_levels_hpa": [
+          50.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0,
+          200.0,
+          225.0,
+          250.0,
+          300.0,
+          350.0,
+          400.0,
+          450.0,
+          500.0,
+          550.0,
+          600.0,
+          650.0,
+          700.0,
+          750.0,
+          775.0,
+          800.0,
+          825.0,
+          850.0,
+          875.0,
+          900.0,
+          925.0,
+          950.0,
+          975.0,
+          1000.0
+        ],
+        "tie_rule": "levels scanned from 1000 hPa up; the first of equally close levels is kept (the higher pressure)",
+        "variable": "surface_pressure",
+        "variant": {
+          "description": "mean over the site's seeing comparison period in their code; target Table 4",
+          "name": "table4_level_code_period",
+          "period": "code",
+          "status": "informational",
+          "target": "table4"
+        }
+      },
+      "site": "la_silla",
+      "statistics": {
+        "distance_hpa": 10.958570666762853,
+        "hours": 175320,
+        "hours_nonfinite": 0,
+        "level_hpa": 825.0,
+        "level_hpa_from_float32_mean": 825.0,
+        "margin_hpa": 3.0828586664742943,
+        "max_sp_hpa": 843.250078125,
+        "mean_sp_hpa": 835.9585706667629,
+        "mean_sp_hpa_float32": 835.95859375,
+        "min_sp_hpa": 827.159140625,
+        "sd_sp_hpa": 1.5062670894647545,
+        "second_distance_hpa": 14.041429333237147,
+        "second_level_hpa": 850.0
+      },
+      "status": "informational",
+      "target": {
+        "level_hpa": 825.0
+      },
+      "tolerance": {
+        "abs": 0,
+        "on": [
+          "level_hpa"
+        ]
+      },
+      "variant": "table4_level_code_period"
+    },
+    {
+      "inputs": [
+        {
+          "content_sha256": "562e41df2c2de0f47ee3aea3e013ab1d4bba777ecb7369d04ab4186b74f0b55d",
+          "store": "era5/sl_timeseries/haslebacher2022/mauna_kea/sp_19790101-20201231.zarr"
+        }
+      ],
+      "note": "Target: Table 4 of the paper (seeing model, ERA5).",
+      "settings": {
+        "days": [
+          "1979-01-01",
+          "2020-12-31"
+        ],
+        "era5_point": {
+          "lat": 19.75,
+          "lon": -155.5
+        },
+        "hours": "every UTC hour",
+        "site_coords": {
+          "lat": 19.82,
+          "lon": -155.47
+        },
+        "statistic": "time mean of surface pressure (hPa), then the closest of their levels",
+        "their_code": {
+          "commit": "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760",
+          "file": "calc_model_seeing_values.py",
+          "run": false
+        },
+        "their_levels_hpa": [
+          50.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0,
+          200.0,
+          225.0,
+          250.0,
+          300.0,
+          350.0,
+          400.0,
+          450.0,
+          500.0,
+          550.0,
+          600.0,
+          650.0,
+          700.0,
+          750.0,
+          775.0,
+          800.0,
+          825.0,
+          850.0,
+          875.0,
+          900.0,
+          925.0,
+          950.0,
+          975.0,
+          1000.0
+        ],
+        "tie_rule": "levels scanned from 1000 hPa up; the first of equally close levels is kept (the higher pressure)",
+        "variable": "surface_pressure",
+        "variant": {
+          "description": "mean of every hour 1979\u20132020 at the nearest grid point, their level rule; target Table 4's level",
+          "name": "table4_level",
+          "period": "full",
+          "status": "gating",
+          "target": "table4"
+        }
+      },
+      "site": "mauna_kea",
+      "statistics": {
+        "distance_hpa": 12.260491166823272,
+        "hours": 368184,
+        "hours_nonfinite": 0,
+        "level_hpa": 800.0,
+        "level_hpa_from_float32_mean": 800.0,
+        "margin_hpa": 0.47901766635345666,
+        "max_sp_hpa": 794.1040625,
+        "mean_sp_hpa": 787.7395088331767,
+        "mean_sp_hpa_float32": 787.73953125,
+        "min_sp_hpa": 773.62828125,
+        "sd_sp_hpa": 1.8481981347740066,
+        "second_distance_hpa": 12.739508833176728,
+        "second_level_hpa": 775.0
+      },
+      "status": "gating",
+      "target": {
+        "level_hpa": 800.0
+      },
+      "tolerance": {
+        "abs": 0,
+        "on": [
+          "level_hpa"
+        ]
+      },
+      "variant": "table4_level"
+    },
+    {
+      "inputs": [
+        {
+          "content_sha256": "562e41df2c2de0f47ee3aea3e013ab1d4bba777ecb7369d04ab4186b74f0b55d",
+          "store": "era5/sl_timeseries/haslebacher2022/mauna_kea/sp_19790101-20201231.zarr"
+        }
+      ],
+      "note": "Target: Table 4 of the paper (seeing model, ERA5).",
+      "settings": {
+        "days": [
+          "2010-01-01",
+          "2019-12-31"
+        ],
+        "era5_point": {
+          "lat": 19.75,
+          "lon": -155.5
+        },
+        "hours": "every UTC hour",
+        "site_coords": {
+          "lat": 19.82,
+          "lon": -155.47
+        },
+        "statistic": "time mean of surface pressure (hPa), then the closest of their levels",
+        "their_code": {
+          "commit": "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760",
+          "file": "calc_model_seeing_values.py",
+          "run": false
+        },
+        "their_levels_hpa": [
+          50.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0,
+          200.0,
+          225.0,
+          250.0,
+          300.0,
+          350.0,
+          400.0,
+          450.0,
+          500.0,
+          550.0,
+          600.0,
+          650.0,
+          700.0,
+          750.0,
+          775.0,
+          800.0,
+          825.0,
+          850.0,
+          875.0,
+          900.0,
+          925.0,
+          950.0,
+          975.0,
+          1000.0
+        ],
+        "tie_rule": "levels scanned from 1000 hPa up; the first of equally close levels is kept (the higher pressure)",
+        "variable": "surface_pressure",
+        "variant": {
+          "description": "mean over the site's seeing comparison period in their code; target Table 4",
+          "name": "table4_level_code_period",
+          "period": "code",
+          "status": "informational",
+          "target": "table4"
+        }
+      },
+      "site": "mauna_kea",
+      "statistics": {
+        "distance_hpa": 12.100582074391355,
+        "hours": 87648,
+        "hours_nonfinite": 0,
+        "level_hpa": 800.0,
+        "level_hpa_from_float32_mean": 800.0,
+        "margin_hpa": 0.7988358512172908,
+        "max_sp_hpa": 793.62125,
+        "mean_sp_hpa": 787.8994179256086,
+        "mean_sp_hpa_float32": 787.899375,
+        "min_sp_hpa": 773.62828125,
+        "sd_sp_hpa": 1.8196132063257457,
+        "second_distance_hpa": 12.899417925608645,
+        "second_level_hpa": 775.0
+      },
+      "status": "informational",
+      "target": {
+        "level_hpa": 800.0
+      },
+      "tolerance": {
+        "abs": 0,
+        "on": [
+          "level_hpa"
+        ]
+      },
+      "variant": "table4_level_code_period"
+    },
+    {
+      "inputs": [
+        {
+          "content_sha256": "562e41df2c2de0f47ee3aea3e013ab1d4bba777ecb7369d04ab4186b74f0b55d",
+          "store": "era5/sl_timeseries/haslebacher2022/mauna_kea/sp_19790101-20201231.zarr"
+        }
+      ],
+      "note": "Target: Table 4 of the paper (seeing model, ERA5). Added after the fact (D101 item 6).",
+      "settings": {
+        "days": [
+          "1984-01-01",
+          "2020-12-31"
+        ],
+        "era5_point": {
+          "lat": 19.75,
+          "lon": -155.5
+        },
+        "hours": "every UTC hour",
+        "site_coords": {
+          "lat": 19.82,
+          "lon": -155.47
+        },
+        "statistic": "time mean of surface pressure (hPa), then the closest of their levels",
+        "their_code": {
+          "commit": "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760",
+          "file": "calc_model_seeing_values.py",
+          "run": false
+        },
+        "their_levels_hpa": [
+          50.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0,
+          200.0,
+          225.0,
+          250.0,
+          300.0,
+          350.0,
+          400.0,
+          450.0,
+          500.0,
+          550.0,
+          600.0,
+          650.0,
+          700.0,
+          750.0,
+          775.0,
+          800.0,
+          825.0,
+          850.0,
+          875.0,
+          900.0,
+          925.0,
+          950.0,
+          975.0,
+          1000.0
+        ],
+        "tie_rule": "levels scanned from 1000 hPa up; the first of equally close levels is kept (the higher pressure)",
+        "variable": "surface_pressure",
+        "variant": {
+          "description": "added after the fact: mean over the years their download script fetched surface pressure for, where that is not 1979\u20132020; target Table 4",
+          "name": "table4_level_their_sp_download_period",
+          "period": "download",
+          "status": "informational",
+          "target": "table4"
+        }
+      },
+      "site": "mauna_kea",
+      "statistics": {
+        "distance_hpa": 12.209769719601695,
+        "hours": 324360,
+        "hours_nonfinite": 0,
+        "level_hpa": 800.0,
+        "level_hpa_from_float32_mean": 800.0,
+        "margin_hpa": 0.5804605607966096,
+        "max_sp_hpa": 794.1040625,
+        "mean_sp_hpa": 787.7902302803983,
+        "mean_sp_hpa_float32": 787.790234375,
+        "min_sp_hpa": 773.62828125,
+        "sd_sp_hpa": 1.8434176052555207,
+        "second_distance_hpa": 12.790230280398305,
+        "second_level_hpa": 775.0
+      },
+      "status": "informational",
+      "target": {
+        "level_hpa": 800.0
+      },
+      "tolerance": {
+        "abs": 0,
+        "on": [
+          "level_hpa"
+        ]
+      },
+      "variant": "table4_level_their_sp_download_period"
+    },
+    {
+      "inputs": [
+        {
           "content_sha256": "6011634ce06fbc3bfcd963050b8267e633bed79e4f1ffb8d3db501ce2adacc01",
           "store": "era5/pl/paranal/2016-04-01_2016-04-15.zarr"
         },
@@ -9944,6 +10904,678 @@
         "rel": 0.001
       },
       "variant": "ours_masked/2018-01"
+    },
+    {
+      "inputs": [
+        {
+          "content_sha256": "37225fe1199e2fdc66f6cf4d0b78073c6f1901c2be20cac47ba67337428eb062",
+          "store": "era5/sl_timeseries/haslebacher2022/paranal/sp_19790101-20201231.zarr"
+        }
+      ],
+      "note": "Target: Table 4 of the paper (seeing model, ERA5).",
+      "settings": {
+        "days": [
+          "1979-01-01",
+          "2020-12-31"
+        ],
+        "era5_point": {
+          "lat": -24.75,
+          "lon": -70.5
+        },
+        "hours": "every UTC hour",
+        "site_coords": {
+          "lat": -24.63,
+          "lon": -70.4
+        },
+        "statistic": "time mean of surface pressure (hPa), then the closest of their levels",
+        "their_code": {
+          "commit": "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760",
+          "file": "calc_model_seeing_values.py",
+          "run": false
+        },
+        "their_levels_hpa": [
+          50.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0,
+          200.0,
+          225.0,
+          250.0,
+          300.0,
+          350.0,
+          400.0,
+          450.0,
+          500.0,
+          550.0,
+          600.0,
+          650.0,
+          700.0,
+          750.0,
+          775.0,
+          800.0,
+          825.0,
+          850.0,
+          875.0,
+          900.0,
+          925.0,
+          950.0,
+          975.0,
+          1000.0
+        ],
+        "tie_rule": "levels scanned from 1000 hPa up; the first of equally close levels is kept (the higher pressure)",
+        "variable": "surface_pressure",
+        "variant": {
+          "description": "mean of every hour 1979\u20132020 at the nearest grid point, their level rule; target Table 4's level",
+          "name": "table4_level",
+          "period": "full",
+          "status": "gating",
+          "target": "table4"
+        }
+      },
+      "site": "paranal",
+      "statistics": {
+        "distance_hpa": 2.421737391536908,
+        "hours": 368184,
+        "hours_nonfinite": 0,
+        "level_hpa": 900.0,
+        "level_hpa_from_float32_mean": 900.0,
+        "margin_hpa": 20.156525216926184,
+        "max_sp_hpa": 905.18359375,
+        "mean_sp_hpa": 897.5782626084631,
+        "mean_sp_hpa_float32": 897.57828125,
+        "min_sp_hpa": 890.24203125,
+        "sd_sp_hpa": 1.6270549749874246,
+        "second_distance_hpa": 22.578262608463092,
+        "second_level_hpa": 875.0
+      },
+      "status": "gating",
+      "target": {
+        "level_hpa": 900.0
+      },
+      "tolerance": {
+        "abs": 0,
+        "on": [
+          "level_hpa"
+        ]
+      },
+      "variant": "table4_level"
+    },
+    {
+      "inputs": [
+        {
+          "content_sha256": "37225fe1199e2fdc66f6cf4d0b78073c6f1901c2be20cac47ba67337428eb062",
+          "store": "era5/sl_timeseries/haslebacher2022/paranal/sp_19790101-20201231.zarr"
+        }
+      ],
+      "note": "Target: Table 4 of the paper (seeing model, ERA5).",
+      "settings": {
+        "days": [
+          "2000-01-01",
+          "2016-12-31"
+        ],
+        "era5_point": {
+          "lat": -24.75,
+          "lon": -70.5
+        },
+        "hours": "every UTC hour",
+        "site_coords": {
+          "lat": -24.63,
+          "lon": -70.4
+        },
+        "statistic": "time mean of surface pressure (hPa), then the closest of their levels",
+        "their_code": {
+          "commit": "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760",
+          "file": "calc_model_seeing_values.py",
+          "run": false
+        },
+        "their_levels_hpa": [
+          50.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0,
+          200.0,
+          225.0,
+          250.0,
+          300.0,
+          350.0,
+          400.0,
+          450.0,
+          500.0,
+          550.0,
+          600.0,
+          650.0,
+          700.0,
+          750.0,
+          775.0,
+          800.0,
+          825.0,
+          850.0,
+          875.0,
+          900.0,
+          925.0,
+          950.0,
+          975.0,
+          1000.0
+        ],
+        "tie_rule": "levels scanned from 1000 hPa up; the first of equally close levels is kept (the higher pressure)",
+        "variable": "surface_pressure",
+        "variant": {
+          "description": "mean over the site's seeing comparison period in their code; target Table 4",
+          "name": "table4_level_code_period",
+          "period": "code",
+          "status": "informational",
+          "target": "table4"
+        }
+      },
+      "site": "paranal",
+      "statistics": {
+        "distance_hpa": 2.4369258902811453,
+        "hours": 149040,
+        "hours_nonfinite": 0,
+        "level_hpa": 900.0,
+        "level_hpa_from_float32_mean": 900.0,
+        "margin_hpa": 20.12614821943771,
+        "max_sp_hpa": 905.18359375,
+        "mean_sp_hpa": 897.5630741097189,
+        "mean_sp_hpa_float32": 897.563046875,
+        "min_sp_hpa": 890.24203125,
+        "sd_sp_hpa": 1.6265754640478955,
+        "second_distance_hpa": 22.563074109718855,
+        "second_level_hpa": 875.0
+      },
+      "status": "informational",
+      "target": {
+        "level_hpa": 900.0
+      },
+      "tolerance": {
+        "abs": 0,
+        "on": [
+          "level_hpa"
+        ]
+      },
+      "variant": "table4_level_code_period"
+    },
+    {
+      "inputs": [
+        {
+          "content_sha256": "180da68d65c1304c56477cb61a4cfebfdbf11035faf3e7dd9d8bd733c965c27b",
+          "store": "era5/sl_timeseries/haslebacher2022/san_pedro_martir/sp_19790101-20201231.zarr"
+        }
+      ],
+      "note": "Target: Table 4 of the paper (seeing model, ERA5).",
+      "settings": {
+        "days": [
+          "1979-01-01",
+          "2020-12-31"
+        ],
+        "era5_point": {
+          "lat": 31.0,
+          "lon": -115.5
+        },
+        "hours": "every UTC hour",
+        "site_coords": {
+          "lat": 31.04,
+          "lon": -115.46
+        },
+        "statistic": "time mean of surface pressure (hPa), then the closest of their levels",
+        "their_code": {
+          "commit": "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760",
+          "file": "calc_model_seeing_values.py",
+          "run": false
+        },
+        "their_levels_hpa": [
+          50.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0,
+          200.0,
+          225.0,
+          250.0,
+          300.0,
+          350.0,
+          400.0,
+          450.0,
+          500.0,
+          550.0,
+          600.0,
+          650.0,
+          700.0,
+          750.0,
+          775.0,
+          800.0,
+          825.0,
+          850.0,
+          875.0,
+          900.0,
+          925.0,
+          950.0,
+          975.0,
+          1000.0
+        ],
+        "tie_rule": "levels scanned from 1000 hPa up; the first of equally close levels is kept (the higher pressure)",
+        "variable": "surface_pressure",
+        "variant": {
+          "description": "mean of every hour 1979\u20132020 at the nearest grid point, their level rule; target Table 4's level",
+          "name": "table4_level",
+          "period": "full",
+          "status": "gating",
+          "target": "table4"
+        }
+      },
+      "site": "san_pedro_martir",
+      "statistics": {
+        "distance_hpa": 2.7795266490820723,
+        "hours": 368184,
+        "hours_nonfinite": 0,
+        "level_hpa": 850.0,
+        "level_hpa_from_float32_mean": 850.0,
+        "margin_hpa": 19.440946701835855,
+        "max_sp_hpa": 858.2425,
+        "mean_sp_hpa": 847.2204733509179,
+        "mean_sp_hpa_float32": 847.22046875,
+        "min_sp_hpa": 823.71734375,
+        "sd_sp_hpa": 2.976168902430627,
+        "second_distance_hpa": 22.220473350917928,
+        "second_level_hpa": 825.0
+      },
+      "status": "gating",
+      "target": {
+        "level_hpa": 850.0
+      },
+      "tolerance": {
+        "abs": 0,
+        "on": [
+          "level_hpa"
+        ]
+      },
+      "variant": "table4_level"
+    },
+    {
+      "inputs": [
+        {
+          "content_sha256": "180da68d65c1304c56477cb61a4cfebfdbf11035faf3e7dd9d8bd733c965c27b",
+          "store": "era5/sl_timeseries/haslebacher2022/san_pedro_martir/sp_19790101-20201231.zarr"
+        }
+      ],
+      "note": "Target: Table 4 of the paper (seeing model, ERA5).",
+      "settings": {
+        "days": [
+          "2005-01-01",
+          "2008-12-31"
+        ],
+        "era5_point": {
+          "lat": 31.0,
+          "lon": -115.5
+        },
+        "hours": "every UTC hour",
+        "site_coords": {
+          "lat": 31.04,
+          "lon": -115.46
+        },
+        "statistic": "time mean of surface pressure (hPa), then the closest of their levels",
+        "their_code": {
+          "commit": "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760",
+          "file": "calc_model_seeing_values.py",
+          "run": false
+        },
+        "their_levels_hpa": [
+          50.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0,
+          200.0,
+          225.0,
+          250.0,
+          300.0,
+          350.0,
+          400.0,
+          450.0,
+          500.0,
+          550.0,
+          600.0,
+          650.0,
+          700.0,
+          750.0,
+          775.0,
+          800.0,
+          825.0,
+          850.0,
+          875.0,
+          900.0,
+          925.0,
+          950.0,
+          975.0,
+          1000.0
+        ],
+        "tie_rule": "levels scanned from 1000 hPa up; the first of equally close levels is kept (the higher pressure)",
+        "variable": "surface_pressure",
+        "variant": {
+          "description": "mean over the site's seeing comparison period in their code; target Table 4",
+          "name": "table4_level_code_period",
+          "period": "code",
+          "status": "informational",
+          "target": "table4"
+        }
+      },
+      "site": "san_pedro_martir",
+      "statistics": {
+        "distance_hpa": 2.70921316645979,
+        "hours": 35064,
+        "hours_nonfinite": 0,
+        "level_hpa": 850.0,
+        "level_hpa_from_float32_mean": 850.0,
+        "margin_hpa": 19.58157366708042,
+        "max_sp_hpa": 858.0128125,
+        "mean_sp_hpa": 847.2907868335402,
+        "mean_sp_hpa_float32": 847.29078125,
+        "min_sp_hpa": 831.03546875,
+        "sd_sp_hpa": 2.847241645825161,
+        "second_distance_hpa": 22.29078683354021,
+        "second_level_hpa": 825.0
+      },
+      "status": "informational",
+      "target": {
+        "level_hpa": 850.0
+      },
+      "tolerance": {
+        "abs": 0,
+        "on": [
+          "level_hpa"
+        ]
+      },
+      "variant": "table4_level_code_period"
+    },
+    {
+      "inputs": [
+        {
+          "content_sha256": "09a32a7f363842a41e6d1b67ea3c50eac79debe762c78448044a38200ae3d8c5",
+          "store": "era5/sl_timeseries/haslebacher2022/siding_spring/sp_19790101-20201231.zarr"
+        }
+      ],
+      "note": "Target: Table 4 of the paper (seeing model, ERA5).",
+      "settings": {
+        "days": [
+          "1979-01-01",
+          "2020-12-31"
+        ],
+        "era5_point": {
+          "lat": -31.25,
+          "lon": 149.0
+        },
+        "hours": "every UTC hour",
+        "site_coords": {
+          "lat": -31.28,
+          "lon": 149.07
+        },
+        "statistic": "time mean of surface pressure (hPa), then the closest of their levels",
+        "their_code": {
+          "commit": "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760",
+          "file": "calc_model_seeing_values.py",
+          "run": false
+        },
+        "their_levels_hpa": [
+          50.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0,
+          200.0,
+          225.0,
+          250.0,
+          300.0,
+          350.0,
+          400.0,
+          450.0,
+          500.0,
+          550.0,
+          600.0,
+          650.0,
+          700.0,
+          750.0,
+          775.0,
+          800.0,
+          825.0,
+          850.0,
+          875.0,
+          900.0,
+          925.0,
+          950.0,
+          975.0,
+          1000.0
+        ],
+        "tie_rule": "levels scanned from 1000 hPa up; the first of equally close levels is kept (the higher pressure)",
+        "variable": "surface_pressure",
+        "variant": {
+          "description": "mean of every hour 1979\u20132020 at the nearest grid point, their level rule; target Table 4's level",
+          "name": "table4_level",
+          "period": "full",
+          "status": "gating",
+          "target": "table4"
+        }
+      },
+      "site": "siding_spring",
+      "statistics": {
+        "distance_hpa": 9.491089618871001,
+        "hours": 368184,
+        "hours_nonfinite": 0,
+        "level_hpa": 950.0,
+        "level_hpa_from_float32_mean": 950.0,
+        "margin_hpa": 6.017820762257998,
+        "max_sp_hpa": 978.31390625,
+        "mean_sp_hpa": 959.491089618871,
+        "mean_sp_hpa_float32": 959.49109375,
+        "min_sp_hpa": 936.1940625,
+        "sd_sp_hpa": 5.418800889460141,
+        "second_distance_hpa": 15.508910381128999,
+        "second_level_hpa": 975.0
+      },
+      "status": "gating",
+      "target": {
+        "level_hpa": 950.0
+      },
+      "tolerance": {
+        "abs": 0,
+        "on": [
+          "level_hpa"
+        ]
+      },
+      "variant": "table4_level"
+    },
+    {
+      "inputs": [
+        {
+          "content_sha256": "09a32a7f363842a41e6d1b67ea3c50eac79debe762c78448044a38200ae3d8c5",
+          "store": "era5/sl_timeseries/haslebacher2022/siding_spring/sp_19790101-20201231.zarr"
+        }
+      ],
+      "note": "Target: Table 4 of the paper (seeing model, ERA5).",
+      "settings": {
+        "days": [
+          "1993-01-01",
+          "2019-12-31"
+        ],
+        "era5_point": {
+          "lat": -31.25,
+          "lon": 149.0
+        },
+        "hours": "every UTC hour",
+        "site_coords": {
+          "lat": -31.28,
+          "lon": 149.07
+        },
+        "statistic": "time mean of surface pressure (hPa), then the closest of their levels",
+        "their_code": {
+          "commit": "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760",
+          "file": "calc_model_seeing_values.py",
+          "run": false
+        },
+        "their_levels_hpa": [
+          50.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0,
+          200.0,
+          225.0,
+          250.0,
+          300.0,
+          350.0,
+          400.0,
+          450.0,
+          500.0,
+          550.0,
+          600.0,
+          650.0,
+          700.0,
+          750.0,
+          775.0,
+          800.0,
+          825.0,
+          850.0,
+          875.0,
+          900.0,
+          925.0,
+          950.0,
+          975.0,
+          1000.0
+        ],
+        "tie_rule": "levels scanned from 1000 hPa up; the first of equally close levels is kept (the higher pressure)",
+        "variable": "surface_pressure",
+        "variant": {
+          "description": "mean over the site's seeing comparison period in their code; target Table 4",
+          "name": "table4_level_code_period",
+          "period": "code",
+          "status": "informational",
+          "target": "table4"
+        }
+      },
+      "site": "siding_spring",
+      "statistics": {
+        "distance_hpa": 9.757849327659756,
+        "hours": 236664,
+        "hours_nonfinite": 0,
+        "level_hpa": 950.0,
+        "level_hpa_from_float32_mean": 950.0,
+        "margin_hpa": 5.484301344680489,
+        "max_sp_hpa": 978.24890625,
+        "mean_sp_hpa": 959.7578493276598,
+        "mean_sp_hpa_float32": 959.7578125,
+        "min_sp_hpa": 936.1940625,
+        "sd_sp_hpa": 5.405651356189468,
+        "second_distance_hpa": 15.242150672340244,
+        "second_level_hpa": 975.0
+      },
+      "status": "informational",
+      "target": {
+        "level_hpa": 950.0
+      },
+      "tolerance": {
+        "abs": 0,
+        "on": [
+          "level_hpa"
+        ]
+      },
+      "variant": "table4_level_code_period"
+    },
+    {
+      "inputs": [
+        {
+          "content_sha256": "5115e27a4a9d786b3d02dafc8f760a120775d311fd137332c6aac4df66bbf7bc",
+          "store": "era5/sl_timeseries/haslebacher2022/sutherland/sp_19790101-20201231.zarr"
+        }
+      ],
+      "note": "Target: Table 4 of the paper (seeing model, ERA5).",
+      "settings": {
+        "days": [
+          "1979-01-01",
+          "2020-12-31"
+        ],
+        "era5_point": {
+          "lat": -32.5,
+          "lon": 20.75
+        },
+        "hours": "every UTC hour",
+        "site_coords": {
+          "lat": -32.38,
+          "lon": 20.81
+        },
+        "statistic": "time mean of surface pressure (hPa), then the closest of their levels",
+        "their_code": {
+          "commit": "1da37124f6dd41b9e4d1b24f4b289c02b4aaa760",
+          "file": "calc_model_seeing_values.py",
+          "run": false
+        },
+        "their_levels_hpa": [
+          50.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0,
+          200.0,
+          225.0,
+          250.0,
+          300.0,
+          350.0,
+          400.0,
+          450.0,
+          500.0,
+          550.0,
+          600.0,
+          650.0,
+          700.0,
+          750.0,
+          775.0,
+          800.0,
+          825.0,
+          850.0,
+          875.0,
+          900.0,
+          925.0,
+          950.0,
+          975.0,
+          1000.0
+        ],
+        "tie_rule": "levels scanned from 1000 hPa up; the first of equally close levels is kept (the higher pressure)",
+        "variable": "surface_pressure",
+        "variant": {
+          "description": "mean of every hour 1979\u20132020 at the nearest grid point, their level rule; target Table 4's level",
+          "name": "table4_level",
+          "period": "full",
+          "status": "gating",
+          "target": "table4"
+        }
+      },
+      "site": "sutherland",
+      "statistics": {
+        "distance_hpa": 4.859527084920501,
+        "hours": 368184,
+        "hours_nonfinite": 0,
+        "level_hpa": 850.0,
+        "level_hpa_from_float32_mean": 850.0,
+        "margin_hpa": 15.280945830158998,
+        "max_sp_hpa": 871.06828125,
+        "mean_sp_hpa": 854.8595270849205,
+        "mean_sp_hpa_float32": 854.85953125,
+        "min_sp_hpa": 832.807734375,
+        "sd_sp_hpa": 3.7195460243730403,
+        "second_distance_hpa": 20.1404729150795,
+        "second_level_hpa": 875.0
+      },
+      "status": "gating",
+      "target": {
+        "level_hpa": 850.0
+      },
+      "tolerance": {
+        "abs": 0,
+        "on": [
+          "level_hpa"
+        ]
+      },
+      "variant": "table4_level"
     }
   ],
   "schema": "astro-golden/1"

@@ -236,6 +236,12 @@ GOLDEN = Path(__file__).parent / "golden" / "haslebacher2022.json"
 def test_the_golden_file_recomputes_from_the_nas_stores():
     paper, recorded = load_golden(GOLDEN)
     assert paper == "haslebacher2022"
-    gating = sorted(r.variant for r in recorded if r.status == "gating")
+    # Part (a)'s gating results are Paranal's months; part (b)'s (one per site, Table 4's
+    # level) are checked in test_repro_haslebacher_levels.py. Both are recomputed here.
+    gating = sorted(
+        r.variant
+        for r in recorded
+        if r.status == "gating" and r.variant.startswith("code_vs_code/")
+    )
     assert gating == [f"code_vs_code/{m}" for m in PARANAL.months]
     assert check_golden(GOLDEN, paper_results()) == []

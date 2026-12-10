@@ -23,6 +23,7 @@ from astroseeing.repro import SiteReadError, check_golden, load_golden, meets_ta
 from astroseeing.repro.haslebacher import (
     LEVEL_SITES,
     LEVEL_VARIANT_GRID,
+    LEVEL_VARIANTS_ADDED,
     THEIR_SITE_TABLE_COORDS,
     LevelSite,
     level_results,
@@ -172,6 +173,30 @@ def test_a_non_finite_surface_pressure_is_refused_not_dropped(tmp_path):
         level_results([TEST_SITE], data_root=tmp_path)
 
 
+def test_a_variant_added_after_the_fact_runs_only_where_its_period_is_set(tmp_path):
+    # Days 1–3 at 790, 790, 760 hPa: all three average 780 → 775; the "download
+    # period" set to days 1–2 averages 790 → 800.
+    site = LevelSite(
+        site="dl", lon=-155.47, lat=19.82, era5_point=(-155.50, 19.75),
+        table4_level_hpa=800.0, site_table_level_hpa=800.0,
+        period=("2001-01-01", "2001-01-03"), code_period=None,
+    )  # fmt: skip
+    _store(tmp_path, site, [790.0] * 48 + [760.0] * 24)
+    periods = {"dl": ("2001-01-01", "2001-01-02")}
+
+    by = {r.variant: r for r in level_results([site], data_root=tmp_path, added_periods=periods)}
+
+    (added,) = LEVEL_VARIANTS_ADDED
+    r = by[added.name]
+    assert r.status == "informational"
+    assert "added after the fact" in r.settings["variant"]["description"]
+    assert (r.statistics["hours"], r.statistics["level_hpa"]) == (48, 800.0)
+    assert by["table4_level"].statistics["level_hpa"] == 775.0
+    assert added.name not in {
+        x.variant for x in level_results([site], data_root=tmp_path, added_periods={})
+    }
+
+
 # --- the committed grid ------------------------------------------------------------------
 
 
@@ -209,7 +234,7 @@ def test_the_sites_are_configs_sites_and_the_grid_point_is_the_one_their_code_ta
 # --- the golden file (CT only) ------------------------------------------------------------
 
 GOLDEN = Path(__file__).parent / "golden" / "haslebacher2022.json"
-LEVEL_VARIANTS = {v.name for v in LEVEL_VARIANT_GRID}
+LEVEL_VARIANTS = {v.name for v in LEVEL_VARIANT_GRID + LEVEL_VARIANTS_ADDED}
 
 
 @pytest.mark.data
