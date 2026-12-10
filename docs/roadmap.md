@@ -30,7 +30,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K7` · **blocked** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · ticket: none yet
 
-- `K8` · **in-progress** · CT · ESO DIMM/MASS fetch for 2021–2025 · ticket: none yet
+- `K8` · **review** · CT · ESO DIMM/MASS fetch for 2021–2025 · PR [#184](https://github.com/rrweller/Astro-seeing/pull/184)
 
 - `K9b` · **in-progress** · CT · Priyatikanto at Timau: the 48-variant grid · [#110](https://github.com/rrweller/Astro-seeing/issues/110)
 
@@ -165,7 +165,7 @@ flowchart LR
   %% ---
   class K7 blocked
   %% ---
-  class K8 in-progress
+  class K8 review
   %% ---
   class K9b in-progress
   %% ---
