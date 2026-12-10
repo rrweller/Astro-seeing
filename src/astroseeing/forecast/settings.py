@@ -166,6 +166,9 @@ class RunRules:
     # one model in one area
     tick_fetch_budget_s: float
     model_fetch_budget_s: float
+    # each area's share of the tick (ticket #163, D133): the time an area may start
+    # downloads once the tick reaches it, kept back from the areas before it
+    area_fetch_reserve_s: float
 
 
 @dataclass(frozen=True)
@@ -259,9 +262,12 @@ def _parse_settings(raw: Any, source: str) -> ForecastSettings:
         fallback_after_main_failed_h=rr.number("fallback_after_main_failed_h", positive=True),
         tick_fetch_budget_s=rr.number("tick_fetch_budget_s", positive=True),
         model_fetch_budget_s=rr.number("model_fetch_budget_s", positive=True),
+        area_fetch_reserve_s=rr.number("area_fetch_reserve_s"),
     )
     if run_rules.model_fetch_budget_s > run_rules.tick_fetch_budget_s:
         raise rr.error("needs model_fetch_budget_s <= tick_fetch_budget_s")
+    if run_rules.area_fetch_reserve_s < 0:
+        raise rr.error("needs area_fetch_reserve_s >= 0")
     rr.done()
     al = root.node("alerts")
     alerts = Alerts(
@@ -303,6 +309,14 @@ def _parse_settings(raw: Any, source: str) -> ForecastSettings:
     )
     ps.done()
     root.done()
+    fetched = {p.area for p in places.values()}  # the tick fetches only these areas
+    kept_back = run_rules.area_fetch_reserve_s * (len(fetched) - 1)
+    if kept_back >= run_rules.tick_fetch_budget_s:
+        raise rr.error(
+            f"area_fetch_reserve_s ({run_rules.area_fetch_reserve_s:g}) x {len(fetched) - 1} "
+            f"later area(s) leaves the first area no time of tick_fetch_budget_s "
+            f"({run_rules.tick_fetch_budget_s:g})"
+        )
     return ForecastSettings(
         models=models,
         areas=areas,

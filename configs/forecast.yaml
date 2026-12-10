@@ -167,6 +167,11 @@ run_rules:
   # time for MEPS, IFS and Paranal; above GFS's paced ~100 s, so GFS, IFS and MEPS still
   # fetch a run in one tick on a fast host.
   model_fetch_budget_s: 240
+  # Each area's share (ticket #163, D133): an area may start downloads for this long once
+  # the tick reaches it, even after the shared budget is gone, and the areas before it
+  # stop this much earlier for each area after them. Kongsberg (first) stops at 360 s;
+  # Paranal (last) always gets at least 120 s, so a slow ICON-EU can't starve it.
+  area_fetch_reserve_s: 120
 
 # Alerts (D51 item 9, D52 item 10), all high priority.
 alerts:

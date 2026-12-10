@@ -93,8 +93,9 @@ class FetchedFile:
 @dataclass(frozen=True)
 class Deadline:
     """When a fetch stops starting steps (ticket #159, D132): ``at`` on ``clock``'s scale
-    (default ``time.monotonic``; tests pass a fake clock). A step once started is
-    finished, so a fetch runs over its deadline by at most one step."""
+    (default ``time.monotonic``; tests pass a fake clock). Adapters check it before each
+    step; ICON-EU, whose steps are 106 files, before each file, so a fetch runs over its
+    deadline by at most one step (one file for ICON-EU, ticket #163, D133)."""
 
     at: float
     clock: Callable[[], float] = time.monotonic
@@ -110,11 +111,19 @@ class Deadline:
         """This deadline, or ``seconds`` from now on the same clock if that comes first."""
         return Deadline(min(self.at, self.clock() + seconds), self.clock)
 
+    def for_area(self, reserve_s: float, areas_after: int) -> Deadline:
+        """An area's share of this (the tick's) deadline (ticket #163, D133): ``reserve_s``
+        earlier for each area still to come after it, but never less than ``reserve_s``
+        from now, so an area reached after the shared budget is gone still fetches."""
+        return Deadline(
+            max(self.at - reserve_s * areas_after, self.clock() + reserve_s), self.clock
+        )
+
 
 def stop_before(deadline: Deadline | None, step: int, not_reached: list[int]) -> bool:
     """Whether a fetch doesn't start ``step``: an earlier step wasn't started, or the
-    deadline has passed (ticket #159). Adapters call it once before each step, in order;
-    a step not started is added to ``not_reached``, once."""
+    deadline has passed (ticket #159). Adapters call it before each step, in order (ICON-EU
+    before each file, ticket #163); a step not started is added to ``not_reached``, once."""
     if not_reached or (deadline is not None and deadline.passed()):
         if step not in not_reached:
             not_reached.append(step)

@@ -9,10 +9,12 @@ didn't answer the tick's first check isn't asked at all, so an outage costs no t
 Every try of every step is recorded in ``forecast_step_tries``; a step the deadline kept
 the adapter from starting gets no try and waits for a later tick.
 
-Once every step has had a try, a tick that fetched new steps reads, verifies and stores
-the run from **all** its fetched files, so a partial run counts for its verified steps
-at once and gains the others as their retries succeed. A run part-way through its first
-tries (a slow host) isn't processed until it has them all. Its raw files stay on
+Once every step has had a try, and in a tick that left none of its ready steps for later,
+a run with steps fetched and not yet processed (in this tick or an earlier slice) is
+read, verified and stored from **all** its fetched files, so a partial run counts for its
+verified steps at once and gains the others as their retries succeed. A run part-way
+through its tries (a slow host, ticket #159, or retries in slices, ticket #163) is
+processed once, when its slices are done, not after each one. Its raw files stay on
 ``/staging`` while a step still has tries left, and go once the run is final (every step
 fetched or out of tries), always after its stored values have been read back and checked
 (D51 item 5). A failed run keeps its raw files (for the fix, D51 item 8) until it would
@@ -85,7 +87,9 @@ class RunWork:
         self, model: Model, area: Area, places: list[Place], pick: HostPick
     ) -> list[dict]:
         """Record the newest published run, then work every open run of the model in
-        the area, newest first; return one entry per run whose state changed."""
+        the area, oldest first, so a slow run is finished rather than abandoned when a
+        newer one completes (ticket #163, D133); return one entry per run whose state
+        changed."""
         rec = self.records
         if pick.newest is not None:
             have = rec.newest(model.id, area.id)
@@ -94,26 +98,45 @@ class RunWork:
         out = []
         # one budget for all of this model's runs in this area, and never past the tick's
         deadline = self.fetch_until.sooner(self.settings.run_rules.model_fetch_budget_s)
-        for run in rec.runs_in(model.id, area.id, OPEN_STATES):
-            status = step_status(run.steps_expected, rec.tries(run.id), self.settings.run_rules)
-            if run.state == "partial" and status.final:
-                continue  # done: out of tries for its missing steps
-            complete = rec.latest(model.id, area.id, states=("processed",))
-            why = abandon_reason(
-                run.run_time,
-                model,
-                self.settings.run_rules,
-                self.now,
-                None if complete is None else complete.run_time,
-            )
-            if why is not None:
-                out.append(self._abandon(run, model, area, status, why))
+        for run in self._open_runs(model, area):  # oldest first (ticket #163)
+            if self._done(run):
+                continue  # partial and out of tries for its missing steps
+            abandoned = self._abandon_if_due(run, model, area)
+            if abandoned is not None:
+                out.append(abandoned)
                 continue
             changed = self._work_run(run, model, area, places, pick, deadline)
             if changed is not None:
                 out.append(changed)
+        # oldest first, a newer run can complete after an older one was worked: give the
+        # older one up in the same tick, as when newest went first (D79 item 5)
+        for run in self._open_runs(model, area):
+            abandoned = None if self._done(run) else self._abandon_if_due(run, model, area)
+            if abandoned is not None:
+                out.append(abandoned)
         self._sweep_failed(model, area)
         return out
+
+    def _open_runs(self, model: Model, area: Area) -> list[ForecastRun]:
+        runs = self.records.runs_in(model.id, area.id, OPEN_STATES)
+        return sorted(runs, key=lambda r: r.run_time)
+
+    def _done(self, run: ForecastRun) -> bool:
+        """A partial run out of tries for its missing steps: nothing more to do."""
+        status = step_status(
+            run.steps_expected, self.records.tries(run.id), self.settings.run_rules
+        )
+        return run.state == "partial" and status.final
+
+    def _abandon_if_due(self, run: ForecastRun, model: Model, area: Area) -> dict | None:
+        """Abandon ``run`` if the run rules say so now (D51 item 7, D79 item 5)."""
+        rec, rules = self.records, self.settings.run_rules
+        status = step_status(run.steps_expected, rec.tries(run.id), rules)
+        complete = rec.latest(model.id, area.id, states=("processed",))
+        why = abandon_reason(
+            run.run_time, model, rules, self.now, None if complete is None else complete.run_time
+        )
+        return None if why is None else self._abandon(run, model, area, status, why)
 
     # -- one run --------------------------------------------------------------------
     def _work_run(
@@ -129,14 +152,14 @@ class RunWork:
         ref = RunRef(model.id, run.run_time)
         dest = self.raw_dir(ref, area.id)
         steps = run.steps_expected
-        new, tried = [], False
+        tried, waiting = False, False
         ready = (
             [] if pick.adapter is None else ready_steps(steps, rec.tries(run.id), rules, self.now)
         )
         if ready and deadline.passed():
             log.info("%s %s %s: the fetch budget is used up; %d step(s) wait for a later tick",
                      model.id, area.id, ref.label, len(ready))  # fmt: skip
-            ready = []
+            ready, waiting = [], True
         if ready and not self._enough_disk(ref):
             ready = []
         if ready:
@@ -148,9 +171,10 @@ class RunWork:
                 return self._fail(run.id, ref, area, places, str(e))
             except Exception as e:  # recorded and logged, never left half-done
                 return self._fail(run.id, ref, area, places, f"fetch error: {e!r}")
-            for f in got.files:  # a failed step's other files too: fetched again whole
+            for f in got.files:  # a failed or cut-off step's files too (kept, ticket #163)
                 rec.add_file(run.id, f, at=self.now)
             if got.not_reached:
+                waiting = True
                 log.info("%s %s %s: fetch budget reached; %d of %d step(s) wait for a later "
                          "tick", model.id, area.id, ref.label, len(got.not_reached),
                          len(ready))  # fmt: skip
@@ -166,8 +190,6 @@ class RunWork:
                     continue  # not started before the deadline: no try (ticket #159)
                 why = got.missing_steps.get(step)
                 rec.add_try(run.id, step, pick.host, self.now, why)
-                if why is None:
-                    new.append(step)
             if got.missing_steps:
                 log.info(  # the adapter has logged each error itself
                     "%s %s %s: %d of %d steps tried on %s failed this tick",
@@ -176,9 +198,15 @@ class RunWork:
 
         status = step_status(steps, rec.tries(run.id), rules)
         run = rec.get(run.id)
-        if status.untried and run.state not in ("fetched", "verified"):
-            return None  # processed once every step has had a try (ticket #159)
-        if new or run.state in ("fetched", "verified") or (tried and status.final):
+        if (status.untried or waiting) and run.state not in ("fetched", "verified"):
+            # processed once every step has had a try (ticket #159), and not in a tick
+            # that left ready steps for later: once, when the slices are done (#163)
+            return None
+        if (
+            _unprocessed(rec.tries(run.id), run.steps_verified)
+            or run.state in ("fetched", "verified")
+            or (tried and status.final)
+        ):  # steps fetched in this tick or an earlier slice, and not yet processed (#163)
             return self._process(run, ref, area, places, status, dest)
         if tried and run.state == "partial":  # a retry failed: keep the reasons current
             merged = {
@@ -415,6 +443,14 @@ class RunWork:
             "state": state,
             "error": error,
         }
+
+
+def _unprocessed(tries: Mapping[int, list], verified: Mapping[str, str] | None) -> set[int]:
+    """The steps whose latest try got them but that the run's last processing didn't
+    have (no verdict, or ``not fetched``): fetched in this tick or an earlier slice. A
+    step processing judged (``ok``, or e.g. ``NaN in …``) isn't processed again for it."""
+    judged = {int(s) for s, why in (verified or {}).items() if not why.startswith("not fetched")}
+    return {s for s, ts in tries.items() if ts and ts[-1].error is None} - judged
 
 
 def _delete_files(files: tuple[FetchedFile, ...] | list[FetchedFile], dest: Path) -> set[str]:

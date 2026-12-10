@@ -17,7 +17,7 @@ import json
 import pytest
 
 from astroseeing.forecast.settings import load_settings
-from astroseeing.forecast.sources import FetchResult, RunRef
+from astroseeing.forecast.sources import Deadline, FetchResult, RunRef
 from astroseeing.forecast.sources.gfs import FILTERS
 from astroseeing.forecast.verify import ForecastRecords
 
@@ -171,7 +171,8 @@ def test_the_shared_tick_budget_runs_from_the_ticks_start(tmp_path, ephemeris):
     """``tick_fetch_budget_s`` counts from the tick's start, so the publish check's two
     index requests (two seconds here) come off it: with both budgets at 10 s, steps
     start at 2, 4, 6 and 8 s, four steps instead of the five a model budget alone gives."""
-    w = slow_world(tmp_path, ephemeris, budget_s=10, **{"run_rules.tick_fetch_budget_s": 10})
+    w = slow_world(tmp_path, ephemeris, budget_s=10, **{"run_rules.tick_fetch_budget_s": 10,
+                   "run_rules.area_fetch_reserve_s": 0})  # fmt: skip
     try:
         w.at(START)
         assert sorted(tries(w)) == [0, 1, 2, 3]
@@ -183,7 +184,8 @@ def test_the_shared_tick_budget_runs_from_the_ticks_start(tmp_path, ephemeris):
 def test_a_tick_whose_budget_is_gone_records_no_attempt_and_no_try(tmp_path, ephemeris):
     """Ticket #159 item 2: the publish check alone uses up a 1 s budget, so the run is
     seen but nothing is fetched: no try, no attempt, and the next tick starts it."""
-    w = slow_world(tmp_path, ephemeris, budget_s=1, **{"run_rules.tick_fetch_budget_s": 1})
+    w = slow_world(tmp_path, ephemeris, budget_s=1, **{"run_rules.tick_fetch_budget_s": 1,
+                   "run_rules.area_fetch_reserve_s": 0})  # fmt: skip
     try:
         w.at(START)
         run = w.run(6)
@@ -224,10 +226,12 @@ def test_a_fetch_that_starts_no_step_counts_no_attempt(tmp_path, ephemeris):
         w.close()
 
 
-def test_a_sliced_run_is_abandoned_once_the_newer_run_is_complete(tmp_path, ephemeris):
-    """Newest first, as before: the 00z run gets five steps at 03:45; from 09:45 the 06z
-    run takes each tick's budget until it is processed, and then the 00z run, still
-    part-way through, is abandoned: raw files deleted, nothing stored for it."""
+def test_the_older_open_run_is_finished_first_so_neither_is_abandoned(tmp_path, ephemeris):
+    """Ticket #163 item 4 (D133): a model's open runs are worked oldest first. The 00z run
+    gets five steps at 03:45; from 09:45 the 06z run is out too, and the 00z run takes
+    each tick's budget until it is processed; then the 06z run is fetched. Newest first
+    (D132) left the old run waiting until the new one completed, then abandoned it, which
+    restarts F1's 28-night count (D92 item 2.5; three such runs on 2026-12-09)."""
     run00 = RunRef("gfs", DAY)
     publish = [
         (DAY + dt.timedelta(hours=3, minutes=40), run00, retime_samples(tmp_path / "s00", 0)),
@@ -240,26 +244,101 @@ def test_a_sliced_run_is_abandoned_once_the_newer_run_is_complete(tmp_path, ephe
         w.at(DAY + dt.timedelta(hours=3, minutes=45))
         assert sorted(tries(w, 0)) == [0, 1, 2, 3, 4]
         t, states = START, []
-        for _ in range(20):
+        for _ in range(30):
             states += [(r["run_time"][11:13], r["state"]) for r in w.at(t).runs]
             if w.run(6)["state"] == "processed":
                 break
-            assert w.run(0)["state"] == "fetching"  # waiting, untouched, while 06z is sliced
-            assert sorted(tries(w, 0)) == [0, 1, 2, 3, 4]
+            if w.run(0)["state"] != "processed":
+                assert tries(w, 6) == {}  # untouched while the 00z run is sliced
             t += TICK
-        assert states == [("06", "processed"), ("00", "abandoned")]
-        assert sorted(tries(w, 0)) == [0, 1, 2, 3, 4]  # no more tries for the old run
-        r00 = w.run(0)
-        why = "the newer run 2026-11-26T06Z is complete"
-        assert r00["state"] == "abandoned" and r00["last_error"] == f"abandoned: {why}"
-        assert (
-            json.loads(r00["steps_verified"])["4"]
-            == f"abandoned ({why}): fetched, not yet processed"
-        )
-        assert not any(w.paths.root.rglob("*.grb2"))
-        assert not (w.paths.places / "kongsberg" / "2026-11-26" / "gfs-20261126T00Z.json").exists()
+        assert states == [("00", "processed"), ("06", "processed")]
+        assert {s: len(ts) for s, ts in tries(w, 0).items()} == dict.fromkeys(range(49), 1)
     finally:
         w.close()
+
+
+def test_a_run_whose_steps_all_failed_is_not_processed_after_each_retry_slice(tmp_path, ephemeris):
+    """Ticket #163 item 2 (D133), the 2026-12-09 06z case: one tick tries every step and
+    all fail (there, a timeout on a run file); the retries then come in slices of five
+    steps a tick. The run is processed once, in the tick that reaches its last ready
+    step, not as partial after every slice (22 times on 2026-12-09, ~1-2 min each)."""
+    w = slow_world(tmp_path, ephemeris, budget_s=10)
+    w.server.fail(FILTERS["pgrb2"], status=503)
+    try:
+        w.fetch_clock = lambda: 0.0  # the first tick: every step tried, all fail
+        w.at(START)
+        assert set(tries(w)) == set(range(49)) and all(ts[0].error for ts in tries(w).values())
+        assert w.run(6)["state"] == "fetching"
+        w.server.restore()
+        w.fetch_clock = lambda: float(len(w.server.requests))
+        t, states = START + TICK, []
+        for _ in range(15):
+            states += [r["state"] for r in w.at(t).runs]
+            if w.run(6)["state"] == "processed":
+                break
+            assert w.run(6)["state"] == "fetching", states
+            t += TICK
+        assert states == ["processed"]
+        assert json.loads(w.run(6)["steps_verified"]) == {str(s): "ok" for s in range(49)}
+    finally:
+        w.close()
+
+
+def test_steps_fetched_in_earlier_slices_are_processed_when_the_last_slice_fails(
+    tmp_path, ephemeris
+):
+    """Ticket #163 item 2 (D133), from review: every step fails once; the next tick
+    fetches 48 of them and leaves step 48 for later; the tick after tries step 48 and it
+    fails. The 48 steps fetched earlier are processed then, as partial, without waiting
+    an hour for step 48's last try: processing goes by the steps fetched and not yet
+    processed, not only by the steps fetched in this tick."""
+    w = slow_world(tmp_path, ephemeris, budget_s=96)
+    w.server.fail(FILTERS["pgrb2"], status=503)
+    try:
+        w.fetch_clock = lambda: 0.0
+        w.at(START)
+        w.server.restore()
+        w.fetch_clock = lambda: float(len(w.server.requests))
+        w.at(START + TICK)
+        assert w.run(6)["state"] == "fetching" and len(tries(w)[48]) == 1
+        w.server.fail(FILTERS["pgrb2"], status=503, contains="pgrb2.0p25.f048")
+        report = w.at(START + 2 * TICK)
+        assert [r["state"] for r in report.runs] == ["partial"]
+        verified = json.loads(w.run(6)["steps_verified"])
+        assert sum(v == "ok" for v in verified.values()) == 48
+        assert verified["48"].startswith("not fetched: try 2 of 5 failed")
+    finally:
+        w.close()
+
+
+@pytest.mark.parametrize(("reserve_s", "steps"), [(0, []), (6, [0])])
+def test_an_area_gets_its_reserve_from_when_the_tick_reaches_it(
+    tmp_path, ephemeris, reserve_s, steps
+):
+    """Ticket #163 item 3 (D133): the publish check (two requests, 2 s on this clock) uses
+    up the whole 2 s shared budget, so alone the tick starts nothing. With a 6 s reserve
+    the area may start downloads until 6 s after the tick reached it; the model's own 2 s
+    budget from when it is reached (at 2 s) then lets one step start. On the CT this is
+    what keeps Paranal, the last area, from being starved for a whole run (IFS paranal
+    00z, 2026-12-09: 17 ticks with nothing, then abandoned)."""
+    w = slow_world(tmp_path, ephemeris, budget_s=2, **{"run_rules.tick_fetch_budget_s": 2,
+                   "run_rules.area_fetch_reserve_s": reserve_s})  # fmt: skip
+    try:
+        w.at(START)
+        assert sorted(tries(w)) == steps
+    finally:
+        w.close()
+
+
+def test_an_earlier_area_stops_early_to_leave_the_reserve_to_those_after_it():
+    """Known answer for ``Deadline.for_area``: tick deadline at 480 s, reserve 120 s."""
+    now = [10.0]
+    tick = Deadline(480.0, lambda: now[0])
+    assert tick.for_area(120, areas_after=1).at == 360.0  # Kongsberg, Paranal after it
+    assert tick.for_area(120, areas_after=0).at == 480.0  # Paranal, last
+    now[0] = 600.0  # Paranal reached after the shared budget is gone
+    assert tick.for_area(120, areas_after=0).at == 720.0
+    assert tick.for_area(0, areas_after=0).passed()  # no reserve: gone, as before (D132)
 
 
 @pytest.mark.slow  # ~1 min: the 5197 files of an ICON-EU run from the fake DWD
@@ -283,8 +362,8 @@ def test_a_slow_icon_eu_run_takes_several_ticks_each_within_the_budget(tmp_path,
         runs = {r["model"]: r for r in w.runs()}
         icon = runs["icon_eu"]
         assert icon["state"] == "processed" and icon["attempts"] == len(reports) > 1
-        one_step = 106
-        assert all(n <= rules.model_fetch_budget_s + one_step + 3 for n in icon_files)
+        # the deadline is checked before each file (ticket #163): one file over, at most
+        assert all(n <= rules.model_fetch_budget_s + 1 for n in icon_files), icon_files
         assert all(r.skipped is None and r.set_id is not None for r in reports)
         assert all(r.published for r in reports), [r.published for r in reports]
         states = [r["state"] for rep in reports for r in rep.runs if r["model"] == "icon_eu"]

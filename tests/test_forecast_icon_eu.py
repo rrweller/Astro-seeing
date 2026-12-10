@@ -147,20 +147,43 @@ def test_without_the_ground_or_the_cell_centres_no_step_is_fetched(dwd, tmp_path
     ]
 
 
-def test_steps_not_started_by_the_deadline_are_not_reached_and_not_asked_for(dwd, tmp_path):
-    """Ticket #159: the deadline is checked before each step, so a step once started is
-    finished (one step is the granularity, D132) and the steps after it are returned as
-    not reached, neither fetched nor missing."""
+def test_a_step_cut_off_by_the_deadline_is_not_reached_and_resumes_next_time(dwd, tmp_path):
+    """Ticket #163 (D133): the deadline is checked before each file, not each step, so a
+    slow DWD can't hold a tick for a whole step (up to 21 min on 2026-12-09). The step cut
+    off part-way and the steps after it are not reached, neither fetched nor missing; the
+    files it got are in the result, and the next fetch, holding them, asks only for the
+    rest: no file is downloaded twice."""
     icon = adapter_for(dwd)
     plan = icon.file_plan(RUN, (0, 1, 2))
     for f in plan:
         dwd.route(f.path, b"x")
-    # one second a file on the fake clock; the deadline passes during step 0
+    # one second a file on the fake clock: the deadline passes after the 50th request,
+    # the 3 run files and 47 of step 0's 106
     deadline = Deadline(at=50, clock=lambda: float(len(dwd.requests)))
-    fetched = icon.fetch(RUN, KONGSBERG, (0, 1, 2), tmp_path / "raw", deadline=deadline)
-    assert fetched.not_reached == (1, 2) and not fetched.missing_steps
-    assert fetched.fetched_steps == (0,)
-    assert [r.path for r in dwd.requests] == [f.path for f in plan if f.step in (None, 0)]
+    first = icon.fetch(RUN, KONGSBERG, (0, 1, 2), tmp_path / "raw", deadline=deadline)
+    assert first.not_reached == (0, 1, 2) and not first.missing_steps
+    assert first.fetched_steps == ()
+    assert [r.path for r in dwd.requests] == [f.path for f in plan[:50]]
+    assert len(first.files) == 50
+
+    held = frozenset(f.path for f in first.files)
+    dwd.requests.clear()
+    second = icon.fetch(RUN, KONGSBERG, (0, 1, 2), tmp_path / "raw", have=held)
+    assert second.fetched_steps == (0, 1, 2) and not second.not_reached
+    assert [r.path for r in dwd.requests] == [f.path for f in plan[50:]]
+    assert len(second.files) == len(plan) - 50
+
+
+def test_a_deadline_passing_between_steps_leaves_the_next_step_not_reached(dwd, tmp_path):
+    """Ticket #163: a deadline at the end of step 0 leaves step 0 whole and step 1 not
+    reached, as with the per-step check before (D132)."""
+    icon = adapter_for(dwd)
+    plan = icon.file_plan(RUN, (0, 1))
+    for f in plan:
+        dwd.route(f.path, b"x")
+    deadline = Deadline(at=3 + 106, clock=lambda: float(len(dwd.requests)))
+    fetched = icon.fetch(RUN, KONGSBERG, (0, 1), tmp_path / "raw", deadline=deadline)
+    assert fetched.fetched_steps == (0,) and fetched.not_reached == (1,)
     assert len(fetched.files) == 3 + 106
 
 
