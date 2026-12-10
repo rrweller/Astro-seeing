@@ -18,7 +18,7 @@
 
 Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions edit only the state word and the link, or delete the whole entry once the item is finished, per `docs/agents/session-handoff.md`; the blank lines between entries are deliberate.
 
-- `C18` · **in-progress** · cloud · Cross-validation, scoring, freeze file, held-out run guards, report tables · [#120](https://github.com/rrweller/Astro-seeing/issues/120)
+- `C18` · **review** · cloud · Cross-validation, scoring, freeze file, held-out run guards, report tables · [#120](https://github.com/rrweller/Astro-seeing/issues/120), PR [#178](https://github.com/rrweller/Astro-seeing/pull/178)
 
 - `C23` · **in-progress** · cloud · Cloud at a site, on the site model series · [#134](https://github.com/rrweller/Astro-seeing/issues/134)
 
@@ -173,7 +173,7 @@ flowchart LR
   classDef needsyou fill:#fb8f44,stroke:#bc4c00,color:#1f2328
   classDef blocked fill:#ffebe9,stroke:#cf222e,color:#1f2328
   %% Status lines: one per item, each followed by a `%% ---` spacer. Sessions change only the last word.
-  class C18 in-progress
+  class C18 review
   %% ---
   class C23 in-progress
   %% ---
