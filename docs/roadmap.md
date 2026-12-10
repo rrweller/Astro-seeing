@@ -22,7 +22,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C15` · **review** · cloud · Calibration matching: hour values, matched hours, Nights, counts and reasons · [#117](https://github.com/rrweller/Astro-seeing/issues/117) · PR [#165](https://github.com/rrweller/Astro-seeing/pull/165)
 
-- `C16` · **in-progress** · cloud · Site model series: the product estimator and its height table · [#118](https://github.com/rrweller/Astro-seeing/issues/118)
+- `C16` · **review** · cloud · Site model series: the product estimator and its height table · [#118](https://github.com/rrweller/Astro-seeing/issues/118) · PR [#166](https://github.com/rrweller/Astro-seeing/pull/166)
 
 - `C17` · **blocked** · cloud · The committed split file and the fit (you merge its PR) · [#119](https://github.com/rrweller/Astro-seeing/issues/119)
 
@@ -216,7 +216,7 @@ flowchart LR
   %% ---
   class C15 review
   %% ---
-  class C16 inprogress
+  class C16 review
   %% ---
   class C17 blocked
   %% ---
