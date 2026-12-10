@@ -104,6 +104,38 @@ def write_pl_store(
     return write_store_atomic(Path(path), prepare(dec, cells), attrs).path
 
 
+def write_sl_store(
+    path: Path,
+    *,
+    times: np.ndarray,
+    lat: Sequence[float],
+    lon: Sequence[float],
+    fields: dict[str, Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray]],
+    cells: np.ndarray | None = None,
+) -> Path:
+    """A single-level store: ``fields[short_name](t_unix, lat, lon)`` → values, stored
+    float32 under ERA5's short names (``tcc``, ``2t``, ``blh`` …) as the ingest does."""
+    t = np.asarray(times, "datetime64[s]").astype(np.int64).astype(np.float64)[:, None, None]
+    la = np.asarray(lat, float)[None, :, None]
+    lo = np.asarray(lon, float)[None, None, :]
+    shape = (t.shape[0], la.shape[1], lo.shape[2])
+    data = {
+        name: np.ascontiguousarray(
+            np.broadcast_to(np.asarray(fn(t, la, lo), dtype=np.float64), shape), np.float32
+        )
+        for name, fn in fields.items()
+    }
+    dec = DecodedGrib(
+        times=np.asarray(times, "datetime64[s]"),
+        levels=None,
+        lat=np.asarray(lat, dtype=np.float64),
+        lon=np.asarray(lon, dtype=np.float64),
+        data=data,
+    )
+    attrs = {"layout": "cells" if cells is not None else "grid"}
+    return write_store_atomic(Path(path), prepare(dec, cells), attrs).path
+
+
 def write_static_store(
     path: Path,
     *,
