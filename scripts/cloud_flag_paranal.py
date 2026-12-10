@@ -1,0 +1,462 @@
+"""Build the Paranal cloud flag from ESO's stored LHATPRO rows (roadmap K10c, ticket #138,
+D122; method in docs/research/paranal-cloud-flag.md, code in astroseeing.experiments.cloudflag).
+
+Usage:
+    python -I scripts/cloud_flag_paranal.py <manifest copy> <out.json> [--figures DIR]
+        [--write-store]
+
+Take the manifest copy first (no sqlite3 CLI on the CT):
+    sqlite3.connect("file:<manifest>?mode=ro", uri=True).backup(sqlite3.connect(copy))
+
+Reads the three radiometer tables' bulk fetches for 2021, 2023 and 2025 (each file's
+SHA-256 checked against the manifest by ``eso.read_stored``), flags every hour per
+radiometer and year, combines the radiometers, and runs the check on even-numbered
+Nights. Writes the JSON summary (and figures). With ``--write-store`` it also writes the
+hourly store once under $ASTRO_DATA_ROOT/validation/cloud-flag/, and refuses to unless
+the combined check lies in 50-70% (D69 item 2: outside it, Riley decides).
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import logging
+import sqlite3
+import sys
+from pathlib import Path
+
+import numpy as np
+
+from astroseeing.download.eso import _record_from_row, read_stored
+from astroseeing.experiments import cloudflag as cf
+from astroseeing.experiments.scores import ClearCloudyTable
+from astroseeing.solar.sun import SunTable, load_ephemeris, solar_altitude_deg
+
+log = logging.getLogger("cloud_flag_paranal")
+
+YEARS = (2021, 2023, 2025)
+RADIOMETERS = (1, 2, 3)
+LAT, LON = -24.63, -70.40  # configs/sites.yaml haslebacher2022.paranal; configs/eso.yaml
+DARK_DEG = -18.0
+CHECK_BAND = (0.50, 0.70)
+SHIFTS = (-2.0, -1.0, 0.0, 1.0, 2.0)
+STORE_NAME = "paranal-lhatpro_2021-2023-2025_v1.zarr"
+ESO_CREDIT = (
+    "Sky temperature, water vapour and liquid water path: ESO (European Southern "
+    "Observatory) ambient-conditions database, LHATPRO radiometers at Paranal, ESO Science "
+    "Archive Facility; © ESO, CC BY 4.0. The hourly clear/cloudy flag is computed by this "
+    "project from ESO's rows."
+)
+
+
+def _records(db: sqlite3.Connection, radiometer: int, year: int):
+    db.row_factory = sqlite3.Row
+    return [
+        _record_from_row(r)
+        for r in db.execute(
+            "SELECT * FROM eso_fetches WHERE table_key=? AND purpose='bulk' "
+            "AND start_utc >= ? AND start_utc < ? ORDER BY start_utc, fetch_no",
+            (f"paranal-lhatpro-{radiometer}", f"{year}-01-01", f"{year + 1}-01-01"),
+        )
+    ]
+
+
+def _sun(table: SunTable, times: np.ndarray) -> np.ndarray:
+    unix = np.asarray(times, "datetime64[s]").astype(np.int64).astype(float)
+    gha, dec = table.at(unix)
+    return solar_altitude_deg(LAT, LON, gha, dec)
+
+
+def _check(hours, labels, **kw) -> dict:
+    r = cf.night_check(hours, labels, lon_deg=LON, **kw)
+    return {
+        "nights": r.nights,
+        "clear_nights": r.clear_nights,
+        "under_half": r.under_half,
+        "share": r.share,
+    }
+
+
+def _concat(rows: list[cf.Rows]) -> cf.Rows:
+    return cf.Rows(
+        *(np.concatenate([getattr(r, f) for r in rows]) for f in cf.Rows.__dataclass_fields__)
+    )
+
+
+def run(manifest: Path, out: Path, figures: Path | None, write_store: bool) -> int:
+    db = sqlite3.connect(f"file:{manifest}?mode=ro", uri=True)
+    eph, ts = load_ephemeris()
+    summary: dict = {"inputs": {}, "files": {}, "radiometer_years": {}, "coverage": {}, "check": {}}
+    flags: dict[tuple[int, int], cf.RadiometerFlag] = {}
+    hours_by_year: dict[int, np.ndarray] = {}
+    rows_by: dict[tuple[int, int], cf.Rows] = {}
+    for year in YEARS:
+        sun = SunTable.build(
+            dt.datetime(year - 1, 12, 31, tzinfo=dt.UTC),
+            dt.datetime(year + 1, 1, 2, tzinfo=dt.UTC),
+            eph,
+            ts,
+        )
+        hours = np.arange(f"{year}-01-01T00", f"{year + 1}-01-01T00", dtype="datetime64[h]")
+        hours = hours.astype("datetime64[s]")
+        hours_by_year[year] = hours
+        hour_sun = _sun(sun, hours)
+        dark = hour_sun < DARK_DEG
+        for rid in RADIOMETERS:
+            key = f"R{rid}-{year}"
+            parts, month_counts = [], {}
+            for rec in _records(db, rid, year):
+                parsed = read_stored(rec)
+                r, counts = cf.rows_from_eso(parsed)
+                parts.append(r)
+                month = rec.start.strftime("%Y-%m")
+                cols = rec.counts.get("columns", {})
+                month_counts[month] = {
+                    "fetch_id_sha256": rec.sha256,
+                    "rows": rec.counts.get("rows"),
+                    "empty": {c: v.get("missing", 0) for c, v in cols.items()},
+                    "flag_rows": counts,
+                }
+                summary["inputs"].setdefault(f"paranal-lhatpro-{rid}", []).append(
+                    {
+                        "path": str(rec.path),
+                        "sha256": rec.sha256,
+                        "fetch_no": rec.fetch_no,
+                        "month": month,
+                    }
+                )
+            summary["files"][key] = month_counts
+            rows = _concat(parts) if parts else None
+            cov_rows = 0
+            if rows is not None and rows.times.size:
+                rows_by[(rid, year)] = rows
+                k = np.floor((rows.times - (hours[0] - cf.HALF_HOUR)) / np.timedelta64(3600, "s"))
+                k = k.astype(np.int64)
+                k = k[(k >= 0) & (k < hours.size)]
+                has = np.zeros(hours.size, bool)
+                has[k] = True
+                cov_rows = int((has & dark).sum())
+            summary["coverage"][key] = {
+                "dark_hours": int(dark.sum()),
+                "dark_hours_with_a_row": cov_rows,
+                "share": cov_rows / int(dark.sum()),
+            }
+            if rows is None or rows.times.size < 1000:
+                summary["radiometer_years"][key] = {
+                    "flagged": False,
+                    "rows": 0 if rows is None else int(rows.times.size),
+                }
+                continue
+            try:
+                f = cf.flag_radiometer(
+                    rows, _sun(sun, rows.times), hours[0], hours.size, hour_sun, LON
+                )
+            except ValueError as e:
+                log.warning("%s: no flag: %s", key, e)
+                summary["radiometer_years"][key] = {"flagged": False, "error": str(e)}
+                continue
+            flags[(rid, year)] = f
+            labelled_dark = int(((f.labels != cf.NO_DATA) & dark).sum())
+            summary["coverage"][key]["dark_hours_labelled"] = labelled_dark
+            summary["coverage"][key]["labelled_share"] = labelled_dark / int(dark.sum())
+            summary["radiometer_years"][key] = {
+                "flagged": True,
+                "rows": int(rows.times.size),
+                "envelope": {
+                    "a_degC": f.envelope.a,
+                    "b_degC_per_mm": f.envelope.b,
+                    "sigma_degC": f.envelope.sigma,
+                    "rows_kept": f.envelope.n_rows,
+                },
+                "thresholds": {
+                    "level_degC": f.thresholds.level,
+                    "spread_degC": f.thresholds.spread,
+                    "lwp_g_m2": f.lwp_threshold,
+                },
+                "counts": f.counts,
+            }
+        summary["coverage"][f"year-{year}"] = {"dark_hours": int(dark.sum())}
+
+    # Combined flag per year, and the check on even-numbered Nights.
+    combined: dict[int, tuple[np.ndarray, np.ndarray]] = {}
+    for year in YEARS:
+        hours = hours_by_year[year]
+        stack = [
+            flags[(r, year)].labels
+            if (r, year) in flags
+            else np.full(hours.size, cf.NO_DATA, np.int8)
+            for r in RADIOMETERS
+        ]
+        combined[year] = cf.combine(np.stack(stack))
+    all_hours = np.concatenate([hours_by_year[y] for y in YEARS])
+    all_label = np.concatenate([combined[y][0] for y in YEARS])
+    all_reason = np.concatenate([combined[y][1] for y in YEARS])
+    names = {
+        int(cf.NONE): "none",
+        int(cf.AGREE): "agree",
+        int(cf.SINGLE): "single",
+        int(cf.DISAGREE): "disagree",
+    }
+    summary["combine_reasons"] = {
+        str(y): {names[k]: int((combined[y][1] == k).sum()) for k in names} for y in YEARS
+    }
+    summary["combine_reasons_night_hours"] = {}
+    for y in YEARS:
+        night = np.zeros(hours_by_year[y].size, bool)
+        for r in RADIOMETERS:
+            if (r, y) in flags:
+                night |= flags[(r, y)].night
+        summary["combine_reasons_night_hours"][str(y)] = {
+            names[k]: int(((combined[y][1] == k) & night).sum()) for k in names
+        }
+
+    def shifted(shift: float) -> np.ndarray:
+        out = []
+        for y in YEARS:
+            hours = hours_by_year[y]
+            stack = [
+                flags[(r, y)].labels_at(shift)
+                if (r, y) in flags
+                else np.full(hours.size, cf.NO_DATA, np.int8)
+                for r in RADIOMETERS
+            ]
+            out.append(cf.combine(np.stack(stack))[0])
+        return np.concatenate(out)
+
+    check = summary["check"]
+    check["combined_even"] = _check(all_hours, all_label)
+    check["combined_even_hours_00_07"] = _check(all_hours, all_label, utc_hours=tuple(range(8)))
+    check["combined_even_by_year"] = {
+        str(y): _check(hours_by_year[y], combined[y][0]) for y in YEARS
+    }
+    check["combined_even_shift_degC"] = {f"{s:+.0f}": _check(all_hours, shifted(s)) for s in SHIFTS}
+    check["per_radiometer_even"] = {
+        f"R{r}-{y}": _check(hours_by_year[y], flags[(r, y)].labels) for (r, y) in sorted(flags)
+    }
+    share = check["combined_even"]["share"]
+    check["band"] = list(CHECK_BAND)
+    check["passed"] = share is not None and CHECK_BAND[0] <= share <= CHECK_BAND[1]
+
+    # Liquid water as a second signal: disagreement with the flag on even Nights.
+    lwp = {}
+    for (r, y), f in sorted(flags.items()):
+        even = ~f.odd
+        t = ClearCloudyTable.from_labels(cf.as_text(f.lwp[even]), cf.as_text(f.labels[even]))
+        both = t.n
+        lwp[f"R{r}-{y}"] = {
+            "table": t.counts,
+            "hours_both_labelled": both,
+            "disagreement_rate": (t.counts["false_clear"] + t.counts["missed_clear"]) / both
+            if both
+            else None,
+        }
+    summary["lwp_vs_flag_even"] = lwp
+
+    out.write_text(json.dumps(summary, indent=1, default=float))
+    log.info("check (even Nights, combined): %s", check["combined_even"])
+    if figures is not None:
+        _figures(figures, flags, rows_by, hours_by_year, combined, check)
+    if write_store:
+        if not check["passed"]:
+            log.error("check outside %s: no store written (D69 item 2: Riley decides)", CHECK_BAND)
+            return 1
+        _write_store(flags, hours_by_year, all_hours, all_label, all_reason, summary, manifest)
+    return 0
+
+
+def _write_store(flags, hours_by_year, all_hours, all_label, all_reason, summary, manifest) -> None:
+    from astroseeing.ingest.store import Prepared, write_store_atomic
+    from astroseeing.paths import Paths
+    from astroseeing.provenance import provenance
+    from astroseeing.qc import QCCounts
+
+    n = all_hours.size
+    data: dict[str, np.ndarray] = {"label": all_label, "combine_reason": all_reason}
+    for r in RADIOMETERS:
+        cols = {
+            "label": [],
+            "excess": [],
+            "spread": [],
+            "n_rows": [],
+            "water_vapour": [],
+            "liquid_water_path": [],
+            "lwp_label": [],
+            "suspect": [],
+            "night": [],
+        }
+        for y in YEARS:
+            m = hours_by_year[y].size
+            f = flags.get((r, y))
+            if f is None:
+                cols["label"].append(np.full(m, cf.NO_DATA, np.int8))
+                cols["lwp_label"].append(np.full(m, cf.NO_DATA, np.int8))
+                for c in ("excess", "spread", "water_vapour", "liquid_water_path"):
+                    cols[c].append(np.full(m, np.nan, np.float32))
+                cols["n_rows"].append(np.zeros(m, np.int32))
+                cols["suspect"].append(np.zeros(m, np.int8))
+                cols["night"].append(np.zeros(m, np.int8))
+                continue
+            s = f.stats
+            cols["label"].append(f.labels)
+            cols["lwp_label"].append(f.lwp)
+            cols["excess"].append(s.excess.astype(np.float32))
+            cols["spread"].append(s.spread.astype(np.float32))
+            cols["water_vapour"].append(s.water_vapour.astype(np.float32))
+            cols["liquid_water_path"].append(s.liquid_water_path.astype(np.float32))
+            cols["n_rows"].append(s.n_rows.astype(np.int32))
+            cols["suspect"].append(f.suspect.astype(np.int8))
+            cols["night"].append(f.night.astype(np.int8))
+        for c, parts in cols.items():
+            data[f"{c}_r{r}"] = np.concatenate(parts)
+    times = all_hours.astype("datetime64[s]").astype(np.int64)
+    prep = Prepared(dims=("time",), coords={"time": (("time",), times)}, data=data, qc=QCCounts())
+    sha = hashlib.sha256(Path(manifest).read_bytes()).hexdigest()
+    attrs = {
+        "title": "Paranal hourly cloud flag from ESO LHATPRO zenith sky temperature",
+        "labels": {"clear": 0, "cloudy": 1, "no_data": -1},
+        "combine_reason": {"none": 0, "agree": 1, "single": 2, "disagree": 3},
+        "hour_window": "[hh-0:30, hh+0:30) UTC, row mid-times",
+        "method": "docs/research/paranal-cloud-flag.md; D122",
+        "units": {
+            "excess": "degC",
+            "spread": "degC",
+            "water_vapour": "mm",
+            "liquid_water_path": "g/m2",
+        },
+        "radiometer_years": summary["radiometer_years"],
+        "check": summary["check"],
+        "credit": ESO_CREDIT,
+        "licence": "CC-BY-4.0 (ESO data)",
+        "provenance": provenance(
+            {
+                "years": YEARS,
+                "radiometers": RADIOMETERS,
+                "lat": LAT,
+                "lon": LON,
+                "min_rows": cf.MIN_ROWS,
+                "k_level": cf.K_LEVEL,
+                "k_spread": cf.K_SPREAD,
+                "clip_sigma": cf.CLIP_SIGMA,
+                "night_sun_deg": cf.NIGHT_SUN_DEG,
+                "suspect": [cf.SUSPECT_HALF_WINDOW, cf.SUSPECT_QUANTILE, cf.SUSPECT_MIN_ROWS],
+            },
+            manifest_ids={"eso_inputs": summary["inputs"], "manifest_copy_sha256": sha},
+        ),
+    }
+    final = Paths.from_env().data_root / "validation" / "cloud-flag" / STORE_NAME
+    res = write_store_atomic(final, prep, attrs)
+    log.info(
+        "store %s (sha %s, existed: %s, %d hours)", res.path, res.content_sha256, res.existed, n
+    )
+    print(
+        json.dumps(
+            {"store": str(res.path), "content_sha256": res.content_sha256, "existed": res.existed}
+        )
+    )
+
+
+def _figures(fig_dir: Path, flags, rows_by, hours_by_year, combined, check) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig_dir.mkdir(parents=True, exist_ok=True)
+    # 1. Envelopes: odd-Night night rows, the clear line and the level threshold.
+    fig, axes = plt.subplots(3, 3, figsize=(13, 11), sharex=True, sharey=True)
+    for i, r in enumerate(RADIOMETERS):
+        for j, y in enumerate(YEARS):
+            ax = axes[i, j]
+            rows, f = rows_by.get((r, y)), flags.get((r, y))
+            if rows is None or f is None:
+                ax.set_title(f"radiometer {r}, {y}: no flag")
+                continue
+            ev = cf.evening_of(rows.times, LON)
+            m = cf.odd_night(ev)
+            ax.hexbin(
+                rows.water_vapour[m],
+                rows.sky_temperature[m],
+                gridsize=70,
+                bins="log",
+                extent=(0, 12, -100, -20),
+                cmap="Greys",
+            )
+            w = np.linspace(0, 12, 50)
+            ax.plot(w, f.envelope.clear_sky(w), color="#1f77b4", lw=1.5, label="clear-sky line")
+            ax.plot(
+                w,
+                f.envelope.clear_sky(w) + f.thresholds.level,
+                color="#d62728",
+                lw=1,
+                ls="--",
+                label="level threshold",
+            )
+            ax.set_title(f"radiometer {r}, {y}: σ {f.envelope.sigma:.2f} °C", fontsize=10)
+            if i == 2:
+                ax.set_xlabel("water vapour (mm)")
+            if j == 0:
+                ax.set_ylabel("zenith sky temperature (°C)")
+    axes[0, 0].legend(fontsize=8, loc="upper left")
+    fig.suptitle(
+        "Odd-numbered Nights, Sun below −12°: rows (grey, log density), "
+        "clear-sky line and threshold"
+    )
+    fig.tight_layout()
+    fig.savefig(fig_dir / "cloud_flag_envelopes.png", dpi=90)
+    plt.close(fig)
+    # 2. Monthly share of labelled night hours that are clear, per radiometer and combined.
+    fig, ax = plt.subplots(figsize=(12, 4))
+    for r in RADIOMETERS:
+        xs, ys = [], []
+        for y in YEARS:
+            f = flags.get((r, y))
+            if f is None:
+                continue
+            months = hours_by_year[y].astype("datetime64[M]")
+            for mth in np.unique(months):
+                sel = (months == mth) & (f.labels != cf.NO_DATA)
+                if sel.sum() >= 50:
+                    xs.append(mth.astype("datetime64[D]").astype(dt.date))
+                    ys.append((f.labels[sel] == cf.CLEAR).mean())
+        ax.plot(xs, ys, ".", label=f"radiometer {r}")
+    ax.set_ylabel("clear share of labelled night hours")
+    ax.set_ylim(0, 1)
+    ax.legend(fontsize=8)
+    ax.set_title("Monthly clear-hour share (months with ≥ 50 labelled hours)")
+    fig.tight_layout()
+    fig.savefig(fig_dir / "cloud_flag_monthly.png", dpi=90)
+    plt.close(fig)
+    # 3. The check and its sensitivity to the level threshold.
+    fig, ax = plt.subplots(figsize=(6, 4))
+    sh = check["combined_even_shift_degC"]
+    xs = [float(k) for k in sh]
+    ax.plot(xs, [100 * sh[k]["share"] for k in sh], "o-", color="#1f77b4")
+    ax.axhspan(50, 70, color="#2ca02c", alpha=0.15, label="required 50–70%")
+    ax.axhline(60, color="#2ca02c", lw=0.8, ls=":")
+    ax.set_xlabel("level threshold moved by (°C)")
+    ax.set_ylabel("cloud-free Nights (%)")
+    ax.set_title("Even-numbered Nights, 00–08 UTC, combined flag")
+    ax.legend(fontsize=8)
+    fig.tight_layout()
+    fig.savefig(fig_dir / "cloud_flag_check.png", dpi=90)
+    plt.close(fig)
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("manifest", type=Path)
+    p.add_argument("out", type=Path)
+    p.add_argument("--figures", type=Path)
+    p.add_argument("--write-store", action="store_true")
+    a = p.parse_args()
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)sZ %(levelname)s %(name)s: %(message)s"
+    )
+    logging.getLogger("astroseeing.download.eso").setLevel(logging.ERROR)
+    return run(a.manifest, a.out, a.figures, a.write_store)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
