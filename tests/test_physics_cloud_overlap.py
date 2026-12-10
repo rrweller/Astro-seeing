@@ -80,6 +80,13 @@ def test_cloud_cover_above_uses_the_rule_and_its_length():
     np.testing.assert_allclose(c, [0.625, 0.5, 0.0], atol=1e-15)
 
 
+def test_no_levels_give_no_cover_like_the_other_rules():
+    empty = np.zeros((3, 0))
+    out = cloud.suffix_cover(empty, EXP, z_m=empty, decorrelation_length_m=2000.0)
+    np.testing.assert_array_equal(out, cloud.suffix_cover(empty, "max-random"))
+    np.testing.assert_array_equal(out, np.zeros((3, 1)))
+
+
 def test_default_length_is_2000_m():
     d = 2000.0 * math.log(2.0)
     c = cloud.cloud_cover_above(np.array([0.0]), np.array([0.5, 0.5]), np.array([0.0, d]), rule=EXP)

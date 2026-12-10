@@ -54,7 +54,7 @@ OVERLAP_RULES = ("random", "maximum", "max-random", "exp-random")
 DEFAULT_DECORRELATION_LENGTH_M = 2000.0
 
 
-def _decorrelation_length(rule: str, decorrelation_length_m: float | None) -> float | None:
+def _resolve_decorrelation_length(rule: str, decorrelation_length_m: float | None) -> float | None:
     """The length ``exp-random`` uses (default 2 km); refuse one given to another rule."""
     if rule != "exp-random":
         if decorrelation_length_m is not None:
@@ -94,11 +94,12 @@ def suffix_cover(
 
     ``cc`` must already be cleaned (in [0, 1], level axis last, bottom → top).
     ``z_m`` (level heights, m, broadcastable to ``cc``) and ``decorrelation_length_m``
-    are used by ``exp-random`` only; a length given with another rule raises.
+    are used by ``exp-random`` only: the other rules ignore ``z_m`` (``cloud_cover_above``
+    always passes it), and a length given with another rule raises.
     """
     if rule not in OVERLAP_RULES:
         raise ValueError(f"rule must be one of {OVERLAP_RULES}, got {rule!r}")
-    L = _decorrelation_length(rule, decorrelation_length_m)
+    L = _resolve_decorrelation_length(rule, decorrelation_length_m)
     cc = np.asarray(cc, dtype=np.float64)
     if rule == "exp-random":
         if z_m is None:
@@ -137,6 +138,9 @@ def _suffix_cover_exp_random(cc: np.ndarray, z: np.ndarray, L: float) -> np.ndar
     need a height difference, and one that is not finite and > 0 raises.
     """
     nlev = cc.shape[-1]
+    out = np.zeros((*cc.shape[:-1], nlev + 1))
+    if nlev == 0:
+        return out  # no levels: no cover, as for the other rules
     z = np.broadcast_to(z, cc.shape)
     with np.errstate(invalid="ignore"):
         dz = z[..., 1:] - z[..., :-1]  # (..., nlev − 1): pair i is levels i (lower), i + 1
@@ -150,7 +154,6 @@ def _suffix_cover_exp_random(cc: np.ndarray, z: np.ndarray, L: float) -> np.ndar
     with np.errstate(over="ignore", invalid="ignore"):
         alpha = np.where(both, np.exp(-np.where(both, dz, 0.0) / L), 0.0)
 
-    out = np.zeros((*cc.shape[:-1], nlev + 1))
     clear = 1.0 - cc[..., nlev - 1]
     out[..., nlev - 1] = cc[..., nlev - 1]
     for k in range(nlev - 2, -1, -1):
@@ -190,7 +193,7 @@ def cloud_cover_above(
         ``exp-random`` only: L in metres, default ``DEFAULT_DECORRELATION_LENGTH_M``.
         Refused (``ValueError``) with any other rule, and when not finite and > 0.
     """
-    _decorrelation_length(rule, decorrelation_length_m)  # refuse before counting into qc
+    _resolve_decorrelation_length(rule, decorrelation_length_m)  # refuse before counting into qc
     ccc = clean_cloud_fraction(cc, level_valid, qc)
     z = np.asarray(z_m, dtype=np.float64)
     cover = suffix_cover(ccc, rule, z_m=z, decorrelation_length_m=decorrelation_length_m)
