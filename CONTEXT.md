@@ -234,6 +234,10 @@ _Avoid_: hourly mean, hourly seeing
 An hour that has both a model value and a measured hour value with enough samples in its window; only matched hours are scored.
 _Avoid_: paired hour, valid hour
 
+**Matched set**:
+The matched hours and Nights of one site, one measured quantity and one role of the split, with a reason for every dark hour that is not matched and every count, as the fit reads it and the CT stores it.
+_Avoid_: matched table (for the whole set), paired data
+
 **Rehearsal**:
 A full run of the held-out scoring on fit-set Nights, finished before the freeze, so that the one held-out run can't fail on a bug.
 _Avoid_: dry run, test run
