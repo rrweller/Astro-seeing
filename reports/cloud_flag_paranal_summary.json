@@ -1,0 +1,3461 @@
+{
+ "inputs": {
+  "paranal-lhatpro-1": [
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2021/paranal-lhatpro-1_2021-01_fetch1_20261210T223301Z.csv",
+    "sha256": "b0b88cc16f2384a0b396a23bc62687d6dc1f05d0ba80b89e8e8b9fe3ccfe7bce",
+    "fetch_no": 1,
+    "month": "2021-01"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2021/paranal-lhatpro-1_2021-02_fetch1_20261210T223316Z.csv",
+    "sha256": "039d9c7b5f8f84cb1e9536f4a950f4883802470a41ee1f9980c36ff156aae0c8",
+    "fetch_no": 1,
+    "month": "2021-02"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2021/paranal-lhatpro-1_2021-03_fetch1_20261210T223331Z.csv",
+    "sha256": "662769b822818403a8beeee2efa586b18df015e272252430beb63102bffe854a",
+    "fetch_no": 1,
+    "month": "2021-03"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2021/paranal-lhatpro-1_2021-04_fetch1_20261210T223345Z.csv",
+    "sha256": "7466dc2c9e08840bafba402fa7abaeccae67c2da5d20faf9bba25c470e817fad",
+    "fetch_no": 1,
+    "month": "2021-04"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2021/paranal-lhatpro-1_2021-05_fetch1_20261210T223400Z.csv",
+    "sha256": "0e808cebf4f48f8ac4fd67f5f8b96262748b3dae1e97e41d727da316c402c6ad",
+    "fetch_no": 1,
+    "month": "2021-05"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2021/paranal-lhatpro-1_2021-06_fetch1_20261210T223415Z.csv",
+    "sha256": "10158c0296077533747145c5e3da66055caf870910d50da9c4d6139c8d6e32de",
+    "fetch_no": 1,
+    "month": "2021-06"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2021/paranal-lhatpro-1_2021-07_fetch1_20261210T223431Z.csv",
+    "sha256": "4946eda14508e9e31fea5f117e8d4c01e1eec6d4348d64915fe0b36419441f9f",
+    "fetch_no": 1,
+    "month": "2021-07"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2021/paranal-lhatpro-1_2021-08_fetch1_20261210T223445Z.csv",
+    "sha256": "9a41eb38d31c30ddacd75c786518fe0b1ad4f435efa577ae4e93d73bb8835033",
+    "fetch_no": 1,
+    "month": "2021-08"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2021/paranal-lhatpro-1_2021-09_fetch1_20261210T223501Z.csv",
+    "sha256": "7b6da5298e088ab455da4b069f3ef52766460da23328e96a3320707a5276eef7",
+    "fetch_no": 1,
+    "month": "2021-09"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2021/paranal-lhatpro-1_2021-10_fetch1_20261210T223516Z.csv",
+    "sha256": "04a9abf37c3255cc8f5bd5d62cb94ec5dc03595c5c705cd0f6edd8a4a66ff1ea",
+    "fetch_no": 1,
+    "month": "2021-10"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2021/paranal-lhatpro-1_2021-11_fetch1_20261210T223530Z.csv",
+    "sha256": "589c2b1f34a2a385b351c7ff8349629d6f9db78a2b26477fecfa0416b1148f10",
+    "fetch_no": 1,
+    "month": "2021-11"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2021/paranal-lhatpro-1_2021-12_fetch1_20261210T223546Z.csv",
+    "sha256": "2c9eb9dd1aa6a7da317ac98410ff82e1b4278acefd8fa0a0e3481e4eaafc5a33",
+    "fetch_no": 1,
+    "month": "2021-12"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2023/paranal-lhatpro-1_2023-01_fetch1_20261210T223603Z.csv",
+    "sha256": "3aca469cd77c0a0e60b55ab253f966305129724284c8d13918f30640b12fd1c6",
+    "fetch_no": 1,
+    "month": "2023-01"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2023/paranal-lhatpro-1_2023-02_fetch1_20261210T223618Z.csv",
+    "sha256": "974c403647ead7016fb3acfba698e96f360d75c1fb01b98ba67b1fa2acfa5fc5",
+    "fetch_no": 1,
+    "month": "2023-02"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2023/paranal-lhatpro-1_2023-03_fetch1_20261210T223633Z.csv",
+    "sha256": "0aa6853bd4c6f715b3863948031ac707746a4d5b63858e7a93c6fe4a205dee27",
+    "fetch_no": 1,
+    "month": "2023-03"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2023/paranal-lhatpro-1_2023-04_fetch1_20261210T223648Z.csv",
+    "sha256": "9db4672937c0e29c50adea4cd27816fd1bbedbc47ead938c10d15168f2e53128",
+    "fetch_no": 1,
+    "month": "2023-04"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2023/paranal-lhatpro-1_2023-05_fetch1_20261210T223704Z.csv",
+    "sha256": "04c0752b2c385cab9bac8b9399a326a41f590979800a13cd6a6718bf8ce1574a",
+    "fetch_no": 1,
+    "month": "2023-05"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2023/paranal-lhatpro-1_2023-06_fetch1_20261210T223719Z.csv",
+    "sha256": "a65c4c19eb50f534ded59de48ea09fe2e6e19d5d06106ae87e7bbfbcdd0a45e9",
+    "fetch_no": 1,
+    "month": "2023-06"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2023/paranal-lhatpro-1_2023-07_fetch1_20261210T223736Z.csv",
+    "sha256": "82cdcbe67fced1695d59701d5dd8cc0de277bc723e1fb46262c2b5af83bd7dbb",
+    "fetch_no": 1,
+    "month": "2023-07"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2023/paranal-lhatpro-1_2023-08_fetch1_20261210T223750Z.csv",
+    "sha256": "e1e6fdfdca425916af5ab1f5746c332e62064bc184bce04c36ddeed092246ec7",
+    "fetch_no": 1,
+    "month": "2023-08"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2023/paranal-lhatpro-1_2023-09_fetch1_20261210T223805Z.csv",
+    "sha256": "20b6e3e0ba9002a7e52f0d18c0312a16f25de8dfd9350ac09210e3aaba1e55b2",
+    "fetch_no": 1,
+    "month": "2023-09"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2023/paranal-lhatpro-1_2023-10_fetch1_20261210T223820Z.csv",
+    "sha256": "cb3fabe6243d5d60bc1ef33211384a7e8fbcce08741ea724722a60c5026481c3",
+    "fetch_no": 1,
+    "month": "2023-10"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2023/paranal-lhatpro-1_2023-11_fetch1_20261210T223835Z.csv",
+    "sha256": "ebe42dcfea0c3ef1d7604baf2050622d933ec07ce09697fc954c4091dc977ba5",
+    "fetch_no": 1,
+    "month": "2023-11"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2023/paranal-lhatpro-1_2023-12_fetch1_20261210T223850Z.csv",
+    "sha256": "9c5bf5398204ba655339264472fb3959a637cfa3d8c10e0ff35b3be7266112af",
+    "fetch_no": 1,
+    "month": "2023-12"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2025/paranal-lhatpro-1_2025-01_fetch1_20261210T223905Z.csv",
+    "sha256": "1bc61953c5f927332a137736d77dc45619bf13c7b6afc664ba8d0027f802ec0a",
+    "fetch_no": 1,
+    "month": "2025-01"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2025/paranal-lhatpro-1_2025-02_fetch1_20261210T223921Z.csv",
+    "sha256": "eb208509c8bd9b88d9ee779045cb7b00c4a14cd6cfcee20e0dbb8d9eac80fbb1",
+    "fetch_no": 1,
+    "month": "2025-02"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2025/paranal-lhatpro-1_2025-03_fetch1_20261210T223935Z.csv",
+    "sha256": "f35c338f7d53780892b70f7abbf639c9ec370414b2ed82087070e4f3ff752180",
+    "fetch_no": 1,
+    "month": "2025-03"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2025/paranal-lhatpro-1_2025-04_fetch1_20261210T223949Z.csv",
+    "sha256": "0dcc074280182bbad06cd0641859d3c3cb55d31ac8f488696969329cae60a2cd",
+    "fetch_no": 1,
+    "month": "2025-04"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2025/paranal-lhatpro-1_2025-05_fetch1_20261210T224004Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2025-05"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2025/paranal-lhatpro-1_2025-06_fetch1_20261210T224017Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2025-06"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2025/paranal-lhatpro-1_2025-07_fetch1_20261210T224035Z.csv",
+    "sha256": "2e0a22b10691e7b5ba242a2ab433d39793f5bae466472f64d76326227384ad6c",
+    "fetch_no": 1,
+    "month": "2025-07"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2025/paranal-lhatpro-1_2025-08_fetch1_20261210T224058Z.csv",
+    "sha256": "5ee9c9233dc6a0b6753fa7b77526e7712dd1a0d8069021369a12512856934f1e",
+    "fetch_no": 1,
+    "month": "2025-08"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2025/paranal-lhatpro-1_2025-09_fetch1_20261210T224110Z.csv",
+    "sha256": "108fd934c466d4ad2a38ca1fcd12ae0dcac7595081301a9db5b75d3e40eee419",
+    "fetch_no": 1,
+    "month": "2025-09"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2025/paranal-lhatpro-1_2025-10_fetch1_20261210T224127Z.csv",
+    "sha256": "834024f645663f513c012e131b68b2d0d26b069e9cc6813dbe3cd56fcb9a1e50",
+    "fetch_no": 1,
+    "month": "2025-10"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2025/paranal-lhatpro-1_2025-11_fetch1_20261210T224141Z.csv",
+    "sha256": "7e4ae75fa6302aeb858aff30df046af4ad0728e12d90536f08a264eebd2f9c57",
+    "fetch_no": 1,
+    "month": "2025-11"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-1/2025/paranal-lhatpro-1_2025-12_fetch1_20261210T224154Z.csv",
+    "sha256": "254e3db0a48028e62878dffee2a287d347c6ff7a7b0b2276ac17158824172224",
+    "fetch_no": 1,
+    "month": "2025-12"
+   }
+  ],
+  "paranal-lhatpro-2": [
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2021/paranal-lhatpro-2_2021-01_fetch1_20261210T223302Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-01"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2021/paranal-lhatpro-2_2021-02_fetch1_20261210T223317Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-02"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2021/paranal-lhatpro-2_2021-03_fetch1_20261210T223332Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-03"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2021/paranal-lhatpro-2_2021-04_fetch1_20261210T223347Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-04"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2021/paranal-lhatpro-2_2021-05_fetch1_20261210T223402Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-05"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2021/paranal-lhatpro-2_2021-06_fetch1_20261210T223417Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-06"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2021/paranal-lhatpro-2_2021-07_fetch1_20261210T223432Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-07"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2021/paranal-lhatpro-2_2021-08_fetch1_20261210T223447Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-08"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2021/paranal-lhatpro-2_2021-09_fetch1_20261210T223502Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-09"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2021/paranal-lhatpro-2_2021-10_fetch1_20261210T223519Z.csv",
+    "sha256": "a95271653008889c283ddeb4b7bd77698585a3ab0d65bc69c024fd090d125892",
+    "fetch_no": 1,
+    "month": "2021-10"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2021/paranal-lhatpro-2_2021-11_fetch1_20261210T223534Z.csv",
+    "sha256": "c7b627bb48f6e6ff1db6028c183071235685867f4d1be6246517802aab7e2027",
+    "fetch_no": 1,
+    "month": "2021-11"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2021/paranal-lhatpro-2_2021-12_fetch1_20261210T223552Z.csv",
+    "sha256": "3dbe9070a98ced6365c428ae6974aeed363be652cf39f70c90e79e31298a42cd",
+    "fetch_no": 1,
+    "month": "2021-12"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2023/paranal-lhatpro-2_2023-01_fetch1_20261210T223608Z.csv",
+    "sha256": "2bb17936a644f3ae7a8a3da2e0e69d86a56418fcbe3301dbc039cc2c910fab9d",
+    "fetch_no": 1,
+    "month": "2023-01"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2023/paranal-lhatpro-2_2023-02_fetch1_20261210T223623Z.csv",
+    "sha256": "78343011391389f3a25bfb9d736db01cac3efaba6a6ed61be006c8d27f4110f8",
+    "fetch_no": 1,
+    "month": "2023-02"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2023/paranal-lhatpro-2_2023-03_fetch1_20261210T223638Z.csv",
+    "sha256": "184a703301c8cd334fe33347d7eb27fd900431e4a00b2492fc87027443dbd881",
+    "fetch_no": 1,
+    "month": "2023-03"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2023/paranal-lhatpro-2_2023-04_fetch1_20261210T223653Z.csv",
+    "sha256": "34faaaf84b64b143a30a058c8a16f776f3ee3c12b7df76d7cc566bd347f0caec",
+    "fetch_no": 1,
+    "month": "2023-04"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2023/paranal-lhatpro-2_2023-05_fetch1_20261210T223709Z.csv",
+    "sha256": "de5cca9c3f5ac8a85ecfe456f077a94c2b14b9e1c818d03c4ac9a1592bb9f6ff",
+    "fetch_no": 1,
+    "month": "2023-05"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2023/paranal-lhatpro-2_2023-06_fetch1_20261210T223724Z.csv",
+    "sha256": "feab2cfd6951695dabacf397b0bdf45cee575acbf8e0c546016ca934ab21d1d5",
+    "fetch_no": 1,
+    "month": "2023-06"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2023/paranal-lhatpro-2_2023-07_fetch1_20261210T223740Z.csv",
+    "sha256": "9639d7a9613527ce5f848980842195c57fb2599c9f8fdb0f7565fb0a357b471a",
+    "fetch_no": 1,
+    "month": "2023-07"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2023/paranal-lhatpro-2_2023-08_fetch1_20261210T223755Z.csv",
+    "sha256": "8ab0ead9c2c568f0bd04c0d10104382af1d1b5794ba7dbd37186966da65c0548",
+    "fetch_no": 1,
+    "month": "2023-08"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2023/paranal-lhatpro-2_2023-09_fetch1_20261210T223809Z.csv",
+    "sha256": "5b914e51ca4d1e04c502075dfcb5414e36cbf2fc2aec42ee62bf032b0e093d51",
+    "fetch_no": 1,
+    "month": "2023-09"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2023/paranal-lhatpro-2_2023-10_fetch1_20261210T223825Z.csv",
+    "sha256": "7ce9978d3bc39ad78c1e53fe3ff9f20c61ae98a5a8f71e48b44bae4fd9f9658e",
+    "fetch_no": 1,
+    "month": "2023-10"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2023/paranal-lhatpro-2_2023-11_fetch1_20261210T223840Z.csv",
+    "sha256": "b66ef61159df80c64fcb37d68d983d0fdacc4324f996cc35b71a6d2d5701df2e",
+    "fetch_no": 1,
+    "month": "2023-11"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2023/paranal-lhatpro-2_2023-12_fetch1_20261210T223855Z.csv",
+    "sha256": "599b22584b7caf49087bd763d94044cfca4f6d8282626aa3542e5853ae6eab8a",
+    "fetch_no": 1,
+    "month": "2023-12"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2025/paranal-lhatpro-2_2025-01_fetch1_20261210T223907Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2025-01"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2025/paranal-lhatpro-2_2025-02_fetch1_20261210T223922Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2025-02"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2025/paranal-lhatpro-2_2025-03_fetch1_20261210T223937Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2025-03"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2025/paranal-lhatpro-2_2025-04_fetch1_20261210T223952Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2025-04"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2025/paranal-lhatpro-2_2025-05_fetch1_20261210T224008Z.csv",
+    "sha256": "06e44a62b4eb9f62bbd65ad822e0e90a11d4602294ea4d5a0bbf1c50290c8159",
+    "fetch_no": 1,
+    "month": "2025-05"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2025/paranal-lhatpro-2_2025-06_fetch1_20261210T224024Z.csv",
+    "sha256": "7e1c95af462895b71b19dd1afdcb801d94bb56c496fa5e4bd94d57a61c1bf3e3",
+    "fetch_no": 1,
+    "month": "2025-06"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2025/paranal-lhatpro-2_2025-07_fetch1_20261210T224039Z.csv",
+    "sha256": "2b3eebb39f39e3598a1f4bfb9ea8d0a2838c3e601829a6d742a883d8ed510295",
+    "fetch_no": 1,
+    "month": "2025-07"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2025/paranal-lhatpro-2_2025-08_fetch1_20261210T224101Z.csv",
+    "sha256": "aa5b733852b1575f8f515d6532f8c3e0d0b0e49318451ad4b36326f89acb010e",
+    "fetch_no": 1,
+    "month": "2025-08"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2025/paranal-lhatpro-2_2025-09_fetch1_20261210T224115Z.csv",
+    "sha256": "ae5bb3e5f07984f9cc17d729e3d035a71d57a853bb7d8760876a77b2c0a44870",
+    "fetch_no": 1,
+    "month": "2025-09"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2025/paranal-lhatpro-2_2025-10_fetch1_20261210T224130Z.csv",
+    "sha256": "390cad97c5bdbb33bf814f020ecfdce114b2a03b21d06da92ccc9cf4a5ca435f",
+    "fetch_no": 1,
+    "month": "2025-10"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2025/paranal-lhatpro-2_2025-11_fetch1_20261210T224145Z.csv",
+    "sha256": "250e62d438e7ef3a9b8df68a5e5793b39a694be7a4173abbd6069e63c7168e75",
+    "fetch_no": 1,
+    "month": "2025-11"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-2/2025/paranal-lhatpro-2_2025-12_fetch1_20261210T224200Z.csv",
+    "sha256": "e0ea3bdf42fdfda1de786ed6d9efec46eb5eb866221c14c7a7393f7421f1f729",
+    "fetch_no": 1,
+    "month": "2025-12"
+   }
+  ],
+  "paranal-lhatpro-3": [
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2021/paranal-lhatpro-3_2021-01_fetch1_20261210T223307Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-01"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2021/paranal-lhatpro-3_2021-02_fetch1_20261210T223322Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-02"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2021/paranal-lhatpro-3_2021-03_fetch1_20261210T223337Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-03"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2021/paranal-lhatpro-3_2021-04_fetch1_20261210T223352Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-04"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2021/paranal-lhatpro-3_2021-05_fetch1_20261210T223407Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-05"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2021/paranal-lhatpro-3_2021-06_fetch1_20261210T223422Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-06"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2021/paranal-lhatpro-3_2021-07_fetch1_20261210T223437Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-07"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2021/paranal-lhatpro-3_2021-08_fetch1_20261210T223452Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-08"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2021/paranal-lhatpro-3_2021-09_fetch1_20261210T223507Z.csv",
+    "sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "fetch_no": 1,
+    "month": "2021-09"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2021/paranal-lhatpro-3_2021-10_fetch1_20261210T223523Z.csv",
+    "sha256": "c00da7cb7de80d10e39c8057978b0954c98b75c3d9997850a12e9df30371e388",
+    "fetch_no": 1,
+    "month": "2021-10"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2021/paranal-lhatpro-3_2021-11_fetch1_20261210T223540Z.csv",
+    "sha256": "286d6e4a1a17e8b8f1e900435392b11c415c72b61317584a1a1fff84617fc2f6",
+    "fetch_no": 1,
+    "month": "2021-11"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2021/paranal-lhatpro-3_2021-12_fetch1_20261210T223557Z.csv",
+    "sha256": "7ead3e026ff6549b8939aca2e3eacb1d5c8815f8c9b29677c6fb4db2ddee5326",
+    "fetch_no": 1,
+    "month": "2021-12"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2023/paranal-lhatpro-3_2023-01_fetch1_20261210T223614Z.csv",
+    "sha256": "f7408843a4ec79cd42d725262c38ddf8d82d77235152efffa6d29c3707e6be85",
+    "fetch_no": 1,
+    "month": "2023-01"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2023/paranal-lhatpro-3_2023-02_fetch1_20261210T223628Z.csv",
+    "sha256": "7af87ef6b9085beda1d2933ef62b3ebe9231dbffae9d1c71cdbef0f7dc9db99f",
+    "fetch_no": 1,
+    "month": "2023-02"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2023/paranal-lhatpro-3_2023-03_fetch1_20261210T223643Z.csv",
+    "sha256": "4944bb6e6969b11ee05a4782188be85923255aa7f5c17ddf56af63f64846ee3b",
+    "fetch_no": 1,
+    "month": "2023-03"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2023/paranal-lhatpro-3_2023-04_fetch1_20261210T223659Z.csv",
+    "sha256": "acf260769e62e87fd4450baefe160ba8624f3343309954ad0ae78ca0b90b7823",
+    "fetch_no": 1,
+    "month": "2023-04"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2023/paranal-lhatpro-3_2023-05_fetch1_20261210T223713Z.csv",
+    "sha256": "90dbc8d4fc8288ce593a9ce2b24c052dce4b54ee725d1453717c394deee8df4b",
+    "fetch_no": 1,
+    "month": "2023-05"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2023/paranal-lhatpro-3_2023-06_fetch1_20261210T223728Z.csv",
+    "sha256": "15c9d4a63484fdbdd71128b8e42a9e335ddb52ba816db739672f08a5fcb88418",
+    "fetch_no": 1,
+    "month": "2023-06"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2023/paranal-lhatpro-3_2023-07_fetch1_20261210T223744Z.csv",
+    "sha256": "866c37ff1b19e58bf12d6415541a2060a566476d7bbf3970eefd41814f7bfc8a",
+    "fetch_no": 1,
+    "month": "2023-07"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2023/paranal-lhatpro-3_2023-08_fetch1_20261210T223800Z.csv",
+    "sha256": "7f889aea67983c05487c855f2b39b0b9b0d73e66a343f42f13ca8581dc7a0319",
+    "fetch_no": 1,
+    "month": "2023-08"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2023/paranal-lhatpro-3_2023-09_fetch1_20261210T223814Z.csv",
+    "sha256": "d544e73ec804be8aaded9ecc1946918a5a75afe6db6828617cd7f1a5f26d7608",
+    "fetch_no": 1,
+    "month": "2023-09"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2023/paranal-lhatpro-3_2023-10_fetch1_20261210T223830Z.csv",
+    "sha256": "0dcf4479d46b0b81193815b256ccc8711fc3f1251efa9fa170912c4d7a2e1283",
+    "fetch_no": 1,
+    "month": "2023-10"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2023/paranal-lhatpro-3_2023-11_fetch1_20261210T223845Z.csv",
+    "sha256": "85ddf8da8d610801c89450b2740702d3e0165fac8cceb2346b2535d75b388a1e",
+    "fetch_no": 1,
+    "month": "2023-11"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2023/paranal-lhatpro-3_2023-12_fetch1_20261210T223900Z.csv",
+    "sha256": "3b048673b59c5efa497091f47d5b1e49f760c061497c484b0fd19ae544651851",
+    "fetch_no": 1,
+    "month": "2023-12"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2025/paranal-lhatpro-3_2025-01_fetch1_20261210T223914Z.csv",
+    "sha256": "8b0e19fa17556111a5153ec0f22d8ac6c559f8e90e10955e8e21deddcd49b368",
+    "fetch_no": 1,
+    "month": "2025-01"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2025/paranal-lhatpro-3_2025-02_fetch1_20261210T223929Z.csv",
+    "sha256": "07667e055257dbac8aa7a90acd6187efbd6806a8e7237fcca12f7978224a2e31",
+    "fetch_no": 1,
+    "month": "2025-02"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2025/paranal-lhatpro-3_2025-03_fetch1_20261210T223944Z.csv",
+    "sha256": "433a3afef2513410bfc6ea8f95468e90ff89b8ea9cdba24d06e9cd9592b390d2",
+    "fetch_no": 1,
+    "month": "2025-03"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2025/paranal-lhatpro-3_2025-04_fetch1_20261210T223958Z.csv",
+    "sha256": "d6511cfba0784ccb30a166e98f21d364fd19ea8f31760a625769c49656811384",
+    "fetch_no": 1,
+    "month": "2025-04"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2025/paranal-lhatpro-3_2025-05_fetch1_20261210T224014Z.csv",
+    "sha256": "9a6ee324261618787a298755657d5974b6b9c4dfa9377e32cde8392a0533bde6",
+    "fetch_no": 1,
+    "month": "2025-05"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2025/paranal-lhatpro-3_2025-06_fetch1_20261210T224028Z.csv",
+    "sha256": "3de240c6132ac60b60be6e2874e6edbfd0bc073751d78a535ff84c5024c169dd",
+    "fetch_no": 1,
+    "month": "2025-06"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2025/paranal-lhatpro-3_2025-07_fetch1_20261210T224044Z.csv",
+    "sha256": "626ebf2bcbb9698111d3b77fd4254ef1e422df5063c3b8b336baf572c03774ce",
+    "fetch_no": 1,
+    "month": "2025-07"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2025/paranal-lhatpro-3_2025-08_fetch1_20261210T224105Z.csv",
+    "sha256": "222d1dcdecb2bf20fb281ad54ff679a4518c84c77393388d6cdf46d69c175f3a",
+    "fetch_no": 1,
+    "month": "2025-08"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2025/paranal-lhatpro-3_2025-09_fetch1_20261210T224119Z.csv",
+    "sha256": "965ca2750c67ed9d2b1837435f1582994d1e8e1f25e9822451d2f3f8b89bd624",
+    "fetch_no": 1,
+    "month": "2025-09"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2025/paranal-lhatpro-3_2025-10_fetch1_20261210T224135Z.csv",
+    "sha256": "aa10c8c599164d669248768dfc4f7635e748deaf7f639ac210e7506c5ad3e488",
+    "fetch_no": 1,
+    "month": "2025-10"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2025/paranal-lhatpro-3_2025-11_fetch1_20261210T224150Z.csv",
+    "sha256": "432bef7d6241b85de10b8843ca4924fa5bccd37fd448bcb35c08e57eb3cb3018",
+    "fetch_no": 1,
+    "month": "2025-11"
+   },
+   {
+    "path": "/data/astro/validation/eso-asm/paranal-lhatpro-3/2025/paranal-lhatpro-3_2025-12_fetch1_20261210T224205Z.csv",
+    "sha256": "fd82c0a7c1ce109f30e1bdff90866e945aedb1e42a20e7bad586dfa621283b7e",
+    "fetch_no": 1,
+    "month": "2025-12"
+   }
+  ]
+ },
+ "files": {
+  "R1-2021": {
+   "2021-01": {
+    "fetch_id_sha256": "b0b88cc16f2384a0b396a23bc62687d6dc1f05d0ba80b89e8e8b9fe3ccfe7bce",
+    "rows": 14943,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 3380,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 14943,
+     "kept": 11563,
+     "no_sky_temperature": 3380,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-02": {
+    "fetch_id_sha256": "039d9c7b5f8f84cb1e9536f4a950f4883802470a41ee1f9980c36ff156aae0c8",
+    "rows": 11449,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 2726,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 11449,
+     "kept": 8723,
+     "no_sky_temperature": 2726,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-03": {
+    "fetch_id_sha256": "662769b822818403a8beeee2efa586b18df015e272252430beb63102bffe854a",
+    "rows": 13170,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 2801,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 13170,
+     "kept": 10365,
+     "no_sky_temperature": 2801,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 4,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-04": {
+    "fetch_id_sha256": "7466dc2c9e08840bafba402fa7abaeccae67c2da5d20faf9bba25c470e817fad",
+    "rows": 11836,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 11836,
+     "kept": 11834,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 2,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-05": {
+    "fetch_id_sha256": "0e808cebf4f48f8ac4fd67f5f8b96262748b3dae1e97e41d727da316c402c6ad",
+    "rows": 12221,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 12221,
+     "kept": 12220,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-06": {
+    "fetch_id_sha256": "10158c0296077533747145c5e3da66055caf870910d50da9c4d6139c8d6e32de",
+    "rows": 11428,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 11428,
+     "kept": 11427,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-07": {
+    "fetch_id_sha256": "4946eda14508e9e31fea5f117e8d4c01e1eec6d4348d64915fe0b36419441f9f",
+    "rows": 11225,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 1478,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 11225,
+     "kept": 9743,
+     "no_sky_temperature": 1478,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 4,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-08": {
+    "fetch_id_sha256": "9a41eb38d31c30ddacd75c786518fe0b1ad4f435efa577ae4e93d73bb8835033",
+    "rows": 12341,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 12341,
+     "kept": 12340,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-09": {
+    "fetch_id_sha256": "7b6da5298e088ab455da4b069f3ef52766460da23328e96a3320707a5276eef7",
+    "rows": 11831,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 593,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 11831,
+     "kept": 11237,
+     "no_sky_temperature": 593,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-10": {
+    "fetch_id_sha256": "04a9abf37c3255cc8f5bd5d62cb94ec5dc03595c5c705cd0f6edd8a4a66ff1ea",
+    "rows": 12782,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 537,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 12782,
+     "kept": 12242,
+     "no_sky_temperature": 537,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 3,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-11": {
+    "fetch_id_sha256": "589c2b1f34a2a385b351c7ff8349629d6f9db78a2b26477fecfa0416b1148f10",
+    "rows": 12129,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 2,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 12129,
+     "kept": 12126,
+     "no_sky_temperature": 2,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-12": {
+    "fetch_id_sha256": "2c9eb9dd1aa6a7da317ac98410ff82e1b4278acefd8fa0a0e3481e4eaafc5a33",
+    "rows": 13692,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 7867,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 13692,
+     "kept": 5825,
+     "no_sky_temperature": 7867,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   }
+  },
+  "R2-2021": {
+   "2021-01": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-02": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-03": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-04": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-05": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-06": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-07": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-08": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-09": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-10": {
+    "fetch_id_sha256": "a95271653008889c283ddeb4b7bd77698585a3ab0d65bc69c024fd090d125892",
+    "rows": 5032,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 5032,
+     "kept": 5032,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-11": {
+    "fetch_id_sha256": "c7b627bb48f6e6ff1db6028c183071235685867f4d1be6246517802aab7e2027",
+    "rows": 7318,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 7318,
+     "kept": 7317,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-12": {
+    "fetch_id_sha256": "3dbe9070a98ced6365c428ae6974aeed363be652cf39f70c90e79e31298a42cd",
+    "rows": 15854,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 15854,
+     "kept": 15853,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   }
+  },
+  "R3-2021": {
+   "2021-01": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-02": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-03": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-04": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-05": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-06": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-07": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-08": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-09": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-10": {
+    "fetch_id_sha256": "c00da7cb7de80d10e39c8057978b0954c98b75c3d9997850a12e9df30371e388",
+    "rows": 4646,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 4646,
+     "kept": 4646,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-11": {
+    "fetch_id_sha256": "286d6e4a1a17e8b8f1e900435392b11c415c72b61317584a1a1fff84617fc2f6",
+    "rows": 10710,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 10710,
+     "kept": 10709,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2021-12": {
+    "fetch_id_sha256": "7ead3e026ff6549b8939aca2e3eacb1d5c8815f8c9b29677c6fb4db2ddee5326",
+    "rows": 15841,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 1,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 15841,
+     "kept": 15840,
+     "no_sky_temperature": 1,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   }
+  },
+  "R1-2023": {
+   "2023-01": {
+    "fetch_id_sha256": "3aca469cd77c0a0e60b55ab253f966305129724284c8d13918f30640b12fd1c6",
+    "rows": 13395,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 13395,
+     "kept": 13394,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-02": {
+    "fetch_id_sha256": "974c403647ead7016fb3acfba698e96f360d75c1fb01b98ba67b1fa2acfa5fc5",
+    "rows": 14548,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 14548,
+     "kept": 14548,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-03": {
+    "fetch_id_sha256": "0aa6853bd4c6f715b3863948031ac707746a4d5b63858e7a93c6fe4a205dee27",
+    "rows": 11464,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 11464,
+     "kept": 11464,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-04": {
+    "fetch_id_sha256": "9db4672937c0e29c50adea4cd27816fd1bbedbc47ead938c10d15168f2e53128",
+    "rows": 12588,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 12588,
+     "kept": 12586,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 2,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-05": {
+    "fetch_id_sha256": "04c0752b2c385cab9bac8b9399a326a41f590979800a13cd6a6718bf8ce1574a",
+    "rows": 13305,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 13305,
+     "kept": 13301,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 4,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-06": {
+    "fetch_id_sha256": "a65c4c19eb50f534ded59de48ea09fe2e6e19d5d06106ae87e7bbfbcdd0a45e9",
+    "rows": 13530,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 13530,
+     "kept": 13529,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-07": {
+    "fetch_id_sha256": "82cdcbe67fced1695d59701d5dd8cc0de277bc723e1fb46262c2b5af83bd7dbb",
+    "rows": 13538,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 13538,
+     "kept": 13535,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 3,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-08": {
+    "fetch_id_sha256": "e1e6fdfdca425916af5ab1f5746c332e62064bc184bce04c36ddeed092246ec7",
+    "rows": 13319,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 13319,
+     "kept": 13317,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 2,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-09": {
+    "fetch_id_sha256": "20b6e3e0ba9002a7e52f0d18c0312a16f25de8dfd9350ac09210e3aaba1e55b2",
+    "rows": 12265,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 12265,
+     "kept": 12252,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 13,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-10": {
+    "fetch_id_sha256": "cb3fabe6243d5d60bc1ef33211384a7e8fbcce08741ea724722a60c5026481c3",
+    "rows": 13653,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 13653,
+     "kept": 13645,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 8,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-11": {
+    "fetch_id_sha256": "ebe42dcfea0c3ef1d7604baf2050622d933ec07ce09697fc954c4091dc977ba5",
+    "rows": 13411,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 13411,
+     "kept": 13406,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 5,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-12": {
+    "fetch_id_sha256": "9c5bf5398204ba655339264472fb3959a637cfa3d8c10e0ff35b3be7266112af",
+    "rows": 13222,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 13222,
+     "kept": 13222,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   }
+  },
+  "R2-2023": {
+   "2023-01": {
+    "fetch_id_sha256": "2bb17936a644f3ae7a8a3da2e0e69d86a56418fcbe3301dbc039cc2c910fab9d",
+    "rows": 13156,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 4693,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 13156,
+     "kept": 8462,
+     "no_sky_temperature": 4693,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-02": {
+    "fetch_id_sha256": "78343011391389f3a25bfb9d736db01cac3efaba6a6ed61be006c8d27f4110f8",
+    "rows": 13838,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 3408,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 13838,
+     "kept": 10430,
+     "no_sky_temperature": 3408,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-03": {
+    "fetch_id_sha256": "184a703301c8cd334fe33347d7eb27fd900431e4a00b2492fc87027443dbd881",
+    "rows": 11834,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 3049,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 11834,
+     "kept": 8785,
+     "no_sky_temperature": 3049,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-04": {
+    "fetch_id_sha256": "34faaaf84b64b143a30a058c8a16f776f3ee3c12b7df76d7cc566bd347f0caec",
+    "rows": 12184,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 4362,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 12184,
+     "kept": 7822,
+     "no_sky_temperature": 4362,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-05": {
+    "fetch_id_sha256": "de5cca9c3f5ac8a85ecfe456f077a94c2b14b9e1c818d03c4ac9a1592bb9f6ff",
+    "rows": 12866,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 4768,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 12866,
+     "kept": 8098,
+     "no_sky_temperature": 4768,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-06": {
+    "fetch_id_sha256": "feab2cfd6951695dabacf397b0bdf45cee575acbf8e0c546016ca934ab21d1d5",
+    "rows": 12442,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 4658,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 12442,
+     "kept": 7783,
+     "no_sky_temperature": 4658,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-07": {
+    "fetch_id_sha256": "9639d7a9613527ce5f848980842195c57fb2599c9f8fdb0f7565fb0a357b471a",
+    "rows": 13029,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 4905,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 13029,
+     "kept": 8123,
+     "no_sky_temperature": 4905,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-08": {
+    "fetch_id_sha256": "8ab0ead9c2c568f0bd04c0d10104382af1d1b5794ba7dbd37186966da65c0548",
+    "rows": 12469,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 4811,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 12469,
+     "kept": 7657,
+     "no_sky_temperature": 4811,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-09": {
+    "fetch_id_sha256": "5b914e51ca4d1e04c502075dfcb5414e36cbf2fc2aec42ee62bf032b0e093d51",
+    "rows": 10629,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 4007,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 10629,
+     "kept": 6622,
+     "no_sky_temperature": 4007,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-10": {
+    "fetch_id_sha256": "7ce9978d3bc39ad78c1e53fe3ff9f20c61ae98a5a8f71e48b44bae4fd9f9658e",
+    "rows": 12954,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 4465,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 12954,
+     "kept": 8489,
+     "no_sky_temperature": 4465,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-11": {
+    "fetch_id_sha256": "b66ef61159df80c64fcb37d68d983d0fdacc4324f996cc35b71a6d2d5701df2e",
+    "rows": 12385,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 4311,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 12385,
+     "kept": 8074,
+     "no_sky_temperature": 4311,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-12": {
+    "fetch_id_sha256": "599b22584b7caf49087bd763d94044cfca4f6d8282626aa3542e5853ae6eab8a",
+    "rows": 12757,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 4539,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 12757,
+     "kept": 8218,
+     "no_sky_temperature": 4539,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   }
+  },
+  "R3-2023": {
+   "2023-01": {
+    "fetch_id_sha256": "f7408843a4ec79cd42d725262c38ddf8d82d77235152efffa6d29c3707e6be85",
+    "rows": 15574,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 21,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 15574,
+     "kept": 15553,
+     "no_sky_temperature": 21,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-02": {
+    "fetch_id_sha256": "7af87ef6b9085beda1d2933ef62b3ebe9231dbffae9d1c71cdbef0f7dc9db99f",
+    "rows": 11528,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 24,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 11528,
+     "kept": 11504,
+     "no_sky_temperature": 24,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-03": {
+    "fetch_id_sha256": "4944bb6e6969b11ee05a4782188be85923255aa7f5c17ddf56af63f64846ee3b",
+    "rows": 11704,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 27,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 11704,
+     "kept": 11677,
+     "no_sky_temperature": 27,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-04": {
+    "fetch_id_sha256": "acf260769e62e87fd4450baefe160ba8624f3343309954ad0ae78ca0b90b7823",
+    "rows": 15833,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 71,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 15833,
+     "kept": 15762,
+     "no_sky_temperature": 71,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-05": {
+    "fetch_id_sha256": "90dbc8d4fc8288ce593a9ce2b24c052dce4b54ee725d1453717c394deee8df4b",
+    "rows": 11302,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 15,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 11302,
+     "kept": 11281,
+     "no_sky_temperature": 15,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 6,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-06": {
+    "fetch_id_sha256": "15c9d4a63484fdbdd71128b8e42a9e335ddb52ba816db739672f08a5fcb88418",
+    "rows": 8392,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 2835,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 8392,
+     "kept": 5555,
+     "no_sky_temperature": 2835,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 2,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-07": {
+    "fetch_id_sha256": "866c37ff1b19e58bf12d6415541a2060a566476d7bbf3970eefd41814f7bfc8a",
+    "rows": 11807,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 3992,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 11807,
+     "kept": 7814,
+     "no_sky_temperature": 3992,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-08": {
+    "fetch_id_sha256": "7f889aea67983c05487c855f2b39b0b9b0d73e66a343f42f13ca8581dc7a0319",
+    "rows": 11276,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 3897,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 11276,
+     "kept": 7379,
+     "no_sky_temperature": 3897,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-09": {
+    "fetch_id_sha256": "d544e73ec804be8aaded9ecc1946918a5a75afe6db6828617cd7f1a5f26d7608",
+    "rows": 10673,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 3762,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 10673,
+     "kept": 6910,
+     "no_sky_temperature": 3762,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-10": {
+    "fetch_id_sha256": "0dcf4479d46b0b81193815b256ccc8711fc3f1251efa9fa170912c4d7a2e1283",
+    "rows": 11753,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 3810,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 11753,
+     "kept": 7942,
+     "no_sky_temperature": 3810,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-11": {
+    "fetch_id_sha256": "85ddf8da8d610801c89450b2740702d3e0165fac8cceb2346b2535d75b388a1e",
+    "rows": 11720,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 3789,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 11720,
+     "kept": 7930,
+     "no_sky_temperature": 3789,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2023-12": {
+    "fetch_id_sha256": "3b048673b59c5efa497091f47d5b1e49f760c061497c484b0fd19ae544651851",
+    "rows": 11473,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 3863,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 11473,
+     "kept": 7609,
+     "no_sky_temperature": 3863,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   }
+  },
+  "R1-2025": {
+   "2025-01": {
+    "fetch_id_sha256": "1bc61953c5f927332a137736d77dc45619bf13c7b6afc664ba8d0027f802ec0a",
+    "rows": 10032,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 4063,
+     "sky_temperature": 0,
+     "water_vapour": 3113
+    },
+    "flag_rows": {
+     "rows": 10032,
+     "kept": 6918,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 3113,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-02": {
+    "fetch_id_sha256": "eb208509c8bd9b88d9ee779045cb7b00c4a14cd6cfcee20e0dbb8d9eac80fbb1",
+    "rows": 9936,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 4230,
+     "sky_temperature": 0,
+     "water_vapour": 3325
+    },
+    "flag_rows": {
+     "rows": 9936,
+     "kept": 6611,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 3325,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-03": {
+    "fetch_id_sha256": "f35c338f7d53780892b70f7abbf639c9ec370414b2ed82087070e4f3ff752180",
+    "rows": 10527,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 4901,
+     "sky_temperature": 0,
+     "water_vapour": 3716
+    },
+    "flag_rows": {
+     "rows": 10527,
+     "kept": 6810,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 3716,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-04": {
+    "fetch_id_sha256": "0dcc074280182bbad06cd0641859d3c3cb55d31ac8f488696969329cae60a2cd",
+    "rows": 6720,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2797,
+     "sky_temperature": 1,
+     "water_vapour": 2209
+    },
+    "flag_rows": {
+     "rows": 6720,
+     "kept": 4508,
+     "no_sky_temperature": 1,
+     "no_water_vapour": 2209,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 2,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-05": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-06": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-07": {
+    "fetch_id_sha256": "2e0a22b10691e7b5ba242a2ab433d39793f5bae466472f64d76326227384ad6c",
+    "rows": 9131,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2760,
+     "sky_temperature": 0,
+     "water_vapour": 2125
+    },
+    "flag_rows": {
+     "rows": 9131,
+     "kept": 7005,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 2125,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-08": {
+    "fetch_id_sha256": "5ee9c9233dc6a0b6753fa7b77526e7712dd1a0d8069021369a12512856934f1e",
+    "rows": 4180,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2,
+     "sky_temperature": 0,
+     "water_vapour": 1
+    },
+    "flag_rows": {
+     "rows": 4180,
+     "kept": 4179,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 1,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-09": {
+    "fetch_id_sha256": "108fd934c466d4ad2a38ca1fcd12ae0dcac7595081301a9db5b75d3e40eee419",
+    "rows": 4702,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 834,
+     "sky_temperature": 0,
+     "water_vapour": 650
+    },
+    "flag_rows": {
+     "rows": 4702,
+     "kept": 4051,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 650,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-10": {
+    "fetch_id_sha256": "834024f645663f513c012e131b68b2d0d26b069e9cc6813dbe3cd56fcb9a1e50",
+    "rows": 10117,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 3951,
+     "sky_temperature": 0,
+     "water_vapour": 3044
+    },
+    "flag_rows": {
+     "rows": 10117,
+     "kept": 7072,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 3044,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-11": {
+    "fetch_id_sha256": "7e4ae75fa6302aeb858aff30df046af4ad0728e12d90536f08a264eebd2f9c57",
+    "rows": 8880,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 3708,
+     "sky_temperature": 0,
+     "water_vapour": 2872
+    },
+    "flag_rows": {
+     "rows": 8880,
+     "kept": 6004,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 2872,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 4,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-12": {
+    "fetch_id_sha256": "254e3db0a48028e62878dffee2a287d347c6ff7a7b0b2276ac17158824172224",
+    "rows": 3353,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 496,
+     "sky_temperature": 0,
+     "water_vapour": 383
+    },
+    "flag_rows": {
+     "rows": 3353,
+     "kept": 2970,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 383,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   }
+  },
+  "R2-2025": {
+   "2025-01": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-02": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-03": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-04": {
+    "fetch_id_sha256": "a8aebeed68eb245aeb0a96473628fd0cfe03024cadc7db3820b263b240b60b1f",
+    "rows": 0,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 0,
+     "sky_temperature": 0,
+     "water_vapour": 0
+    },
+    "flag_rows": {
+     "rows": 0,
+     "kept": 0,
+     "no_sky_temperature": 0,
+     "no_water_vapour": 0,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-05": {
+    "fetch_id_sha256": "06e44a62b4eb9f62bbd65ad822e0e90a11d4602294ea4d5a0bbf1c50290c8159",
+    "rows": 4062,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 1636,
+     "sky_temperature": 1627,
+     "water_vapour": 5
+    },
+    "flag_rows": {
+     "rows": 4062,
+     "kept": 2430,
+     "no_sky_temperature": 1627,
+     "no_water_vapour": 5,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-06": {
+    "fetch_id_sha256": "7e1c95af462895b71b19dd1afdcb801d94bb56c496fa5e4bd94d57a61c1bf3e3",
+    "rows": 5913,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2531,
+     "sky_temperature": 2478,
+     "water_vapour": 55
+    },
+    "flag_rows": {
+     "rows": 5913,
+     "kept": 3378,
+     "no_sky_temperature": 2478,
+     "no_water_vapour": 55,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 2,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-07": {
+    "fetch_id_sha256": "2b3eebb39f39e3598a1f4bfb9ea8d0a2838c3e601829a6d742a883d8ed510295",
+    "rows": 5480,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2422,
+     "sky_temperature": 2350,
+     "water_vapour": 74
+    },
+    "flag_rows": {
+     "rows": 5480,
+     "kept": 3056,
+     "no_sky_temperature": 2350,
+     "no_water_vapour": 74,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-08": {
+    "fetch_id_sha256": "aa5b733852b1575f8f515d6532f8c3e0d0b0e49318451ad4b36326f89acb010e",
+    "rows": 5767,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2504,
+     "sky_temperature": 2444,
+     "water_vapour": 58
+    },
+    "flag_rows": {
+     "rows": 5767,
+     "kept": 3265,
+     "no_sky_temperature": 2444,
+     "no_water_vapour": 58,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-09": {
+    "fetch_id_sha256": "ae5bb3e5f07984f9cc17d729e3d035a71d57a853bb7d8760876a77b2c0a44870",
+    "rows": 5515,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2398,
+     "sky_temperature": 2335,
+     "water_vapour": 75
+    },
+    "flag_rows": {
+     "rows": 5515,
+     "kept": 3104,
+     "no_sky_temperature": 2335,
+     "no_water_vapour": 74,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 2,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-10": {
+    "fetch_id_sha256": "390cad97c5bdbb33bf814f020ecfdce114b2a03b21d06da92ccc9cf4a5ca435f",
+    "rows": 5616,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2452,
+     "sky_temperature": 2393,
+     "water_vapour": 70
+    },
+    "flag_rows": {
+     "rows": 5616,
+     "kept": 3153,
+     "no_sky_temperature": 2393,
+     "no_water_vapour": 70,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-11": {
+    "fetch_id_sha256": "250e62d438e7ef3a9b8df68a5e5793b39a694be7a4173abbd6069e63c7168e75",
+    "rows": 5588,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2449,
+     "sky_temperature": 2389,
+     "water_vapour": 73
+    },
+    "flag_rows": {
+     "rows": 5588,
+     "kept": 3127,
+     "no_sky_temperature": 2389,
+     "no_water_vapour": 72,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-12": {
+    "fetch_id_sha256": "e0ea3bdf42fdfda1de786ed6d9efec46eb5eb866221c14c7a7393f7421f1f729",
+    "rows": 5903,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2606,
+     "sky_temperature": 2540,
+     "water_vapour": 69
+    },
+    "flag_rows": {
+     "rows": 5903,
+     "kept": 3295,
+     "no_sky_temperature": 2540,
+     "no_water_vapour": 68,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   }
+  },
+  "R3-2025": {
+   "2025-01": {
+    "fetch_id_sha256": "8b0e19fa17556111a5153ec0f22d8ac6c559f8e90e10955e8e21deddcd49b368",
+    "rows": 5632,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2510,
+     "sky_temperature": 2498,
+     "water_vapour": 21
+    },
+    "flag_rows": {
+     "rows": 5632,
+     "kept": 3117,
+     "no_sky_temperature": 2498,
+     "no_water_vapour": 17,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-02": {
+    "fetch_id_sha256": "07667e055257dbac8aa7a90acd6187efbd6806a8e7237fcca12f7978224a2e31",
+    "rows": 5154,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2230,
+     "sky_temperature": 2217,
+     "water_vapour": 10
+    },
+    "flag_rows": {
+     "rows": 5154,
+     "kept": 2927,
+     "no_sky_temperature": 2217,
+     "no_water_vapour": 10,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-03": {
+    "fetch_id_sha256": "433a3afef2513410bfc6ea8f95468e90ff89b8ea9cdba24d06e9cd9592b390d2",
+    "rows": 5587,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2509,
+     "sky_temperature": 2495,
+     "water_vapour": 17
+    },
+    "flag_rows": {
+     "rows": 5587,
+     "kept": 3075,
+     "no_sky_temperature": 2495,
+     "no_water_vapour": 17,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-04": {
+    "fetch_id_sha256": "d6511cfba0784ccb30a166e98f21d364fd19ea8f31760a625769c49656811384",
+    "rows": 5535,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2442,
+     "sky_temperature": 2434,
+     "water_vapour": 7
+    },
+    "flag_rows": {
+     "rows": 5535,
+     "kept": 3094,
+     "no_sky_temperature": 2434,
+     "no_water_vapour": 7,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-05": {
+    "fetch_id_sha256": "9a6ee324261618787a298755657d5974b6b9c4dfa9377e32cde8392a0533bde6",
+    "rows": 5614,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2514,
+     "sky_temperature": 2497,
+     "water_vapour": 18
+    },
+    "flag_rows": {
+     "rows": 5614,
+     "kept": 3099,
+     "no_sky_temperature": 2497,
+     "no_water_vapour": 18,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-06": {
+    "fetch_id_sha256": "3de240c6132ac60b60be6e2874e6edbfd0bc073751d78a535ff84c5024c169dd",
+    "rows": 3843,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 1725,
+     "sky_temperature": 1719,
+     "water_vapour": 7
+    },
+    "flag_rows": {
+     "rows": 3843,
+     "kept": 2117,
+     "no_sky_temperature": 1719,
+     "no_water_vapour": 7,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-07": {
+    "fetch_id_sha256": "626ebf2bcbb9698111d3b77fd4254ef1e422df5063c3b8b336baf572c03774ce",
+    "rows": 5443,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2450,
+     "sky_temperature": 2448,
+     "water_vapour": 9
+    },
+    "flag_rows": {
+     "rows": 5443,
+     "kept": 2987,
+     "no_sky_temperature": 2448,
+     "no_water_vapour": 8,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-08": {
+    "fetch_id_sha256": "222d1dcdecb2bf20fb281ad54ff679a4518c84c77393388d6cdf46d69c175f3a",
+    "rows": 3587,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 1570,
+     "sky_temperature": 1569,
+     "water_vapour": 2
+    },
+    "flag_rows": {
+     "rows": 3587,
+     "kept": 2015,
+     "no_sky_temperature": 1569,
+     "no_water_vapour": 2,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 1,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-09": {
+    "fetch_id_sha256": "965ca2750c67ed9d2b1837435f1582994d1e8e1f25e9822451d2f3f8b89bd624",
+    "rows": 2130,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 880,
+     "sky_temperature": 879,
+     "water_vapour": 4
+    },
+    "flag_rows": {
+     "rows": 2130,
+     "kept": 1245,
+     "no_sky_temperature": 879,
+     "no_water_vapour": 3,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 3,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-10": {
+    "fetch_id_sha256": "aa10c8c599164d669248768dfc4f7635e748deaf7f639ac210e7506c5ad3e488",
+    "rows": 5525,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2470,
+     "sky_temperature": 2455,
+     "water_vapour": 10
+    },
+    "flag_rows": {
+     "rows": 5525,
+     "kept": 3060,
+     "no_sky_temperature": 2455,
+     "no_water_vapour": 10,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-11": {
+    "fetch_id_sha256": "432bef7d6241b85de10b8843ca4924fa5bccd37fd448bcb35c08e57eb3cb3018",
+    "rows": 5463,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2431,
+     "sky_temperature": 2426,
+     "water_vapour": 9
+    },
+    "flag_rows": {
+     "rows": 5463,
+     "kept": 3028,
+     "no_sky_temperature": 2426,
+     "no_water_vapour": 9,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   },
+   "2025-12": {
+    "fetch_id_sha256": "fd82c0a7c1ce109f30e1bdff90866e945aedb1e42a20e7bad586dfa621283b7e",
+    "rows": 5797,
+    "empty": {
+     "elevation": 0,
+     "integration_time": 0,
+     "liquid_water_path": 2587,
+     "sky_temperature": 2580,
+     "water_vapour": 10
+    },
+    "flag_rows": {
+     "rows": 5797,
+     "kept": 3207,
+     "no_sky_temperature": 2580,
+     "no_water_vapour": 10,
+     "no_integration_time": 0,
+     "integration_over_an_hour": 0,
+     "not_at_zenith": 0
+    }
+   }
+  }
+ },
+ "radiometer_years": {
+  "R1-2021": {
+   "flagged": true,
+   "rows": 129645,
+   "baseline": {
+    "b_degC_per_mm": 1.5006824020707883,
+    "sigma_degC": 0.9887618735314585,
+    "nights": 366,
+    "nights_with_offset": 366,
+    "offset_degC_min_median_max": [
+     -100.42170995376014,
+     -92.94050057207266,
+     -60.92306835376213
+    ]
+   },
+   "thresholds": {
+    "level_degC": 2.9662856205943755,
+    "spread_degC": 1.9818384795823587,
+    "lwp_g_m2": 3.2839164
+   },
+   "counts": {
+    "hours": 8760,
+    "daylight_hours": 5055,
+    "night_hours": 3705,
+    "suspect_nights": 53,
+    "suspect_hours": 506,
+    "night_hours_too_few_rows": 191,
+    "clear_hours": 2447,
+    "cloudy_hours": 561,
+    "cloudy_by_level": 482,
+    "cloudy_by_spread_only": 79
+   }
+  },
+  "R2-2021": {
+   "flagged": true,
+   "rows": 28202,
+   "baseline": {
+    "b_degC_per_mm": 1.7731426938610122,
+    "sigma_degC": 0.6836362195771959,
+    "nights": 366,
+    "nights_with_offset": 73,
+    "offset_degC_min_median_max": [
+     -89.44177792703297,
+     -85.91889515440316,
+     -78.41117002983438
+    ]
+   },
+   "thresholds": {
+    "level_degC": 2.0509086587315877,
+    "spread_degC": 0.6662161483502752,
+    "lwp_g_m2": 1.08101685
+   },
+   "counts": {
+    "hours": 8760,
+    "daylight_hours": 5055,
+    "night_hours": 3705,
+    "suspect_nights": 305,
+    "suspect_hours": 3175,
+    "night_hours_too_few_rows": 200,
+    "clear_hours": 259,
+    "cloudy_hours": 71,
+    "cloudy_by_level": 48,
+    "cloudy_by_spread_only": 23
+   }
+  },
+  "R3-2021": {
+   "flagged": true,
+   "rows": 31195,
+   "baseline": {
+    "b_degC_per_mm": 1.719831957079488,
+    "sigma_degC": 1.2313358648601955,
+    "nights": 366,
+    "nights_with_offset": 75,
+    "offset_degC_min_median_max": [
+     -91.92577296349327,
+     -84.82824446322458,
+     -80.21403766253759
+    ]
+   },
+   "thresholds": {
+    "level_degC": 3.6940075945805866,
+    "spread_degC": 1.9657683861709552,
+    "lwp_g_m2": 9.249203049999998
+   },
+   "counts": {
+    "hours": 8760,
+    "daylight_hours": 5055,
+    "night_hours": 3705,
+    "suspect_nights": 307,
+    "suspect_hours": 3190,
+    "night_hours_too_few_rows": 139,
+    "clear_hours": 318,
+    "cloudy_hours": 58,
+    "cloudy_by_level": 41,
+    "cloudy_by_spread_only": 17
+   }
+  },
+  "R1-2023": {
+   "flagged": true,
+   "rows": 158199,
+   "baseline": {
+    "b_degC_per_mm": 1.9690559881387912,
+    "sigma_degC": 1.4871776302130186,
+    "nights": 366,
+    "nights_with_offset": 366,
+    "offset_degC_min_median_max": [
+     -101.56351542771377,
+     -97.80031089183103,
+     0.778476428613085
+    ]
+   },
+   "thresholds": {
+    "level_degC": 4.461532890639056,
+    "spread_degC": 4.592378535996583,
+    "lwp_g_m2": 2.4967710000000003
+   },
+   "counts": {
+    "hours": 8760,
+    "daylight_hours": 5056,
+    "night_hours": 3704,
+    "suspect_nights": 78,
+    "suspect_hours": 765,
+    "night_hours_too_few_rows": 130,
+    "clear_hours": 2380,
+    "cloudy_hours": 429,
+    "cloudy_by_level": 314,
+    "cloudy_by_spread_only": 115
+   }
+  },
+  "R2-2023": {
+   "flagged": true,
+   "rows": 98563,
+   "baseline": {
+    "b_degC_per_mm": 1.583879708795502,
+    "sigma_degC": 1.2675864820760525,
+    "nights": 366,
+    "nights_with_offset": 366,
+    "offset_degC_min_median_max": [
+     -92.00824200821482,
+     -88.98677158074963,
+     -84.99123769493755
+    ]
+   },
+   "thresholds": {
+    "level_degC": 3.8027594462281575,
+    "spread_degC": 2.5984140290770714,
+    "lwp_g_m2": 1.5755596
+   },
+   "counts": {
+    "hours": 8760,
+    "daylight_hours": 5056,
+    "night_hours": 3704,
+    "suspect_nights": 32,
+    "suspect_hours": 316,
+    "night_hours_too_few_rows": 150,
+    "clear_hours": 2890,
+    "cloudy_hours": 348,
+    "cloudy_by_level": 254,
+    "cloudy_by_spread_only": 94
+   }
+  },
+  "R3-2023": {
+   "flagged": true,
+   "rows": 116916,
+   "baseline": {
+    "b_degC_per_mm": 1.621718807068808,
+    "sigma_degC": 1.3675959983975035,
+    "nights": 366,
+    "nights_with_offset": 355,
+    "offset_degC_min_median_max": [
+     -91.84626301694712,
+     -89.16047215862798,
+     -48.296555551490016
+    ]
+   },
+   "thresholds": {
+    "level_degC": 4.102787995192511,
+    "spread_degC": 1.3806576405070816,
+    "lwp_g_m2": 4.6373185999999995
+   },
+   "counts": {
+    "hours": 8760,
+    "daylight_hours": 5056,
+    "night_hours": 3704,
+    "suspect_nights": 65,
+    "suspect_hours": 674,
+    "night_hours_too_few_rows": 283,
+    "clear_hours": 2399,
+    "cloudy_hours": 348,
+    "cloudy_by_level": 231,
+    "cloudy_by_spread_only": 117
+   }
+  },
+  "R1-2025": {
+   "flagged": true,
+   "rows": 56128,
+   "baseline": {
+    "b_degC_per_mm": 1.6445626373078002,
+    "sigma_degC": 1.0986689811681212,
+    "nights": 366,
+    "nights_with_offset": 269,
+    "offset_degC_min_median_max": [
+     -100.8968813412648,
+     -97.40184297335594,
+     -36.381463504289144
+    ]
+   },
+   "thresholds": {
+    "level_degC": 3.2960069435043637,
+    "spread_degC": 1.638001833058586,
+    "lwp_g_m2": -3.894996700000001
+   },
+   "counts": {
+    "hours": 8760,
+    "daylight_hours": 5055,
+    "night_hours": 3705,
+    "suspect_nights": 149,
+    "suspect_hours": 1544,
+    "night_hours_too_few_rows": 511,
+    "clear_hours": 1374,
+    "cloudy_hours": 276,
+    "cloudy_by_level": 236,
+    "cloudy_by_spread_only": 40
+   }
+  },
+  "R2-2025": {
+   "flagged": true,
+   "rows": 24808,
+   "baseline": {
+    "b_degC_per_mm": 1.3250365975242158,
+    "sigma_degC": 1.2029984149215116,
+    "nights": 366,
+    "nights_with_offset": 238,
+    "offset_degC_min_median_max": [
+     -93.88863322223948,
+     -88.77968511042029,
+     -84.83909535019312
+    ]
+   },
+   "thresholds": {
+    "level_degC": 3.608995244764535,
+    "spread_degC": 0.9097212264455051,
+    "lwp_g_m2": -0.6930791000000012
+   },
+   "counts": {
+    "hours": 8760,
+    "daylight_hours": 5055,
+    "night_hours": 3705,
+    "suspect_nights": 157,
+    "suspect_hours": 1565,
+    "night_hours_too_few_rows": 318,
+    "clear_hours": 1523,
+    "cloudy_hours": 299,
+    "cloudy_by_level": 230,
+    "cloudy_by_spread_only": 69
+   }
+  },
+  "R3-2025": {
+   "flagged": true,
+   "rows": 32971,
+   "baseline": {
+    "b_degC_per_mm": 1.2839349769075263,
+    "sigma_degC": 0.9698804106781499,
+    "nights": 366,
+    "nights_with_offset": 343,
+    "offset_degC_min_median_max": [
+     -91.8309905450623,
+     -87.00456574332479,
+     -79.78961064934008
+    ]
+   },
+   "thresholds": {
+    "level_degC": 2.9096412320344496,
+    "spread_degC": 1.0530422859611799,
+    "lwp_g_m2": 0.28025229999999013
+   },
+   "counts": {
+    "hours": 8760,
+    "daylight_hours": 5055,
+    "night_hours": 3705,
+    "suspect_nights": 94,
+    "suspect_hours": 975,
+    "night_hours_too_few_rows": 822,
+    "clear_hours": 1636,
+    "cloudy_hours": 272,
+    "cloudy_by_level": 243,
+    "cloudy_by_spread_only": 29
+   }
+  }
+ },
+ "coverage": {
+  "R1-2021": {
+   "dark_hours": 3381,
+   "dark_hours_with_a_row": 3194,
+   "share": 0.9446909198461994,
+   "dark_hours_labelled": 2728,
+   "labelled_share": 0.8068618751848565
+  },
+  "R2-2021": {
+   "dark_hours": 3381,
+   "dark_hours_with_a_row": 394,
+   "share": 0.11653356994971902,
+   "dark_hours_labelled": 307,
+   "labelled_share": 0.09080153800650695
+  },
+  "R3-2021": {
+   "dark_hours": 3381,
+   "dark_hours_with_a_row": 444,
+   "share": 0.1313220940550133,
+   "dark_hours_labelled": 353,
+   "labelled_share": 0.1044069801833777
+  },
+  "year-2021": {
+   "dark_hours": 3381
+  },
+  "R1-2023": {
+   "dark_hours": 3381,
+   "dark_hours_with_a_row": 3260,
+   "share": 0.9642117716651878,
+   "dark_hours_labelled": 2549,
+   "labelled_share": 0.753918958887903
+  },
+  "R2-2023": {
+   "dark_hours": 3381,
+   "dark_hours_with_a_row": 3267,
+   "share": 0.966282165039929,
+   "dark_hours_labelled": 2953,
+   "labelled_share": 0.8734102336586809
+  },
+  "R3-2023": {
+   "dark_hours": 3381,
+   "dark_hours_with_a_row": 3048,
+   "share": 0.90150842945874,
+   "dark_hours_labelled": 2534,
+   "labelled_share": 0.7494824016563147
+  },
+  "year-2023": {
+   "dark_hours": 3381
+  },
+  "R1-2025": {
+   "dark_hours": 3381,
+   "dark_hours_with_a_row": 1935,
+   "share": 0.5723158828748891,
+   "dark_hours_labelled": 1505,
+   "labelled_share": 0.4451345755693582
+  },
+  "R2-2025": {
+   "dark_hours": 3381,
+   "dark_hours_with_a_row": 2085,
+   "share": 0.616681455190772,
+   "dark_hours_labelled": 1675,
+   "labelled_share": 0.4954155575273588
+  },
+  "R3-2025": {
+   "dark_hours": 3381,
+   "dark_hours_with_a_row": 2807,
+   "share": 0.8302277432712215,
+   "dark_hours_labelled": 1745,
+   "labelled_share": 0.5161194912747707
+  },
+  "year-2025": {
+   "dark_hours": 3381
+  }
+ },
+ "check": {
+  "combined_even": {
+   "nights": 468,
+   "clear_nights": 362,
+   "under_half": 69,
+   "share": 0.7735042735042735
+  },
+  "combined_even_hours_00_07": {
+   "nights": 471,
+   "clear_nights": 366,
+   "under_half": 66,
+   "share": 0.7770700636942676
+  },
+  "combined_even_by_year": {
+   "2021": {
+    "nights": 157,
+    "clear_nights": 111,
+    "under_half": 22,
+    "share": 0.7070063694267515
+   },
+   "2023": {
+    "nights": 162,
+    "clear_nights": 136,
+    "under_half": 17,
+    "share": 0.8395061728395061
+   },
+   "2025": {
+    "nights": 149,
+    "clear_nights": 115,
+    "under_half": 30,
+    "share": 0.7718120805369127
+   }
+  },
+  "combined_even_shift_degC": {
+   "-2": {
+    "nights": 448,
+    "clear_nights": 276,
+    "under_half": 89,
+    "share": 0.6160714285714286
+   },
+   "-1": {
+    "nights": 461,
+    "clear_nights": 336,
+    "under_half": 76,
+    "share": 0.7288503253796096
+   },
+   "+0": {
+    "nights": 468,
+    "clear_nights": 362,
+    "under_half": 69,
+    "share": 0.7735042735042735
+   },
+   "+1": {
+    "nights": 475,
+    "clear_nights": 377,
+    "under_half": 62,
+    "share": 0.7936842105263158
+   },
+   "+2": {
+    "nights": 475,
+    "clear_nights": 377,
+    "under_half": 62,
+    "share": 0.7936842105263158
+   }
+  },
+  "per_radiometer_even": {
+   "R1-2021": {
+    "nights": 148,
+    "clear_nights": 105,
+    "under_half": 31,
+    "share": 0.7094594594594594
+   },
+   "R1-2023": {
+    "nights": 135,
+    "clear_nights": 98,
+    "under_half": 44,
+    "share": 0.725925925925926
+   },
+   "R1-2025": {
+    "nights": 80,
+    "clear_nights": 61,
+    "under_half": 99,
+    "share": 0.7625
+   },
+   "R2-2021": {
+    "nights": 19,
+    "clear_nights": 11,
+    "under_half": 160,
+    "share": 0.5789473684210527
+   },
+   "R2-2023": {
+    "nights": 160,
+    "clear_nights": 129,
+    "under_half": 19,
+    "share": 0.80625
+   },
+   "R2-2025": {
+    "nights": 96,
+    "clear_nights": 75,
+    "under_half": 83,
+    "share": 0.78125
+   },
+   "R3-2021": {
+    "nights": 22,
+    "clear_nights": 17,
+    "under_half": 157,
+    "share": 0.7727272727272727
+   },
+   "R3-2023": {
+    "nights": 137,
+    "clear_nights": 108,
+    "under_half": 42,
+    "share": 0.7883211678832117
+   },
+   "R3-2025": {
+    "nights": 115,
+    "clear_nights": 87,
+    "under_half": 64,
+    "share": 0.7565217391304347
+   }
+  },
+  "band": [
+   0.5,
+   0.7
+  ],
+  "passed": false
+ },
+ "combine_reasons": {
+  "2021": {
+   "none": 5614,
+   "agree": 419,
+   "single": 2696,
+   "disagree": 31
+  },
+  "2023": {
+   "none": 5235,
+   "agree": 2949,
+   "single": 290,
+   "disagree": 286
+  },
+  "2025": {
+   "none": 5637,
+   "agree": 1640,
+   "single": 1334,
+   "disagree": 149
+  }
+ },
+ "combine_reasons_night_hours": {
+  "2021": {
+   "none": 559,
+   "agree": 419,
+   "single": 2696,
+   "disagree": 31
+  },
+  "2023": {
+   "none": 179,
+   "agree": 2949,
+   "single": 290,
+   "disagree": 286
+  },
+  "2025": {
+   "none": 582,
+   "agree": 1640,
+   "single": 1334,
+   "disagree": 149
+  }
+ },
+ "lwp_vs_flag_even": {
+  "R1-2021": {
+   "table": {
+    "both_clear": 1182,
+    "false_clear": 273,
+    "missed_clear": 2,
+    "both_cloudy": 26
+   },
+   "hours_both_labelled": 1483,
+   "disagreement_rate": 0.18543492919757248
+  },
+  "R1-2023": {
+   "table": {
+    "both_clear": 1168,
+    "false_clear": 171,
+    "missed_clear": 4,
+    "both_cloudy": 12
+   },
+   "hours_both_labelled": 1355,
+   "disagreement_rate": 0.12915129151291513
+  },
+  "R1-2025": {
+   "table": {
+    "both_clear": 125,
+    "false_clear": 33,
+    "missed_clear": 0,
+    "both_cloudy": 0
+   },
+   "hours_both_labelled": 158,
+   "disagreement_rate": 0.2088607594936709
+  },
+  "R2-2021": {
+   "table": {
+    "both_clear": 133,
+    "false_clear": 27,
+    "missed_clear": 0,
+    "both_cloudy": 0
+   },
+   "hours_both_labelled": 160,
+   "disagreement_rate": 0.16875
+  },
+  "R2-2023": {
+   "table": {
+    "both_clear": 1418,
+    "false_clear": 129,
+    "missed_clear": 20,
+    "both_cloudy": 18
+   },
+   "hours_both_labelled": 1585,
+   "disagreement_rate": 0.09400630914826498
+  },
+  "R2-2025": {
+   "table": {
+    "both_clear": 742,
+    "false_clear": 108,
+    "missed_clear": 30,
+    "both_cloudy": 23
+   },
+   "hours_both_labelled": 903,
+   "disagreement_rate": 0.15282392026578073
+  },
+  "R3-2021": {
+   "table": {
+    "both_clear": 117,
+    "false_clear": 12,
+    "missed_clear": 45,
+    "both_cloudy": 11
+   },
+   "hours_both_labelled": 185,
+   "disagreement_rate": 0.3081081081081081
+  },
+  "R3-2023": {
+   "table": {
+    "both_clear": 1183,
+    "false_clear": 123,
+    "missed_clear": 25,
+    "both_cloudy": 9
+   },
+   "hours_both_labelled": 1340,
+   "disagreement_rate": 0.11044776119402985
+  },
+  "R3-2025": {
+   "table": {
+    "both_clear": 800,
+    "false_clear": 114,
+    "missed_clear": 6,
+    "both_cloudy": 5
+   },
+   "hours_both_labelled": 925,
+   "disagreement_rate": 0.12972972972972974
+  }
+ }
+}
