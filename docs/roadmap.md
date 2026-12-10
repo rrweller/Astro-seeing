@@ -20,7 +20,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C14` · **in-progress** · cloud · Fix the map page's flaky cell-click browser tests · [#164](https://github.com/rrweller/Astro-seeing/issues/164)
 
-- `C15` · **in-progress** · cloud · Calibration matching: hour values, matched hours, Nights, counts and reasons · [#117](https://github.com/rrweller/Astro-seeing/issues/117)
+- `C15` · **review** · cloud · Calibration matching: hour values, matched hours, Nights, counts and reasons · [#117](https://github.com/rrweller/Astro-seeing/issues/117) · PR [#165](https://github.com/rrweller/Astro-seeing/pull/165)
 
 - `C16` · **in-progress** · cloud · Site model series: the product estimator and its height table · [#118](https://github.com/rrweller/Astro-seeing/issues/118)
 
@@ -214,7 +214,7 @@ flowchart LR
   %% Status lines: one per item, each followed by a `%% ---` spacer. Sessions change only the last word.
   class C14 inprogress
   %% ---
-  class C15 inprogress
+  class C15 review
   %% ---
   class C16 inprogress
   %% ---
