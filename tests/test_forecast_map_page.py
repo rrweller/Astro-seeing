@@ -173,7 +173,7 @@ def wait_set(b: Browser, set_id: str) -> str:
     return wait_drawn(b)
 
 
-def wait_map_settled(b: Browser) -> None:
+def wait_map_sized_to_its_box(b: Browser) -> None:
     """Wait until MapLibre has followed the last change to its container's size.
 
     Opening or closing the cell card changes the map's width at once, but MapLibre
@@ -191,8 +191,8 @@ def wait_map_settled(b: Browser) -> None:
 
 def cell_point(b: Browser, i: int, j: int, dy: float = 0.0, dx: float = 0.0) -> dict:
     """The page coordinates (CSS px) of map cell (i, j)'s centre, shifted by a fraction
-    of a cell, once the map has settled at its container's size."""
-    wait_map_settled(b)
+    of a cell, once the map has followed its container's size."""
+    wait_map_sized_to_its_box(b)
     return b.eval(
         f"""(() => {{
           const g = window.forecastMap.grid, m = window.forecastMap.map;
@@ -454,8 +454,10 @@ def test_a_click_after_the_card_opens_lands_on_the_cell_aimed_at_even_if_the_map
     (its resize observer, at the next frame; on a busy CI runner, much later). Here its
     resize is held back until the next mouse press, or at most 500 ms, so it lands
     between working out where to click and the click itself, as it did in CI (C14,
-    D96). The tests' click must wait for the map to settle; then the second click
-    still opens the cell it aimed at."""
+    D96). The tests' click must wait for the map to follow its box; then the second
+    click still opens the cell it aimed at. If a runner took over 500 ms between the
+    two clicks, the held resize would run first and this test would miss the bug
+    rather than fail wrongly."""
     b = case.open()
     wait_drawn(b)
     b.eval(
