@@ -11,7 +11,7 @@ import datetime as dt
 import numpy as np
 import pytest
 
-from astroseeing.repro import HourGrid, Nearest, SiteReadError, read_site
+from astroseeing.repro import Bilinear, HourGrid, Nearest, SiteReadError, read_site
 from astroseeing.synthetic import ERA5_LEVELS_HPA
 
 from repro_stores import axis, hourly, write_pl_store, write_static_store
@@ -314,3 +314,22 @@ def test_non_finite_values_are_counted_not_hidden(tmp_path):
     assert cols.qc["level_nonfinite"] == 1
     assert cols.qc["cc_nonfinite"] == 24
     assert not cols.level_valid[0, 15] and cols.level_valid[1:, 15].all()
+
+
+def test_a_bilinear_bracket_across_a_missing_row_of_cells_is_an_error(tmp_path):
+    # A cells-layout store without the -24.75° row: the latitudes either side of a site
+    # at -24.70° would otherwise be -24.50° and -25.00°, two grid steps apart.
+    cells = np.broadcast_to(~np.isclose(LAT, -24.75)[:, None], (LAT.size, LON.size)).copy()
+    times = hourly("2023-06-01T00:00", 2)
+    store = write_pl_store(tmp_path / "pl.zarr", times=times, lat=LAT, lon=LON, cells=cells)
+    with pytest.raises(SiteReadError, match="not neighbouring grid lines"):
+        read_site(
+            [store],
+            lat=-24.70,
+            lon=-70.40,
+            rule=Bilinear(),
+            start=START,
+            end=START + dt.timedelta(hours=2),
+            static_store=None,
+            mask_underground=False,
+        )
