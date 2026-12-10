@@ -2122,7 +2122,7 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 
 ## 2026-12-10 — CT session: the single-level cost check and the raw GRIB archive move (roadmap K6)
 
-### D134. The CDS charges only the real dates of a months × days request; single levels default to 3-month requests (follows D63 item 7)
+### D136. The CDS charges only the real dates of a months × days request; single levels default to 3-month requests (follows D63 item 7)
 - **Context:** D63 item 7: single levels default to 3 months per request once `astro cost-check` passes (Riley, 2026-11-27). K6 ran the check on the CT.
 - **Evidence:** `astro cost-check global --kinds sl --start 2023-01-01 --end 2024-12-31 --months 3` on 2026-12-10 21:12 UTC (`reports/cds_cost_check_multi_month.json`, `reports/cds_cost_check_multi_month.md`): 8 estimates, all read, exit 0. Every CDS cost equals our real-date count (36,720 for Q1 2023, 90 days; 37,128 for Q1 2024, 91 days; 37,536 for 92-day quarters), never the named product (37,944 = 17 × 24 × 93). Limit 121,000 on every answer. Verdict "counts only the real dates".
 - **Choice:** the check passed as D63 item 7 defines it, so `configs/era5.yaml` `request.default_months_per_request.sl` is now 3 (Riley's decision of 2026-11-27, applied). Planning keeps checking the limit against the whole product (D63 item 3): conservative by at most 3 days of fields per request, about 31 % of the limit used, so no change there. Pressure levels and static fields stay at 1. `--months 1` still plans monthly.

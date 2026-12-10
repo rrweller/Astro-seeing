@@ -115,9 +115,7 @@ request:
     sl: 3
     static: 1
   # Months per request `astro plan-area` uses unless `--months` is given. Single levels
-  # are 3 since K6's cost check passed on 2026-12-10: the CDS counts only the real dates
-  # of a months x days request (Riley, 2026-11-27; D63 item 7; D134;
-  # reports/cds_cost_check_multi_month.md).
+  # are 3 since the cost check passed (Riley, 2026-11-27; D63 item 7; D136).
   default_months_per_request:
     pl: 1
     sl: 3

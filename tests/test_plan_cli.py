@@ -39,9 +39,14 @@ def test_plan_area_merges_single_levels_into_three_month_requests(ct):
 
 
 def test_plan_area_single_levels_default_to_three_months(ct):
-    """K6's cost check passed (2026-12-10): single levels default to 3 months (D63 item 7)."""
+    """The cost check passed, so single levels default to 3 months (D63 item 7, D136)."""
     assert cli.main(SL_2023) == 0
-    assert len(_keys(ct)) == 4
+    assert _keys(ct) == [
+        "sl/chile/2023-01_2023-03",
+        "sl/chile/2023-04_2023-06",
+        "sl/chile/2023-07_2023-09",
+        "sl/chile/2023-10_2023-12",
+    ]
 
 
 def test_plan_area_stays_monthly_when_asked(ct):

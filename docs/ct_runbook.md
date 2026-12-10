@@ -398,11 +398,11 @@ verification expects) and `named` (the whole year × month × day product, what 
 checks against the limit). The verdict line says which one the CDS charged.
 
 If it exits 0 with the verdict "counts the non-existent dates" or "counts only the real
-dates", the check has passed. Set `request.default_months_per_request.sl` to 3 in
-`configs/era5.yaml` in the report PR (Riley, 2026-11-27; D63). Any other result goes to
-Riley first.
+dates", the check has passed, and `request.default_months_per_request.sl` stays 3 in
+`configs/era5.yaml` (Riley, 2026-11-27; D63 item 7). Any other result goes to Riley
+first, and single levels go back to monthly (`--months 1`) until he answers.
 
-**Done 2026-12-10 (K6, D134):** exit 0, "counts only the real dates"
+**Done 2026-12-10 (K6, D136):** exit 0, "counts only the real dates"
 (`reports/cds_cost_check_multi_month.md`). `plan-area` now plans single levels in
 3-month blocks unless `--months` asks for fewer (at most
 `request.max_months_per_request`: 3 for single levels, 1 for pressure levels). Re-run
