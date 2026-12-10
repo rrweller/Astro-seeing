@@ -63,11 +63,14 @@ def test_a_cold_but_jumpy_hour_is_cloudy_by_spread():
     assert label_hours(s, THR).tolist() == [CLOUDY]
 
 
-def test_too_few_rows_is_no_data():
-    r = rows([-20, -5], [-98.0, -98.0])
+def test_one_row_is_no_data_and_two_rows_are_judged_on_level_alone():
+    # Hour 0: two rows, 0.5 °C apart in excess (a spread over 1 °C SD would be cloudy
+    # with three rows), median 0.25: clear. Hour 1: one row: no data.
+    r = rows([-20, -5, 50], [-98.0, -97.0, -98.0])
     s = hour_stats(r, ENV, T0, 2)
-    assert s.n_rows.tolist() == [2, 0]
-    assert label_hours(s, THR, min_rows=3).tolist() == [NO_DATA, NO_DATA]
+    assert s.n_rows.tolist() == [2, 1]
+    assert s.spread[0] == pytest.approx(np.sqrt(0.5))
+    assert label_hours(s, Thresholds(level=3.0, spread=0.5)).tolist() == [CLEAR, NO_DATA]
 
 
 def test_rows_go_to_the_hour_whose_window_holds_them():
@@ -98,17 +101,17 @@ def test_thresholds_come_from_the_scatter_and_the_clear_hours_spread():
 
     stats = HourStats(
         hours=np.zeros(5, "datetime64[s]"),
-        n_rows=np.array([5, 5, 5, 5, 1]),
+        n_rows=np.array([5, 5, 5, 5, 2]),
         excess=np.array([0.0, 0.5, -0.5, 10.0, 0.0]),
-        spread=np.array([0.1, 0.2, 0.3, 5.0, np.nan]),
+        spread=np.array([0.1, 0.2, 0.4, 5.0, 3.0]),
         water_vapour=np.ones(5),
         liquid_water_path=np.zeros(5),
     )
-    thr = thresholds_from(stats, ENV)
+    thr = thresholds_from(stats, sigma=1.0)
     assert thr.level == pytest.approx(3.0)  # 3 × sigma
-    # Hours under the level with enough rows: spreads 0.1, 0.2, 0.3 -> median 0.2,
-    # MAD 0.1, robust SD 0.14826: 0.2 + 3 × 0.14826.
-    assert thr.spread == pytest.approx(0.2 + 3 * 1.4826 * 0.1)
+    # Hours under the level with 3+ rows: log10 spreads -1, -0.699, -0.398 -> median
+    # -0.69897, MAD 0.30103 (log10 2), robust SD 0.44631: 10^(-0.69897 + 3 × 0.44631).
+    assert thr.spread == pytest.approx(10 ** (-0.69897 + 3 * 1.4826 * 0.30103), rel=1e-4)
 
 
 def test_radiometers_combine_where_they_agree_or_one_alone_has_data():
@@ -157,22 +160,79 @@ def test_the_check_counts_nights_with_no_cloudy_hour_among_half_labelled_nights(
     assert res.share == pytest.approx(2 / 3)
 
 
-def test_suspect_nights_are_where_even_the_coldest_rows_sit_above_the_level():
-    from astroseeing.experiments.cloudflag import suspect_nights
+def _baseline_rows(rng, nights, per_night, offset_of, cloudy_share=0.3):
+    """Rows every few minutes of the given Nights' dark hours (02-08 UTC), clear on
+    offset_of(night) + 2 w with 1 °C scatter, a share of them cloudy (+5 to +40 °C)."""
+    t = []
+    for n in nights:
+        day = np.datetime64(n, "D") + np.timedelta64(1, "D")
+        t.append(
+            day
+            + np.timedelta64(2, "h")
+            + np.sort(rng.uniform(0, 6 * 3600, per_night)).astype("timedelta64[s]")
+        )
+    t = np.concatenate(t).astype("datetime64[s]")
+    w = rng.uniform(0.5, 6.0, t.size)
+    ev = (t - np.timedelta64(60096, "s")).astype("datetime64[D]")
+    base = np.array([offset_of(e) for e in ev])
+    temp = base + 2.0 * w + rng.normal(0.0, 1.0, t.size)
+    cloudy = rng.uniform(size=t.size) < cloudy_share
+    temp[cloudy] += rng.uniform(5.0, 40.0, cloudy.sum())
+    return Rows(t, temp, w, np.zeros(t.size))
 
-    nights = np.arange("2023-06-01", "2023-07-31", dtype="datetime64[D]")
-    # 40 rows a Night; the 15 Nights from 1 July sit 20 °C above the clear sky in every
-    # row (an instrument off its calibration), every other Night has 70% clear rows.
-    ev = np.repeat(nights, 40)
-    excess = np.tile(np.r_[np.zeros(28), np.full(12, 15.0)], nights.size)
-    off = (ev >= np.datetime64("2023-07-01")) & (ev < np.datetime64("2023-07-16"))
-    excess[off] = 20.0
-    sus = suspect_nights(ev, excess, nights, level=3.0, half_window=7)
-    got = nights[sus].astype(str).tolist()
-    # Windows of ±7 Nights: the 10th percentile tops 3 °C once more than 90% of the
-    # window's rows are off: with 13 or more off Nights of 15 (zero-excess rows then
-    # 56 of 600 or fewer), i.e. the Nights of 6 to 10 July.
-    assert got == ["2023-07-06", "2023-07-07", "2023-07-08", "2023-07-09", "2023-07-10"]
+
+def test_the_baseline_follows_a_radiometer_step_with_one_slope():
+    # As radiometer 1 in 2021: the clear sky reads -100 + 2 w until 30 June, then 12 °C
+    # warmer. The slope is shared; each Night's offset follows its own side once its
+    # ±7-Night window lies on one side.
+    from astroseeing.experiments.cloudflag import fit_baseline
+
+    rng = np.random.default_rng(4)
+    nights = np.arange("2023-06-01", "2023-08-01", dtype="datetime64[D]")
+    step = np.datetime64("2023-07-01")
+    off = lambda n: -100.0 if n < step else -88.0  # noqa: E731
+    r = _baseline_rows(rng, nights, 60, off)
+    base = fit_baseline(r, nights, lon_deg=-70.40)
+    assert base.b == pytest.approx(2.0, abs=0.05)
+    assert base.sigma == pytest.approx(1.0, abs=0.1)
+    far = np.abs((nights - step).astype(int)) > 8
+    want = np.where(nights < step, -100.0, -88.0)
+    assert np.abs(base.offset[far] - want[far]).max() < 0.4
+    assert not base.suspect()[far].any()
+
+
+def test_nights_without_enough_rows_in_their_window_have_no_baseline():
+    from astroseeing.experiments.cloudflag import fit_baseline
+
+    rng = np.random.default_rng(5)
+    have = np.arange("2023-06-01", "2023-06-21", dtype="datetime64[D]")
+    r = _baseline_rows(rng, have, 40, lambda n: -100.0)
+    nights = np.arange("2023-06-01", "2023-07-21", dtype="datetime64[D]")
+    base = fit_baseline(r, nights, lon_deg=-70.40, min_rows=50)
+    # The last Nights with rows end on 20 June, 40 rows each: from 27 June on, a
+    # ±7-Night window holds at most 40.
+    late = nights >= np.datetime64("2023-06-27")
+    assert np.isnan(base.offset[late]).all()
+    assert base.suspect()[late].all()
+    assert np.isfinite(base.offset[~late]).all()
+
+
+def test_a_window_scattering_far_more_than_the_year_is_suspect():
+    from astroseeing.experiments.cloudflag import fit_baseline
+
+    # Clear rows scatter 1 °C, except from 15 July, when the radiometer reads anywhere
+    # within ±15 °C (as radiometer 1 in August-October 2023).
+    rng = np.random.default_rng(6)
+    nights = np.arange("2023-05-01", "2023-08-01", dtype="datetime64[D]")
+    r = _baseline_rows(rng, nights, 60, lambda n: -100.0)
+    ev = (r.times - np.timedelta64(60096, "s")).astype("datetime64[D]")
+    bad = ev >= np.datetime64("2023-07-15")
+    temp = r.sky_temperature.copy()
+    temp[bad] = -100.0 + 2.0 * r.water_vapour[bad] + rng.uniform(-15.0, 15.0, bad.sum())
+    base = fit_baseline(Rows(r.times, temp, r.water_vapour, r.liquid_water_path), nights, -70.40)
+    sus = base.suspect()
+    assert sus[nights >= np.datetime64("2023-07-22")].all()
+    assert not sus[nights < np.datetime64("2023-07-07")].any()
 
 
 def test_rows_are_taken_from_esos_answer_with_every_dropped_row_counted():
@@ -267,8 +327,8 @@ def test_one_radiometer_flagged_end_to_end_on_made_up_nights():
     )
     hour_sun = np.where(hh(hours) < 10, -30.0, 10.0)
     f = flag_radiometer(r, sun, hours[0], hours.size, hour_sun, lon_deg=-70.40)
-    assert f.envelope.b == pytest.approx(2.0, abs=0.05)
-    assert f.envelope.sigma == pytest.approx(0.5, abs=0.05)
+    assert f.baseline.b == pytest.approx(2.0, abs=0.05)
+    assert f.baseline.sigma == pytest.approx(0.5, abs=0.05)
     night_hours = hour_sun < -12
     hev = (hours - np.timedelta64(16 * 3600 + 2496, "s")).astype("datetime64[D]")
     cloudy_n = (
@@ -280,3 +340,20 @@ def test_one_radiometer_flagged_end_to_end_on_made_up_nights():
     assert clear_share > 0.97
     assert f.counts["daylight_hours"] == int((~night_hours).sum())
     assert f.counts["suspect_hours"] == 0
+
+
+def test_the_envelope_ignores_a_block_of_rows_off_their_calibration():
+    # As radiometer 1 in early 2021: a third of the rows read ~30 °C warm at every water
+    # vapour (on top of 20% cloud). The clear line is still the coldest dense one.
+    from astroseeing.experiments.cloudflag import fit_envelope
+
+    rng = np.random.default_rng(2)
+    n = 6000
+    w = rng.uniform(0.5, 8.0, n)
+    t = -100.0 + 2.3 * w + rng.normal(0.0, 1.0, n)
+    t[:2000] += 30.0 + rng.normal(0.0, 3.0, 2000)
+    t[2000:3200] += rng.uniform(5.0, 40.0, 1200)
+    env = fit_envelope(w, t)
+    assert env.a == pytest.approx(-100.0, abs=0.2)
+    assert env.b == pytest.approx(2.3, abs=0.05)
+    assert env.sigma == pytest.approx(1.0, abs=0.1)

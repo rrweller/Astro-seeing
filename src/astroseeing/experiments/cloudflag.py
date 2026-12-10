@@ -4,25 +4,32 @@ sky temperature (ticket #138, D69 item 2, D122; note ``docs/research/paranal-clo
 A clear sky is cold at 10.5 µm, and colder the drier the air; a cloud is warmer than the
 clear sky behind it. Per radiometer and year:
 
-1. **The clear-sky envelope.** ``T_clear(w) = a + b·w`` (°C, with ``w`` the precipitable
-   water vapour in mm from the same rows), fitted to the cold edge of the rows by a
-   one-sided clipped fit (``fit_envelope``): clouds only ever add warmth, so rows more
-   than ``CLIP_SIGMA`` scatters above the line are left out and the fit repeated. The
-   clear scatter ``sigma`` is taken from the rows *below* the line only.
-2. **Each row's excess** is ``T − T_clear(w)``: its warmth above the clear sky at its own
+1. **The clear-sky baseline** (``fit_baseline``). ``T_clear = a_N + b·w`` (°C, with ``w``
+   the precipitable water vapour in mm from the same rows): one slope ``b`` for the
+   year, and an offset ``a_N`` for each Night N from the rows of the odd-numbered Nights
+   within ``BASELINE_HALF_WINDOW`` Nights of it. The offset is the centre of the
+   densest group of those rows (their half-sample mode, refined by the mean within
+   ``CLIP_SIGMA`` scatters): the clear sky is Paranal's most common state, and cloud
+   only adds warmth. A local offset follows the radiometers' own steps and the clear
+   sky's seasonal drift, which water vapour alone doesn't explain (both seen in the
+   2021 rows). The clear scatter ``sigma`` is taken from the rows *below* the baseline.
+2. **Each row's excess** is ``T − T_clear``: its warmth above the clear sky at its own
    water vapour, so a clear night's drift with water vapour cancels.
 3. **Each hour** hh:00 takes the rows whose mid-time (start + half the integration time,
    ESO's own plotting convention) lies in [hh−0:30, hh+0:30), the calibration's hour
-   window (``astroseeing.hourvalues``). With fewer than ``min_rows`` rows it has no
-   label. Otherwise it is **cloudy** when the median excess exceeds the level threshold
-   or the excesses' sample SD exceeds the spread threshold, and **clear** otherwise.
+   window (``astroseeing.hourvalues``). With fewer than ``MIN_ROWS`` rows it has no
+   label. Otherwise it is **cloudy** when the median excess exceeds the level threshold,
+   or, with at least ``MIN_ROWS_SPREAD`` rows, when the excesses' sample SD exceeds the
+   spread threshold; **clear** otherwise.
 4. **Thresholds** come from the data's own structure, on odd-numbered Nights only
    (``thresholds_from``): level = ``K_LEVEL`` × sigma; spread = the median plus
-   ``K_SPREAD`` robust SDs of the spreads of hours whose level is clear.
-5. **Suspect Nights** (``suspect_nights``): where even the coldest tenth of a
-   radiometer's rows over the surrounding ``SUSPECT_HALF_WINDOW`` Nights each side lies
-   above the level threshold, the radiometer is read as off its calibration, not as
-   under cloud for two weeks, and its hours there get no label (counted).
+   ``K_SPREAD`` robust SDs of log10 of the spreads of hours whose level is clear (the
+   clear spreads are skewed and close to log-normal).
+5. **Suspect Nights** (``Baseline.suspect``): Nights with no offset (under
+   ``BASELINE_MIN_ROWS`` rows in the window), or whose window's own scatter is over
+   ``K_SUSPECT`` times the year's: the radiometer's clear sky isn't defined there (a
+   radiometer off its calibration, a step inside the window), and its hours get no
+   label (counted).
 6. **Radiometers combined** (``combine``): one label where all radiometers with a label
    agree or only one has one; hours where they disagree get none and are counted.
 
@@ -43,8 +50,9 @@ CLEAR = np.int8(0)
 CLOUDY = np.int8(1)
 NO_DATA = np.int8(-1)
 
-#: An hour needs at least this many rows for a label (and an SD of its spread).
-MIN_ROWS = 3
+#: An hour needs at least this many rows for a label, and this many for its spread test.
+MIN_ROWS = 2
+MIN_ROWS_SPREAD = 3
 
 _HOUR = np.timedelta64(3600, "s")
 
@@ -73,6 +81,9 @@ class Envelope:
     def clear_sky(self, water_vapour: np.ndarray) -> np.ndarray:
         return self.a + self.b * np.asarray(water_vapour, float)
 
+    def clear_sky_at(self, rows: Rows) -> np.ndarray:
+        return self.clear_sky(rows.water_vapour)
+
 
 @dataclass(frozen=True)
 class Thresholds:
@@ -99,13 +110,16 @@ def hour_grid(first: np.datetime64, n: int) -> np.ndarray:
     return np.datetime64(first, "s") + np.arange(n) * _HOUR
 
 
-def hour_stats(rows: Rows, envelope: Envelope, first: np.datetime64, n: int) -> HourStats:
-    """Per-hour statistics on the ``n`` hours from ``first`` (an hh:00, UTC)."""
+def hour_stats(rows: Rows, clear_sky, first: np.datetime64, n: int) -> HourStats:
+    """Per-hour statistics on the ``n`` hours from ``first`` (an hh:00, UTC).
+    ``clear_sky`` is an ``Envelope`` or a ``Baseline``; rows it gives no clear sky for
+    (a Night without an offset) are left out of every hour."""
     hours = hour_grid(first, n)
     k = np.floor((rows.times - (hours[0] - HALF_HOUR)) / _HOUR).astype(np.int64)
-    inside = (k >= 0) & (k < n)
+    full_excess = rows.sky_temperature - clear_sky.clear_sky_at(rows)
+    inside = (k >= 0) & (k < n) & np.isfinite(full_excess)
     k = k[inside]
-    excess = (rows.sky_temperature - envelope.clear_sky(rows.water_vapour))[inside]
+    excess = full_excess[inside]
     w = rows.water_vapour[inside]
     lwp = rows.liquid_water_path[inside]
     n_rows = np.bincount(k, minlength=n).astype(np.int32)
@@ -122,16 +136,17 @@ def hour_stats(rows: Rows, envelope: Envelope, first: np.datetime64, n: int) -> 
     return HourStats(hours, n_rows, out["excess"], out["spread"], out["w"], out["lwp"])
 
 
-def label_hours(stats: HourStats, thresholds: Thresholds, min_rows: int = MIN_ROWS) -> np.ndarray:
+def label_hours(stats: HourStats, thresholds: Thresholds) -> np.ndarray:
     """``CLEAR``, ``CLOUDY`` or ``NO_DATA`` per hour (see the module's step 3)."""
-    labelled = stats.n_rows >= max(min_rows, 2)
-    cloudy = (stats.excess > thresholds.level) | (stats.spread > thresholds.spread)
+    labelled = stats.n_rows >= MIN_ROWS
+    by_spread = (stats.n_rows >= MIN_ROWS_SPREAD) & (stats.spread > thresholds.spread)
+    cloudy = (stats.excess > thresholds.level) | by_spread
     out = np.full(stats.n_rows.shape, NO_DATA, np.int8)
     out[labelled] = np.where(cloudy[labelled], CLOUDY, CLEAR)
     return out
 
 
-#: Step 1: rows more than this many clear scatters above the line are left out of the fit.
+#: Step 1: the fit keeps rows within this many clear scatters of the clear group.
 CLIP_SIGMA = 2.0
 #: Step 4: level threshold in clear scatters; spread threshold in robust SDs.
 K_LEVEL = 3.0
@@ -147,30 +162,65 @@ def _sigma_below(residual: np.ndarray) -> float:
     return float(MAD_TO_SD * np.median(below)) if below.size else float("nan")
 
 
+def _half_sample_mode(x: np.ndarray) -> float:
+    """The half-sample mode (Bickel & Frühwirth 2006): repeatedly keep the shortest run
+    holding half of the sorted values, down to three or fewer, and take their median.
+    It finds the densest group of values, whatever lies on either side."""
+    x = np.sort(np.asarray(x, float))
+    while x.size > 3:
+        h = (x.size + 1) // 2
+        i = int(np.argmin(x[h - 1 :] - x[: x.size - h + 1]))
+        x = x[i : i + h]
+    return float(np.median(x))
+
+
+def _clear_group(residual: np.ndarray) -> tuple[float, float]:
+    """The centre (half-sample mode) and scatter (``_sigma_below`` about it) of the
+    densest group of residuals. At Paranal that is the clear sky, the most common state;
+    cloud and a radiometer off its calibration lie above it."""
+    m = _half_sample_mode(residual)
+    return m, _sigma_below(residual - m)
+
+
+#: The fit has converged when the line moves less than this (°C) over 0-20 mm: a
+#: twentieth of a degree, far under the clear scatter (1-2 °C). The rows kept can swap
+#: a few back and forth for ever (cycles of 0.01-0.04 °C were seen on the 2025 rows).
+_LINE_TOL = 0.05
+
+
 def fit_envelope(
     water_vapour: np.ndarray, sky_temperature: np.ndarray, max_iter: int = 200
 ) -> Envelope:
     """The clear-sky line ``a + b·w`` under rows of (water vapour, sky temperature).
 
-    Least squares on every row, then repeatedly: the scatter from the rows below the
-    line, keep the rows less than ``CLIP_SIGMA`` scatters above it, fit again; until the
-    kept rows stop changing. Raises ``ValueError`` with under 10 rows or no convergence.
+    Least squares on every row; then the residuals' densest group (``_clear_group``)
+    and a least-squares fit to the rows within ``CLIP_SIGMA`` scatters of it; then
+    repeatedly: the scatter from the rows below the line, the rows within
+    ``CLIP_SIGMA`` scatters of the line on either side, and the fit again, until the
+    line moves less than ``_LINE_TOL``. The symmetric cut about the clear group keeps
+    its centre unbiased. Raises ``ValueError`` with under 10 rows, or if the fit
+    doesn't settle.
     """
     w = np.asarray(water_vapour, float)
     t = np.asarray(sky_temperature, float)
     if w.size < 10:
         raise ValueError(f"an envelope needs at least 10 rows, got {w.size}")
-    keep = np.ones(w.size, bool)
+    b, a = np.polyfit(w, t, 1)
+    r = t - (a + b * w)
+    m, s = _clear_group(r)
+    keep = np.abs(r - m) < CLIP_SIGMA * s
+    probe = np.array([0.0, 20.0])
     for _ in range(max_iter):
-        b, a = np.polyfit(w[keep], t[keep], 1)
-        r = t - (a + b * w)
-        sigma = _sigma_below(r[keep])
-        new = r < CLIP_SIGMA * sigma
-        if np.array_equal(new, keep):
-            return Envelope(float(a), float(b), sigma, int(keep.sum()))
-        keep = new
         if keep.sum() < 10:
             break
+        b_new, a_new = np.polyfit(w[keep], t[keep], 1)
+        moved = np.abs((a_new + b_new * probe) - (a + b * probe)).max()
+        a, b = a_new, b_new
+        r = t - (a + b * w)
+        s = _sigma_below(r)
+        keep = np.abs(r) < CLIP_SIGMA * s
+        if moved < _LINE_TOL:
+            return Envelope(float(a), float(b), s, int(keep.sum()))
     raise ValueError("the clear-sky envelope did not converge")
 
 
@@ -179,15 +229,121 @@ def _robust(x: np.ndarray) -> tuple[float, float]:
     return med, float(MAD_TO_SD * np.median(np.abs(x - med)))
 
 
-def thresholds_from(stats: HourStats, envelope: Envelope, min_rows: int = MIN_ROWS) -> Thresholds:
-    """Step 4's thresholds. ``stats`` must hold only the hours the thresholds may be set
-    on (odd-numbered Nights); the caller selects them."""
-    level = K_LEVEL * envelope.sigma
-    ok = (stats.n_rows >= max(min_rows, 2)) & (stats.excess <= level) & np.isfinite(stats.spread)
+def thresholds_from(stats: HourStats, sigma: float) -> Thresholds:
+    """Step 4's thresholds from the clear scatter ``sigma`` (°C) and the hours' spreads.
+    ``stats`` must hold only the hours the thresholds may be set on (odd-numbered
+    Nights); the caller selects them."""
+    level = K_LEVEL * sigma
+    ok = (
+        (stats.n_rows >= MIN_ROWS_SPREAD)
+        & (stats.excess <= level)
+        & np.isfinite(stats.spread)
+        & (stats.spread > 0)
+    )
     if not ok.any():
         raise ValueError("no clear-level hour to set the spread threshold on")
-    med, sd = _robust(stats.spread[ok])
-    return Thresholds(level=level, spread=med + K_SPREAD * sd)
+    med, sd = _robust(np.log10(stats.spread[ok]))
+    return Thresholds(level=level, spread=float(10 ** (med + K_SPREAD * sd)))
+
+
+@dataclass(frozen=True)
+class Baseline:
+    """Step 1's clear sky: ``offset[N] + b·w`` for a row of Night N (°C), the year's
+    clear scatter ``sigma``, and per Night the window's own scatter and row count."""
+
+    lon_deg: float
+    b: float
+    sigma: float
+    nights: np.ndarray  # datetime64[D], sorted
+    offset: np.ndarray  # NaN: too few rows in the window
+    local_sigma: np.ndarray
+    window_rows: np.ndarray
+
+    def _night_index(self, evenings: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        i = np.searchsorted(self.nights, evenings)
+        i = np.clip(i, 0, self.nights.size - 1)
+        return i, self.nights[i] == evenings
+
+    def clear_sky_at(self, rows: Rows) -> np.ndarray:
+        i, known = self._night_index(evening_of(rows.times, self.lon_deg))
+        a = np.where(known, self.offset[i], np.nan)
+        return a + self.b * rows.water_vapour
+
+    def suspect(self) -> np.ndarray:
+        """Per Night: no offset, or a window scatter over ``K_SUSPECT`` × sigma."""
+        return ~np.isfinite(self.offset) | (self.local_sigma > K_SUSPECT * self.sigma)
+
+
+#: Step 1: Nights each side whose odd-Night rows set a Night's offset; the rows needed.
+BASELINE_HALF_WINDOW = 7
+BASELINE_MIN_ROWS = 50
+#: The slope has converged when it moves the line less than ``_LINE_TOL`` over 20 mm.
+_SLOPE_TOL = _LINE_TOL / 20.0
+#: Step 5: a window scattering more than this many times the year's sigma is suspect.
+K_SUSPECT = 2.0
+
+
+def _offsets(ev: np.ndarray, r: np.ndarray, nights: np.ndarray, half_window: int, min_rows: int):
+    """Per Night: the clear group's centre of ``r`` over the rows within ``half_window``
+    Nights, its scatter from below, and the window's row count (``ev`` sorted)."""
+    day = ev.astype(np.int64)
+    off = np.full(nights.size, np.nan)
+    loc = np.full(nights.size, np.nan)
+    cnt = np.zeros(nights.size, np.int64)
+    for j, n in enumerate(nights.astype(np.int64)):
+        lo, hi = np.searchsorted(day, [n - half_window, n + half_window + 1])
+        cnt[j] = hi - lo
+        if hi - lo < min_rows:
+            continue
+        x = r[lo:hi]
+        m, sd = _clear_group(x)
+        near = np.abs(x - m) < CLIP_SIGMA * sd
+        if near.any():
+            m = float(x[near].mean())
+        off[j] = m
+        loc[j] = _sigma_below(x - m)
+    return off, loc, cnt
+
+
+def fit_baseline(
+    rows: Rows,
+    nights: np.ndarray,
+    lon_deg: float,
+    half_window: int = BASELINE_HALF_WINDOW,
+    min_rows: int = BASELINE_MIN_ROWS,
+    max_iter: int = 50,
+) -> Baseline:
+    """Step 1 from ``rows``, which must be only the rows the baseline may be set on
+    (night rows of odd-numbered Nights; the caller selects them), for each of
+    ``nights``. The slope starts from ``fit_envelope`` and is refitted to the rows
+    within ``CLIP_SIGMA`` scatters of their Night's offset until it moves less than
+    ``_SLOPE_TOL``."""
+    nights = np.unique(np.asarray(nights, "datetime64[D]"))
+    ev = evening_of(rows.times, lon_deg)
+    order = np.argsort(ev, kind="stable")
+    ev = ev[order]
+    w = rows.water_vapour[order]
+    t = rows.sky_temperature[order]
+    b = fit_envelope(w, t).b
+    for _ in range(max_iter):
+        r = t - b * w
+        off, loc, cnt = _offsets(ev, r, nights, half_window, min_rows)
+        i = np.clip(np.searchsorted(nights, ev), 0, nights.size - 1)
+        res = r - np.where(nights[i] == ev, off[i], np.nan)
+        ok = np.isfinite(res)
+        sigma = _sigma_below(res[ok])
+        keep = ok & (np.abs(np.where(ok, res, 0.0)) < CLIP_SIGMA * sigma)
+        if keep.sum() < 10:
+            raise ValueError("too few rows near the clear-sky baseline")
+        db = float(np.polyfit(w[keep], res[keep], 1)[0])
+        b += db
+        if abs(db) < _SLOPE_TOL:
+            r = t - b * w
+            off, loc, cnt = _offsets(ev, r, nights, half_window, min_rows)
+            res = r - np.where(nights[i] == ev, off[i], np.nan)
+            sigma = _sigma_below(res[np.isfinite(res)])
+            return Baseline(lon_deg, b, sigma, nights, off, loc, cnt)
+    raise ValueError("the clear-sky baseline did not converge")
 
 
 #: Step 6: why an hour has its combined label.
@@ -225,34 +381,6 @@ def odd_night(evenings: np.ndarray) -> np.ndarray:
     ev = np.asarray(evenings, "datetime64[D]")
     day = (ev - ev.astype("datetime64[M]").astype("datetime64[D]")).astype(np.int64) + 1
     return day % 2 == 1
-
-
-#: Step 5: the window each side of a Night, and the share of coldest rows tested.
-SUSPECT_HALF_WINDOW = 7
-SUSPECT_QUANTILE = 0.1
-SUSPECT_MIN_ROWS = 50
-
-
-def suspect_nights(
-    row_evenings: np.ndarray,
-    row_excess: np.ndarray,
-    nights: np.ndarray,
-    level: float,
-    half_window: int = SUSPECT_HALF_WINDOW,
-    min_rows: int = SUSPECT_MIN_ROWS,
-) -> np.ndarray:
-    """True for each Night in ``nights`` where the ``SUSPECT_QUANTILE`` of the excesses
-    of the rows of the Nights within ``half_window`` each side exceeds ``level``. A
-    window with fewer than ``min_rows`` rows is never suspect."""
-    ev = np.asarray(row_evenings, "datetime64[D]").astype(np.int64)
-    order = np.argsort(ev, kind="stable")
-    ev, ex = ev[order], np.asarray(row_excess, float)[order]
-    out = np.zeros(len(nights), bool)
-    for i, n in enumerate(np.asarray(nights, "datetime64[D]").astype(np.int64)):
-        lo, hi = np.searchsorted(ev, [n - half_window, n + half_window + 1])
-        if hi - lo >= min_rows:
-            out[i] = np.quantile(ex[lo:hi], SUSPECT_QUANTILE) > level
-    return out
 
 
 #: The check (step 5 of ticket #138): hours 00-08 UTC, Kerber et al.'s 00:00-08:00 UT.
@@ -363,9 +491,9 @@ def lwp_threshold_from(stats: HourStats, flag: np.ndarray) -> float:
     return med + K_SPREAD * sd
 
 
-def lwp_labels(stats: HourStats, threshold: float, min_rows: int = MIN_ROWS) -> np.ndarray:
+def lwp_labels(stats: HourStats, threshold: float) -> np.ndarray:
     """Clear or cloudy by liquid water path alone (cloudy above ``threshold``)."""
-    ok = (stats.n_rows >= max(min_rows, 2)) & np.isfinite(stats.liquid_water_path)
+    ok = (stats.n_rows >= MIN_ROWS) & np.isfinite(stats.liquid_water_path)
     out = np.full(stats.n_rows.shape, NO_DATA, np.int8)
     out[ok] = np.where(stats.liquid_water_path[ok] > threshold, CLOUDY, CLEAR)
     return out
@@ -388,11 +516,11 @@ def _take(stats: HourStats, mask: np.ndarray) -> HourStats:
 
 @dataclass(frozen=True)
 class RadiometerFlag:
-    """One radiometer's flag over a run of hours: the fitted envelope and thresholds
-    (set on odd-numbered Nights), the hour statistics, the labels, the masks applied
-    and the counts of every hour left without a label."""
+    """One radiometer's flag over a run of hours: the baseline and thresholds (set on
+    odd-numbered Nights), the hour statistics, the labels, the masks applied and the
+    counts of every hour left without a label."""
 
-    envelope: Envelope
+    baseline: Baseline
     thresholds: Thresholds
     lwp_threshold: float
     stats: HourStats
@@ -424,51 +552,42 @@ def flag_radiometer(
     hour_sun_deg: np.ndarray,
     lon_deg: float,
 ) -> RadiometerFlag:
-    """Steps 1-5 for one radiometer (one year, as the caller runs it): the envelope from
-    night rows of odd Nights, suspect Nights from it, the envelope again without them,
-    suspect Nights again, then thresholds from odd Nights' night hours outside suspect
-    Nights, and labels for every hour. ``row_sun_deg`` and ``hour_sun_deg`` are the
-    Sun's altitude at each row's mid-time and at each hh:00."""
+    """Steps 1-5 for one radiometer (one year, as the caller runs it): the baseline from
+    the night rows of odd Nights, thresholds from odd Nights' night hours outside
+    suspect Nights, and labels for every hour. ``row_sun_deg`` and ``hour_sun_deg`` are
+    the Sun's altitude at each row's mid-time and at each hh:00."""
     row_ev = evening_of(rows.times, lon_deg)
-    night_row = np.asarray(row_sun_deg) < NIGHT_SUN_DEG
-    fit_rows = night_row & odd_night(row_ev)
+    setting_rows = (np.asarray(row_sun_deg) < NIGHT_SUN_DEG) & odd_night(row_ev)
     hours = hour_grid(first_hour, n_hours)
-    nights = np.unique(evening_of(hours, lon_deg))
-
-    def suspects(env: Envelope) -> np.ndarray:
-        excess = rows.sky_temperature - env.clear_sky(rows.water_vapour)
-        sus = suspect_nights(row_ev[night_row], excess[night_row], nights, K_LEVEL * env.sigma)
-        return nights[sus]
-
-    env = fit_envelope(rows.water_vapour[fit_rows], rows.sky_temperature[fit_rows])
-    bad = suspects(env)
-    keep = fit_rows & ~np.isin(row_ev, bad)
-    env = fit_envelope(rows.water_vapour[keep], rows.sky_temperature[keep])
-    bad = suspects(env)
-
-    stats = hour_stats(rows, env, first_hour, n_hours)
     hour_ev = evening_of(hours, lon_deg)
+    nights = np.unique(hour_ev)
+    base = fit_baseline(_take_rows(rows, setting_rows), nights, lon_deg)
+
+    stats = hour_stats(rows, base, first_hour, n_hours)
     night = np.asarray(hour_sun_deg) < NIGHT_SUN_DEG
-    suspect = np.isin(hour_ev, bad)
+    suspect = np.isin(hour_ev, nights[base.suspect()])
     odd = odd_night(hour_ev)
     setting = night & odd & ~suspect
-    thr = thresholds_from(_take(stats, setting), env)
+    thr = thresholds_from(_take(stats, setting), base.sigma)
     raw = label_hours(stats, thr)
     labels = _masked(raw, night, suspect)
     lwp_thr = lwp_threshold_from(_take(stats, setting), labels[setting])
     lwp = _masked(lwp_labels(stats, lwp_thr), night, suspect)
+    by_level = stats.excess > thr.level
     counts = {
         "hours": int(n_hours),
         "daylight_hours": int((~night).sum()),
         "night_hours": int(night.sum()),
-        "suspect_nights": int(bad.size),
+        "suspect_nights": int(base.suspect().sum()),
         "suspect_hours": int((night & suspect).sum()),
         "night_hours_too_few_rows": int((night & ~suspect & (raw == NO_DATA)).sum()),
         "clear_hours": int((labels == CLEAR).sum()),
         "cloudy_hours": int((labels == CLOUDY).sum()),
-        "cloudy_by_level": int(((labels == CLOUDY) & (stats.excess > thr.level)).sum()),
-        "cloudy_by_spread_only": int(
-            ((labels == CLOUDY) & ~(stats.excess > thr.level) & (stats.spread > thr.spread)).sum()
-        ),
+        "cloudy_by_level": int(((labels == CLOUDY) & by_level).sum()),
+        "cloudy_by_spread_only": int(((labels == CLOUDY) & ~by_level).sum()),
     }
-    return RadiometerFlag(env, thr, lwp_thr, stats, labels, lwp, night, suspect, odd, counts)
+    return RadiometerFlag(base, thr, lwp_thr, stats, labels, lwp, night, suspect, odd, counts)
+
+
+def _take_rows(rows: Rows, mask: np.ndarray) -> Rows:
+    return Rows(*(getattr(rows, f)[mask] for f in Rows.__dataclass_fields__))
