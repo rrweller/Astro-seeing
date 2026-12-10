@@ -14,6 +14,9 @@ store_dir: validation/eso-asm
 # A whole month of Paranal DIMM was 13,397 rows (2023-06); a cut answer is refused.
 max_rows: 200000
 timeout_s: 120
+# `astro eso bulk` with no --tables fetches these: the seeing tables of roadmap K8. The
+# radiometer tables are asked for by name (K10c), so K8's command stays as it was (D116).
+bulk_default: [paranal-dimm, paranal-mass, lasilla-dimm]
 # Requests start at least this many seconds apart (bulk mode: "one every few seconds").
 min_interval_s: 5
 # Transient failures (no answer, HTTP 429 or 5xx) are tried again, as D51 item 7.
@@ -53,3 +56,37 @@ tables:
       # say whether it is corrected to zenith, so the airmass is kept beside it.
       seeing: {flag: tab_fwhm, header: 'DIMM Seeing ["]', unit: arcsec}
       airmass: {flag: tab_airmass, header: DIMM Airmass, unit: '1'}
+  # Paranal's LHATPRO radiometers: ESO's block averages (one row per radiometer every
+  # 1-15 minutes) of the infrared sky temperature, water vapour and liquid water at
+  # zenith (D69 item 2, D116). One table per radiometer: their sky temperatures sit about
+  # 10 °C apart on the same clear night, so they are never one series. Each table sends
+  # its radiometer's ID as a fixed qualifier (`field=value` with every request; ESO's
+  # form filters on it, tested live on 2026-12-10), switches on the ID column by `flag`,
+  # and refuses an answer holding any row whose `header` column is not `value`.
+  # Coverage (ESO's query-forms page, D59): ID 1 from 2016-04-04, ID 2 from 2020-02-13.
+  paranal-lhatpro-1:
+    form: lhatpro_paranal
+    lon_deg: -70.40
+    qualifiers:
+      lhatpro_id: {value: '1', flag: tab_lhatpro_id, header: LHATPRO ID}
+    columns: &lhatpro_columns
+      # The form's definitions: "IR temperature at zenith", "Precipitable Water Vapour at
+      # zenith", "Liquid water path at zenith", "Timespan used for measurement of ambient
+      # data sample". Elevation has no definition on the form; every sampled row read 90.
+      sky_temperature: {flag: tab_irt0, header: 'IR temperature [Celsius]', unit: degC}
+      water_vapour: {flag: tab_pwv0, header: 'Precipitable Water Vapour [mm]', unit: mm}
+      liquid_water_path: {flag: tab_lwp0, header: 'Liquid water path [g/m**2]', unit: g/m2}
+      integration_time: {flag: tab_integration, header: 'Integration time [s]', unit: s}
+      elevation: {flag: tab_alt, header: 'Telescope Elevation [deg]', unit: deg}
+  paranal-lhatpro-2:
+    form: lhatpro_paranal
+    lon_deg: -70.40
+    qualifiers:
+      lhatpro_id: {value: '2', flag: tab_lhatpro_id, header: LHATPRO ID}
+    columns: *lhatpro_columns
+  paranal-lhatpro-3:
+    form: lhatpro_paranal
+    lon_deg: -70.40
+    qualifiers:
+      lhatpro_id: {value: '3', flag: tab_lhatpro_id, header: LHATPRO ID}
+    columns: *lhatpro_columns

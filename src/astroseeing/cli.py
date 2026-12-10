@@ -1001,10 +1001,14 @@ def cmd_eso_night(args, paths: Paths) -> int:
 
 
 def cmd_eso_bulk(args, paths: Paths) -> int:
-    """Every table, month by month (resumes: stored table-months are skipped)."""
+    """The tables month by month (resumes: stored table-months are skipped); by default
+    ``bulk_default`` in ``configs/eso.yaml``, the seeing tables (D116)."""
 
     def run():
-        done = _eso_fetcher(paths).bulk(_eso_tables(args, eso_tables()), args.first, args.last)
+        from astroseeing.download.eso import bulk_default
+
+        tables = _eso_tables(args, bulk_default())
+        done = _eso_fetcher(paths).bulk(tables, args.first, args.last)
         print(json.dumps({"fetched": len(done.fetched), "skipped": len(done.skipped)}))
 
     return _eso_run(run)
@@ -1168,7 +1172,8 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(fn=cmd_cds_smoke_test)
 
     eso_p = sub.add_parser("eso", help="ESO ambient conditions: Paranal DIMM and MASS, La Silla "
-                           "DIMM; raw CSVs written once (D54 item 8, D65)")  # fmt: skip
+                           "DIMM, Paranal's radiometers; raw CSVs written once (D54 item 8, "
+                           "D65, D116)")  # fmt: skip
     esub = eso_p.add_subparsers(dest="eso_cmd", required=True)
     p = esub.add_parser("fetch", help="one table over one UTC range [start, end)")
     p.add_argument("table", choices=eso_tables())
@@ -1184,7 +1189,7 @@ def main(argv: list[str] | None = None) -> int:
     p = esub.add_parser("bulk", help="month by month, one request every few seconds; resumes")
     p.add_argument("--from", dest="first", required=True, help="first month, YYYY-MM")
     p.add_argument("--to", dest="last", required=True, help="last month, YYYY-MM")
-    p.add_argument("--tables", help="comma-separated (default: every table in configs/eso.yaml)")
+    p.add_argument("--tables", help="comma-separated (default: bulk_default in configs/eso.yaml)")
     p.set_defaults(fn=cmd_eso_bulk)
 
     forecast = sub.add_parser("forecast", help="the forecast track (F1)")
