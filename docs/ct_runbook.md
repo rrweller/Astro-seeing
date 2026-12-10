@@ -293,6 +293,9 @@ self-update`. Either way, log the pull as a comment on ticket #71. Don't restart
 redeploy anything in this section, edit `/staging/forecast/`, run a tick or an ESO fetch
 by hand, or switch the checkout's branch. Read-only commands are fine: `astro forecast
 status`, and `astro forecast size-report` with `--out` pointing into a worktree.
+CT work that needs newer code than the live checkout runs from its own `git worktree` of
+`origin/dev`, with `pixi install --locked` there (D92 item 7, Riley 2026-12-10). It shares the
+manifest, but nothing on D92 item 2's list may be run from it.
 
 Live checks (F1-21): `astro-web` starts (if it fails with `226/NAMESPACE`, the
 unprivileged CT can't set up the sandbox: see the next paragraph);
