@@ -1,7 +1,9 @@
-"""ESO's ambient-conditions archive: Paranal DIMM and MASS, La Silla DIMM (D28, D54, D65).
+"""ESO's ambient-conditions archive: Paranal DIMM and MASS, La Silla DIMM, and Paranal's
+LHATPRO radiometers' averaged zenith sky temperature (D28, D54, D65, D69, D116).
 
-One fetcher for both tracks: the forecast tick's daily Paranal step (D54 item 8) and
-the historical calibration's 2021–2025 bulk fetch (roadmap K8).
+One fetcher for both tracks: the forecast tick's daily Paranal step (D54 item 8), the
+historical calibration's 2021–2025 bulk fetch (roadmap K8) and the cloud observations
+(roadmap K10c, one table per radiometer).
 """
 
 from __future__ import annotations
@@ -60,6 +62,18 @@ class Column:
 
 
 @dataclass(frozen=True)
+class Qualifier:
+    """A fixed constraint sent with every request for a table (``field=value``), e.g. one
+    radiometer's ID. ``flag`` switches on the column that carries it, and every row of the
+    answer must have ``value`` in the column ``header``, or the answer is refused (D116)."""
+
+    field: str  # the query form's field, e.g. "lhatpro_id"
+    value: str
+    flag: str  # the form's switch for the column, e.g. "tab_lhatpro_id"
+    header: str  # that column's name in ESO's CSV answer
+
+
+@dataclass(frozen=True)
 class Table:
     """One ESO query form and the columns we take from it (``configs/eso.yaml``)."""
 
@@ -67,6 +81,7 @@ class Table:
     form: str
     lon_deg: float
     columns: tuple[Column, ...]
+    qualifiers: tuple[Qualifier, ...] = ()
 
 
 def table(key: str) -> Table:
@@ -74,7 +89,11 @@ def table(key: str) -> Table:
     cols = tuple(
         Column(name, c["flag"], c["header"], c["unit"]) for name, c in t["columns"].items()
     )
-    return Table(key, t["form"], float(t["lon_deg"]), cols)
+    quals = tuple(
+        Qualifier(name, str(q["value"]), q["flag"], q["header"])
+        for name, q in (t.get("qualifiers") or {}).items()
+    )
+    return Table(key, t["form"], float(t["lon_deg"]), cols, quals)
 
 
 @dataclass(frozen=True)
@@ -136,10 +155,12 @@ class EsoRows:
 def parse_csv(tbl: Table, text: str) -> EsoRows:
     """Parse one ESO CSV answer into a typed table.
 
-    The layout is checked first: a ``# A total of N records`` footer, a header starting
-    with ``Date time`` that names every configured column, and exactly N rows. Anything
-    else (an HTML error page, a cut answer, a renamed column) raises
-    :class:`EsoFormatError`, so nothing is stored from it.
+    The layout is checked first: a ``# A total of N records`` footer, a header with a
+    ``Date time`` column (first in most forms; LHATPRO's puts ``Platform`` before it)
+    that names every configured column and every qualifier's column, exactly N rows, and
+    each qualifier's value in every row. Anything else (an HTML error page, a cut answer,
+    a renamed column, another radiometer's rows) raises :class:`EsoFormatError`, so
+    nothing is stored from it.
     """
     expected = _record_count(tbl, text)
     lines = [ln for ln in text.splitlines() if ln.strip() and not ln.startswith("#")]
@@ -150,21 +171,24 @@ def parse_csv(tbl: Table, text: str) -> EsoRows:
         return EsoRows(tbl.key, 0, no_times, _series(tbl, no_times, [], []), 0, 0)
     reader = csv.reader(lines)
     header = next(reader)
-    if not header or header[0] != TIME_HEADER:
-        raise EsoFormatError(f"{tbl.key}: first column is {header[:1]}, not {TIME_HEADER!r}")
-    missing = [c.header for c in tbl.columns if c.header not in header]
+    if TIME_HEADER not in header:
+        raise EsoFormatError(f"{tbl.key}: answer has no {TIME_HEADER!r} column; has {header}")
+    wanted = [c.header for c in tbl.columns] + [q.header for q in tbl.qualifiers]
+    missing = [h for h in wanted if h not in header]
     if missing:
         raise EsoFormatError(f"{tbl.key}: answer lacks column(s) {missing}; has {header}")
     data = list(reader)
     if len(data) != expected:
         raise EsoFormatError(f"{tbl.key}: footer says {expected} records but {len(data)} rows")
+    _check_qualifiers(tbl, header, data)
+    it = header.index(TIME_HEADER)
     good, times, malformed, bad_times = [], [], 0, 0
     for r in data:
         if len(r) != len(header):
             malformed += 1
             continue
         try:
-            t = dt.datetime.fromisoformat(r[0])
+            t = dt.datetime.fromisoformat(r[it])
         except ValueError:
             bad_times += 1
             continue
@@ -177,6 +201,21 @@ def parse_csv(tbl: Table, text: str) -> EsoRows:
     if rows.dropped() or rows.duplicate_times or rows.out_of_order_times:
         log.warning("%s: values left out or times not in order: %s", tbl.key, rows.counts())
     return rows
+
+
+def _check_qualifiers(tbl: Table, header: list[str], data: list[list[str]]) -> None:
+    """Every row must carry each qualifier's value: an answer holding another radiometer's
+    rows (ESO ignoring the qualifier, say) is never filed under this table. Rows with
+    the wrong number of fields are not checked: they are dropped from every column and
+    counted (``malformed_rows``), so none reaches the table."""
+    for q in tbl.qualifiers:
+        j = header.index(q.header)
+        other = sum(1 for r in data if len(r) == len(header) and r[j].strip() != q.value)
+        if other:
+            raise EsoFormatError(
+                f"{tbl.key}: {other} rows have {q.header} other than {q.value!r} "
+                f"(asked {q.field}={q.value}); the answer is not this table's alone"
+            )
 
 
 def _record_count(tbl: Table, text: str) -> int:
@@ -591,6 +630,9 @@ class EsoFetcher:
             "start_date": f"{start.astimezone(dt.UTC):{fmt}}..{last.astimezone(dt.UTC):{fmt}}",
         }
         p |= {c.flag: "on" for c in tbl.columns}
+        for q in tbl.qualifiers:
+            p[q.flag] = "on"
+            p[q.field] = q.value
         p["max_rows_returned"] = str(self.settings.max_rows)
         return p
 
