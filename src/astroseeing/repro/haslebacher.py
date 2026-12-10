@@ -162,7 +162,37 @@ PARANAL = SiteSetup(
     hours=HourGrid(),
 )
 
-SITES: tuple[SiteSetup, ...] = (PARANAL,)
+#: Mauna Kea (Table 1: 19.82, −155.47; nearest grid point (19.75, −155.50), the same as
+#: TMT's 13N), Table 4 start level 800 hPa. San Pedro Mártir (Table 1: 31.04, −115.46;
+#: nearest grid point (31.00, −115.50)), Table 4 start level 850 hPa. Both on K2's TMT
+#: boxes, January 2006 to December 2007 (D57 item 9), on the night hours those boxes
+#: store (MK 4–16, SPM 2–14 UTC, D58). Both codes get the same hours, so the hour set
+#: doesn't matter for a code-vs-code check (ticket #114, D102).
+MAUNA_KEA = SiteSetup(
+    site="mauna_kea",
+    lat=19.82,
+    lon=-155.47,
+    region="tmt_mauna_kea",
+    static_region="tmt_mauna_kea",
+    start_level_hpa=800.0,
+    first_month="2006-01",
+    last_month="2007-12",
+    hours=HourGrid(utc_hours=tuple(range(4, 17))),
+)
+
+SAN_PEDRO_MARTIR = SiteSetup(
+    site="san_pedro_martir",
+    lat=31.04,
+    lon=-115.46,
+    region="tmt_spm",
+    static_region="tmt_spm",
+    start_level_hpa=850.0,
+    first_month="2006-01",
+    last_month="2007-12",
+    hours=HourGrid(utc_hours=tuple(range(2, 15))),
+)
+
+SITES: tuple[SiteSetup, ...] = (PARANAL, MAUNA_KEA, SAN_PEDRO_MARTIR)
 
 
 def month_list(first: str, last: str) -> list[str]:
@@ -452,8 +482,10 @@ def paper_results(
 
 
 __all__ = [
+    "MAUNA_KEA",
     "PAPER",
     "PARANAL",
+    "SAN_PEDRO_MARTIR",
     "SITES",
     "THEIR_LEVELS_HPA",
     "TOLERANCE",
