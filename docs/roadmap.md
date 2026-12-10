@@ -28,25 +28,23 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K7` · **blocked** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · ticket: none yet
 
-- `K8` · **review** · CT · ESO DIMM/MASS fetch for 2021–2025 · PR [#184](https://github.com/rrweller/Astro-seeing/pull/184)
-
 - `K9b` · **needs-you** · CT · Priyatikanto at Timau: the 48-variant grid · needs you: missed 0.79″ with no bug found, choose how to close it on #110, PR [#186](https://github.com/rrweller/Astro-seeing/pull/186) · [#110](https://github.com/rrweller/Astro-seeing/issues/110)
 
 - `K9c` · **blocked** · CT · Bi at 7 sites: one variant judged across all sites · [#111](https://github.com/rrweller/Astro-seeing/issues/111)
 
 - `K9d` · **blocked** · CT · Osborn & Sarazin at Paranal: the agreed emulation · [#112](https://github.com/rrweller/Astro-seeing/issues/112)
 
-- `K9e` · **in-progress** · CT · Haslebacher (b): Table 4 starting levels from surface pressure · [#113](https://github.com/rrweller/Astro-seeing/issues/113)
+- `K9e` · **review** · CT · Haslebacher (b): Table 4 starting levels from surface pressure · [#113](https://github.com/rrweller/Astro-seeing/issues/113) · PR [#187](https://github.com/rrweller/Astro-seeing/pull/187)
 
-- `K9f` · **ready** · CT · Haslebacher (a) at Mauna Kea and San Pedro Mártir · [#114](https://github.com/rrweller/Astro-seeing/issues/114)
+- `K9f` · **in-progress** · CT · Haslebacher (a) at Mauna Kea and San Pedro Mártir · [#114](https://github.com/rrweller/Astro-seeing/issues/114)
 
 - `K9g` · **blocked** · CT · Haslebacher (c): the written account · [#115](https://github.com/rrweller/Astro-seeing/issues/115)
 
-- `K10a` · **ready** · CT · Fetch surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites, 2021–2025 · [#136](https://github.com/rrweller/Astro-seeing/issues/136)
+- `K10a` · **review** · CT · Fetch surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites, 2021–2025 · [#136](https://github.com/rrweller/Astro-seeing/issues/136) · PR [#188](https://github.com/rrweller/Astro-seeing/pull/188)
 
 - `K10b` · **needs-you** · CT · GLO-30 tiles and site heights for the experiment sites · needs you: choose how to fix five Chile site positions (heights 90–370 m low), PR [#185](https://github.com/rrweller/Astro-seeing/pull/185) · [#137](https://github.com/rrweller/Astro-seeing/issues/137)
 
-- `K10c` · **ready** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag (asks you if its check fails) · [#138](https://github.com/rrweller/Astro-seeing/issues/138)
+- `K10c` · **in-progress** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag (asks you if its check fails) · [#138](https://github.com/rrweller/Astro-seeing/issues/138)
 
 - `K10d` · **ready** · CT · Experiment: which overlap rule matches ERA5's total cloud; it ends with a question for you · [#139](https://github.com/rrweller/Astro-seeing/issues/139)
 
@@ -83,7 +81,6 @@ flowchart LR
     K4["K4 · Model-level test #16"]
     K6["K6 · Cost check, archive move"]
     K7["K7 · First 104 GB pilot request"]
-    K8["K8 · ESO 2021–2025 fetch"]
     K9b["K9b · Priyatikanto, Timau #110"]
     K9c["K9c · Bi, 7 sites #111"]
     K9d["K9d · O&S, Paranal #112"]
@@ -124,7 +121,6 @@ flowchart LR
   K7 --> K11
   K3 --> K12
   K12 --> K13
-  K8 --> K13
   K13 --> K14
   K10a --> K14
   K14 --> K15
@@ -159,25 +155,23 @@ flowchart LR
   %% ---
   class K7 blocked
   %% ---
-  class K8 review
-  %% ---
   class K9b needs-you
   %% ---
   class K9c blocked
   %% ---
   class K9d blocked
   %% ---
-  class K9e in-progress
+  class K9e review
   %% ---
-  class K9f ready
+  class K9f in-progress
   %% ---
   class K9g blocked
   %% ---
-  class K10a ready
+  class K10a review
   %% ---
   class K10b needs-you
   %% ---
-  class K10c ready
+  class K10c in-progress
   %% ---
   class K10d ready
   %% ---
@@ -234,7 +228,6 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K4 | — | **yes** |
 | K6 | — | estimates only |
 | K7 | K4, K6 | **yes** |
-| K8 | — | no |
 | K9b | — | no |
 | K9c | K9b | no |
 | K9d | K9c | no |
@@ -251,7 +244,7 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K10h | K11, K13 | no (the download is K11's) |
 | K11 | K4, K7, and your [ASK] on the size | **yes** |
 | K12 | K3 (the TMT login, #14) | no (TMT's server only) |
-| K13 | K12, K8 | no |
+| K13 | K12 | no |
 | K14 | K13, K10a (the point fetch at the Chile sites) | no |
 | K15 | K14, your ground-layer choice (#124), K9b–K9g (every reproduction landed), K10f (the terrain experiment) | no |
 | K16 | K15 (your merge of its PR is the freeze) | no |
@@ -382,7 +375,7 @@ You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers
 Task: work ticket #115. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D103 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #115 and states the outcome: passed; missed, explained; or missed, waiting on Riley. Merge it yourself once the handoff's merge conditions hold (D93, D131), unless the outcome is waiting on Riley; then do its after-merge steps.
 ```
 
-### CT prompt template (K4–K8, K11)
+### CT prompt template (K4–K7, K11)
 
 Replace `<ID>`, the skills line and the task line. Delete `<slash command>`: no item that still uses this template starts a skill. K9b–K9g have their own prompts above, and K10a–K10h theirs below.
 
@@ -391,8 +384,6 @@ Skills by item: K3 `mattpocock-skills:wizard` (a step-by-step script for you); K
 K4's task line: "Roadmap item K4, ticket #16: one model-level (ERA5 complete) test request. Plan it with C26's `astro plan-measure --kind ml` for one day over the 5×5 Paranal box (model levels 49–137 of t, q, u, v at D59's 13 night hours; then z and lnsp on level 1 as a second, small request, planned only after the first ends `measured`: C26's D128), and run them in turn under the one-job gate as `docs/ct_runbook.md` §7.1 describes. Queue nothing else. The licence is already accepted and the CDS cost estimator answers HTTP 500 for this dataset (checked 2026-12-05, #16), so the submission itself tests the format: if the CDS rejects it, stop and report rather than trying variants. Report on #16 the queue wait, run time, size, whether it shared the slot with the other ERA5 datasets, and what a month or a year for 3 boxes would take, and recompute K11's size for Riley's [ASK]."
 
 K6's task line: "Roadmap item K6: first the surface-request cost check in `docs/ct_runbook.md` §9 (`astro cost-check`, which submits nothing; D63). If it passes as defined in D63 item 7, set `request.default_months_per_request.sl` to 3 in `configs/era5.yaml` (Riley, 2026-11-27) and record the answer in a short report; otherwise stop and ask Riley. Then the raw GRIB archive move with C7's command (`docs/ct_runbook.md` §10), dry run first."
-
-K8's task line: "Roadmap item K8, D65: ESO's DIMM and MASS rows for 2021–2025. Run `pixi run astro eso bulk --from 2021-01 --to 2025-12` (Paranal DIMM, Paranal MASS, La Silla DIMM: 180 monthly requests at least 5 s apart, about 30–40 min, roughly 150 MB of raw CSVs written once under /data/astro/validation/eso-asm/; under `tmux`, logging to logs/). A failure stops it; run the same command again, which skips the months already stored. Report per table the files, rows and values left out (from the manifest's `eso_fetches`), months with no rows, and columns that are always empty (La Silla's airmass was empty in January 2021)."
 
 K11's task line: "Roadmap item K11, D59 item 2: the model-level (ERA5 complete) download for the Paranal 5×5 box, 2023, 23–11 UTC, levels 49–137 of t, q, u, v plus lnsp and z on level 1. Before planning anything, check that Riley has approved the size in an [ASK] (asked on ticket #16 once K4 reports, with the size recomputed from K4's measurements); if not, stop and set K11 to needs-you. Plan requests at the cost limit K4 measured, queue them behind K7 under the D39 gate, verify and ingest as validation-box stores."
 
@@ -539,7 +530,7 @@ Task: work ticket #121. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K13. Calibration stage 1: K on MASS seeing at the fit sites
 
-Ticket [#122](https://github.com/rrweller/Astro-seeing/issues/122). Depends on K12 and K8 (the ESO rows). Doesn't need you unless the ticket raises a question. If you decide to calibrate without the TMT rows, say so on the ticket: that is the fallback D58 allows, and it removes K12 from the list.
+Ticket [#122](https://github.com/rrweller/Astro-seeing/issues/122). Depends on K12. Doesn't need you unless the ticket raises a question. If you decide to calibrate without the TMT rows, say so on the ticket: that is the fallback D58 allows, and it removes K12 from the list.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K13.
