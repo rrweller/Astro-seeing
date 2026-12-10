@@ -131,7 +131,6 @@ def run(manifest: Path, out: Path, figures: Path | None, write_store: bool) -> i
             rows = _concat(parts) if parts else None
             cov_rows = 0
             if rows is not None and rows.times.size:
-                rows_by[(rid, year)] = rows
                 k = np.floor((rows.times - (hours[0] - cf.HALF_HOUR)) / np.timedelta64(3600, "s"))
                 k = k.astype(np.int64)
                 k = k[(k >= 0) & (k < hours.size)]
@@ -150,9 +149,9 @@ def run(manifest: Path, out: Path, figures: Path | None, write_store: bool) -> i
                 }
                 continue
             try:
-                f = cf.flag_radiometer(
-                    rows, _sun(sun, rows.times), hours[0], hours.size, hour_sun, LON
-                )
+                row_sun = _sun(sun, rows.times)
+                rows_by[(rid, year)] = (rows, row_sun)
+                f = cf.flag_radiometer(rows, row_sun, hours[0], hours.size, hour_sun, LON)
             except ValueError as e:
                 log.warning("%s: no flag: %s", key, e)
                 summary["radiometer_years"][key] = {"flagged": False, "error": str(e)}
@@ -164,11 +163,16 @@ def run(manifest: Path, out: Path, figures: Path | None, write_store: bool) -> i
             summary["radiometer_years"][key] = {
                 "flagged": True,
                 "rows": int(rows.times.size),
-                "envelope": {
-                    "a_degC": f.envelope.a,
-                    "b_degC_per_mm": f.envelope.b,
-                    "sigma_degC": f.envelope.sigma,
-                    "rows_kept": f.envelope.n_rows,
+                "baseline": {
+                    "b_degC_per_mm": f.baseline.b,
+                    "sigma_degC": f.baseline.sigma,
+                    "nights": int(f.baseline.nights.size),
+                    "nights_with_offset": int(np.isfinite(f.baseline.offset).sum()),
+                    "offset_degC_min_median_max": [
+                        float(np.nanmin(f.baseline.offset)),
+                        float(np.nanmedian(f.baseline.offset)),
+                        float(np.nanmax(f.baseline.offset)),
+                    ],
                 },
                 "thresholds": {
                     "level_degC": f.thresholds.level,
@@ -283,6 +287,7 @@ def _write_store(flags, hours_by_year, all_hours, all_label, all_reason, summary
             "water_vapour": [],
             "liquid_water_path": [],
             "lwp_label": [],
+            "clear_offset": [],
             "suspect": [],
             "night": [],
         }
@@ -292,7 +297,7 @@ def _write_store(flags, hours_by_year, all_hours, all_label, all_reason, summary
             if f is None:
                 cols["label"].append(np.full(m, cf.NO_DATA, np.int8))
                 cols["lwp_label"].append(np.full(m, cf.NO_DATA, np.int8))
-                for c in ("excess", "spread", "water_vapour", "liquid_water_path"):
+                for c in ("excess", "spread", "water_vapour", "liquid_water_path", "clear_offset"):
                     cols[c].append(np.full(m, np.nan, np.float32))
                 cols["n_rows"].append(np.zeros(m, np.int32))
                 cols["suspect"].append(np.zeros(m, np.int8))
@@ -306,6 +311,8 @@ def _write_store(flags, hours_by_year, all_hours, all_label, all_reason, summary
             cols["water_vapour"].append(s.water_vapour.astype(np.float32))
             cols["liquid_water_path"].append(s.liquid_water_path.astype(np.float32))
             cols["n_rows"].append(s.n_rows.astype(np.int32))
+            i = np.searchsorted(f.baseline.nights, cf.evening_of(hours_by_year[y], LON))
+            cols["clear_offset"].append(f.baseline.offset[i].astype(np.float32))
             cols["suspect"].append(f.suspect.astype(np.int8))
             cols["night"].append(f.night.astype(np.int8))
         for c, parts in cols.items():
@@ -322,6 +329,7 @@ def _write_store(flags, hours_by_year, all_hours, all_label, all_reason, summary
         "units": {
             "excess": "degC",
             "spread": "degC",
+            "clear_offset": "degC; the clear sky is clear_offset + b·w, b per radiometer-year",
             "water_vapour": "mm",
             "liquid_water_path": "g/m2",
         },
@@ -336,11 +344,15 @@ def _write_store(flags, hours_by_year, all_hours, all_label, all_reason, summary
                 "lat": LAT,
                 "lon": LON,
                 "min_rows": cf.MIN_ROWS,
+                "min_rows_spread": cf.MIN_ROWS_SPREAD,
                 "k_level": cf.K_LEVEL,
                 "k_spread": cf.K_SPREAD,
                 "clip_sigma": cf.CLIP_SIGMA,
                 "night_sun_deg": cf.NIGHT_SUN_DEG,
-                "suspect": [cf.SUSPECT_HALF_WINDOW, cf.SUSPECT_QUANTILE, cf.SUSPECT_MIN_ROWS],
+                "baseline_half_window": cf.BASELINE_HALF_WINDOW,
+                "baseline_min_rows": cf.BASELINE_MIN_ROWS,
+                "k_suspect": cf.K_SUSPECT,
+                "line_tol_degC": cf._LINE_TOL,
             },
             manifest_ids={"eso_inputs": summary["inputs"], "manifest_copy_sha256": sha},
         ),
@@ -364,47 +376,49 @@ def _figures(fig_dir: Path, flags, rows_by, hours_by_year, combined, check) -> N
     import matplotlib.pyplot as plt
 
     fig_dir.mkdir(parents=True, exist_ok=True)
-    # 1. Envelopes: odd-Night night rows, the clear line and the level threshold.
-    fig, axes = plt.subplots(3, 3, figsize=(13, 11), sharex=True, sharey=True)
-    for i, r in enumerate(RADIOMETERS):
-        for j, y in enumerate(YEARS):
-            ax = axes[i, j]
-            rows, f = rows_by.get((r, y)), flags.get((r, y))
-            if rows is None or f is None:
-                ax.set_title(f"radiometer {r}, {y}: no flag")
+    # 1. The baseline: each Night's offset over the odd-Night rows it is set on.
+    fig, axes = plt.subplots(9, 1, figsize=(13, 26))
+    k = 0
+    for r in RADIOMETERS:
+        for y in YEARS:
+            ax = axes[k]
+            k += 1
+            got, f = rows_by.get((r, y)), flags.get((r, y))
+            if got is None or f is None:
+                ax.set_title(f"radiometer {r}, {y}: no flag", fontsize=10)
                 continue
-            ev = cf.evening_of(rows.times, LON)
-            m = cf.odd_night(ev)
-            ax.hexbin(
-                rows.water_vapour[m],
-                rows.sky_temperature[m],
-                gridsize=70,
-                bins="log",
-                extent=(0, 12, -100, -20),
-                cmap="Greys",
+            rows, row_sun = got
+            b = f.baseline
+            m = (row_sun < cf.NIGHT_SUN_DEG) & cf.odd_night(cf.evening_of(rows.times, LON))
+            ax.scatter(
+                rows.times[m],
+                (rows.sky_temperature - b.b * rows.water_vapour)[m],
+                s=1,
+                c="0.65",
+                label="odd-Night rows: T − b·w",
             )
-            w = np.linspace(0, 12, 50)
-            ax.plot(w, f.envelope.clear_sky(w), color="#1f77b4", lw=1.5, label="clear-sky line")
-            ax.plot(
-                w,
-                f.envelope.clear_sky(w) + f.thresholds.level,
-                color="#d62728",
-                lw=1,
-                ls="--",
-                label="level threshold",
+            mid = b.nights.astype("datetime64[s]") + np.timedelta64(86400, "s")
+            ax.plot(mid, b.offset, color="#1f77b4", lw=1.2, label="Night offset")
+            ax.plot(mid, b.offset + f.thresholds.level, color="#d62728", lw=0.7, label="level")
+            sus = b.suspect()
+            ax.scatter(
+                mid[sus],
+                np.full(sus.sum(), -107.0),
+                c="#9467bd",
+                s=6,
+                marker="|",
+                label="suspect Night",
             )
-            ax.set_title(f"radiometer {r}, {y}: σ {f.envelope.sigma:.2f} °C", fontsize=10)
-            if i == 2:
-                ax.set_xlabel("water vapour (mm)")
-            if j == 0:
-                ax.set_ylabel("zenith sky temperature (°C)")
-    axes[0, 0].legend(fontsize=8, loc="upper left")
-    fig.suptitle(
-        "Odd-numbered Nights, Sun below −12°: rows (grey, log density), "
-        "clear-sky line and threshold"
-    )
+            ax.set_ylim(-110, -30)
+            ax.set_ylabel("°C")
+            ax.set_title(
+                f"radiometer {r}, {y}: b {b.b:.2f} °C/mm, σ {b.sigma:.2f} °C, "
+                f"level {f.thresholds.level:.2f} °C, spread {f.thresholds.spread:.2f} °C",
+                fontsize=10,
+            )
+    axes[0].legend(fontsize=7, loc="upper right", markerscale=4)
     fig.tight_layout()
-    fig.savefig(fig_dir / "cloud_flag_envelopes.png", dpi=90)
+    fig.savefig(fig_dir / "cloud_flag_baseline.png", dpi=80)
     plt.close(fig)
     # 2. Monthly share of labelled night hours that are clear, per radiometer and combined.
     fig, ax = plt.subplots(figsize=(12, 4))
