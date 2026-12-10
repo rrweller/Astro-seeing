@@ -24,7 +24,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C25` · **blocked** · cloud · The W71 ground-layer series for calibration stage 2 · [#135](https://github.com/rrweller/Astro-seeing/issues/135)
 
-- `C26` · **in-progress** · cloud · Model-level (ERA5 complete) requests: `plan-measure --kind ml`, field counts and verify · [#149](https://github.com/rrweller/Astro-seeing/issues/149)
+- `C26` · **review** · cloud · Model-level (ERA5 complete) requests: `plan-measure --kind ml`, field counts and verify · [#149](https://github.com/rrweller/Astro-seeing/issues/149) · PR [#177](https://github.com/rrweller/Astro-seeing/pull/177)
 
 - `F1-22` · **in-progress** · CT · CT: the 28-night run, size report and reports/f1.md · [#71](https://github.com/rrweller/Astro-seeing/issues/71)
 
@@ -179,7 +179,7 @@ flowchart LR
   %% ---
   class C25 blocked
   %% ---
-  class C26 in-progress
+  class C26 review
   %% ---
   class F1_22 inprogress
   %% ---
