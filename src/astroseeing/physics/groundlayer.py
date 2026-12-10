@@ -75,9 +75,10 @@ def kinematic_heat_flux(
 ) -> np.ndarray:
     """w′θ′ (K m s⁻¹, positive upward) from a sensible heat flux H (W m⁻²).
 
-    ``positive_downward`` has no default (ticket #135, D119): ECMWF documents its
-    vertical fluxes as positive downward, so an upward (daytime) flux would be negative
-    H and w′θ′ = −H/(ρ c_p), but the sign must be checked on real data (RESEARCH §4.7).
+    ``positive_downward`` has no default (ticket #135, D119). If ECMWF's fluxes are
+    positive downward, as RESEARCH §4.7 expects but has not confirmed, an upward
+    (daytime) flux is negative H and w′θ′ = −H/(ρ c_p); the sign must be checked on real
+    data first.
     """
     rho = np.asarray(p_hpa, dtype=np.float64) * 100.0 / (R_DRY * np.asarray(t_k, dtype=np.float64))
     sign = -1.0 if positive_downward else 1.0
@@ -126,7 +127,6 @@ def w71_integral(
     t_k: np.ndarray,
     wtheta: np.ndarray,
     ustar: np.ndarray,
-    nodes: int = W71_QUADRATURE_NODES,
 ) -> np.ndarray:
     """∫ Cₙ² dz (m^(1/3)) of :func:`w71_cn2` from ``z_bottom`` to ``z_top`` (m above the
     ground), with ``p_hpa`` and ``t_k`` held through the layer; 0 where
@@ -140,7 +140,7 @@ def w71_integral(
     if np.any(zb <= 0):
         raise ValueError("z_bottom must be > 0 (C_T² ∝ z^(−2/3) diverges at the ground)")
     zt = np.maximum(np.asarray(z_top, dtype=np.float64), zb)
-    x, w = np.polynomial.legendre.leggauss(nodes)
+    x, w = np.polynomial.legendre.leggauss(W71_QUADRATURE_NODES)
     s0, s1 = np.cbrt(zb)[..., None], np.cbrt(zt)[..., None]
     s = s0 + (s1 - s0) * (x + 1.0) / 2.0
     ex = (..., None)

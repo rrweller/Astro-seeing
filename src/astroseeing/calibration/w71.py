@@ -153,8 +153,7 @@ def w71_cell_series(
         h, p_hpa, t2, positive_downward=inputs.heat_flux_positive == "downward"
     )
     top = np.minimum(blh, W71_CEILING_M)
-    with np.errstate(invalid="ignore"):
-        j = w71_integral(z0, np.where(ok, top, z0), p_hpa, t2, wt, np.where(ok, us, 1.0))
+    j = w71_integral(z0, np.where(ok, top, z0), p_hpa, t2, wt, np.where(ok, us, 1.0))
     return np.where(ok, j, np.nan)
 
 
