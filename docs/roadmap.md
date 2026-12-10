@@ -18,7 +18,7 @@
 
 Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions edit only the state word and the link, or delete the whole entry once the item is finished, per `docs/agents/session-handoff.md`; the blank lines between entries are deliberate.
 
-- `C14` · **ready** · cloud · Fix the map page's flaky cell-click browser tests · ticket: none yet
+- `C14` · **in-progress** · cloud · Fix the map page's flaky cell-click browser tests · [#164](https://github.com/rrweller/Astro-seeing/issues/164)
 
 - `C15` · **ready** · cloud · Calibration matching: hour values, matched hours, Nights, counts and reasons · [#117](https://github.com/rrweller/Astro-seeing/issues/117)
 
@@ -212,7 +212,7 @@ flowchart LR
   classDef needsyou fill:#fb8f44,stroke:#bc4c00,color:#1f2328
   classDef blocked fill:#ffebe9,stroke:#cf222e,color:#1f2328
   %% Status lines: one per item, each followed by a `%% ---` spacer. Sessions change only the last word.
-  class C14 ready
+  class C14 inprogress
   %% ---
   class C15 ready
   %% ---
