@@ -18,19 +18,17 @@
 
 Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions edit only the state word and the link, or delete the whole entry once the item is finished, per `docs/agents/session-handoff.md`; the blank lines between entries are deliberate.
 
-- `C18` · **ready** · cloud · Cross-validation, scoring, freeze file, held-out run guards, report tables · [#120](https://github.com/rrweller/Astro-seeing/issues/120)
+- `C18` · **review** · cloud · Cross-validation, scoring, freeze file, held-out run guards, report tables · [#120](https://github.com/rrweller/Astro-seeing/issues/120), PR [#178](https://github.com/rrweller/Astro-seeing/pull/178)
 
-- `C23` · **in-progress** · cloud · Cloud at a site, on the site model series · [#134](https://github.com/rrweller/Astro-seeing/issues/134)
+- `C23` · **review** · cloud · Cloud at a site, on the site model series · [#134](https://github.com/rrweller/Astro-seeing/issues/134) · PR [#179](https://github.com/rrweller/Astro-seeing/pull/179)
 
 - `C25` · **blocked** · cloud · The W71 ground-layer series for calibration stage 2 · [#135](https://github.com/rrweller/Astro-seeing/issues/135)
-
-- `C26` · **in-progress** · cloud · Model-level (ERA5 complete) requests: `plan-measure --kind ml`, field counts and verify · [#149](https://github.com/rrweller/Astro-seeing/issues/149)
 
 - `F1-22` · **in-progress** · CT · CT: the 28-night run, size report and reports/f1.md · [#71](https://github.com/rrweller/Astro-seeing/issues/71)
 
 - `K3` · **needs-you** · CT · TMT login · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
-- `K4` · **blocked** · CT · One model-level (ERA5 complete) test request · [#16](https://github.com/rrweller/Astro-seeing/issues/16)
+- `K4` · **ready** · CT · One model-level (ERA5 complete) test request · [#16](https://github.com/rrweller/Astro-seeing/issues/16)
 
 - `K5` · **ready** · CT · Fetch surface pressure at the 8 Haslebacher sites · ticket: none yet
 
@@ -90,7 +88,6 @@ flowchart LR
     C18["C18 · Scoring, freeze file, guards #120"]
     C23["C23 · Cloud at a site #134"]
     C25["C25 · W71 series #135"]
-    C26["C26 · Model-level requests #149"]
   end
   subgraph ct["CT, at home"]
     K3["K3 · TMT login #14"]
@@ -121,7 +118,7 @@ flowchart LR
     K16["K16 · Held-out run, calibration report #126"]
     F1_22["F1-22 · 28-night run, F1 report #71"]
   end
-  C26 --> K4 --> K7
+  K4 --> K7
   K6 --> K7
   K9b --> K9c --> K9d
   K5 --> K9e
@@ -173,19 +170,17 @@ flowchart LR
   classDef needsyou fill:#fb8f44,stroke:#bc4c00,color:#1f2328
   classDef blocked fill:#ffebe9,stroke:#cf222e,color:#1f2328
   %% Status lines: one per item, each followed by a `%% ---` spacer. Sessions change only the last word.
-  class C18 ready
+  class C18 review
   %% ---
-  class C23 in-progress
+  class C23 review
   %% ---
   class C25 blocked
-  %% ---
-  class C26 in-progress
   %% ---
   class F1_22 inprogress
   %% ---
   class K3 needsyou
   %% ---
-  class K4 blocked
+  class K4 ready
   %% ---
   class K5 ready
   %% ---
@@ -251,7 +246,6 @@ Items in a wave can run at the same time. A later wave usually depends on an ear
 
 | Wave | ID | Needs you? | Touches |
 |---|---|---|---|
-| 1 | C26 | no | `download/requests.py`, `verify/grib.py`, `notify.py` (field counts), `configs/era5.yaml`, `cli.py` (`plan-measure`), `docs/ct_runbook.md` §7 |
 | 6 | C18 | no | `calibration/` cross-validation, scoring, freeze file, held-out run |
 | 5 | C23 | no | `calibration/` site model series (after C16 and C21) |
 | 6 | C25 | no | `calibration/` W71 series (after C23) |
@@ -269,7 +263,7 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | ID | Depends on | Uses the CDS slot? |
 |---|---|---|
 | K3 | — | no |
-| K4 | C26 | **yes** |
+| K4 | — | **yes** |
 | K5 | — | own slot |
 | K6 | — | estimates only |
 | K7 | K4, K6 | **yes** |
@@ -307,7 +301,6 @@ Parallel sessions would otherwise take the same number.
 | D108–D112 | K12 to K16, in order |
 | D113–D119 | C19 to C25, in order |
 | D120–D127 | K10a to K10h, in order |
-| D128 | C26 |
 | D92 | F1-22 |
 
 - D67 is this roadmap process; D70 is deleting finished items; D93 is agents merging into `dev` and the coordinator; D131 makes agent merges the default.
@@ -363,20 +356,6 @@ You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). W
 Task: work ticket #135. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. The heat-flux sign is an input with no default, and the result records it. Log non-trivial choices as D119 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #135. Merge it yourself (D93, D131): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #135 with a comment linking the PR, and do the handoff's after-merge steps.
 ```
 
-### C26. Model-level (ERA5 complete) requests: plan-measure --kind ml, field counts and verify
-
-Ticket [#149](https://github.com/rrweller/Astro-seeing/issues/149). Doesn't need you, and waits for nothing: ready now. It's on the CDS critical path: the model-level test request (K4) can't start without it, and K7 and K11 queue behind K4. Can run alongside the other cloud items; its only overlap is a one-line addition to `cli.py`.
-
-```text
-/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C26.
-
-Skills: this message starts implement, and ticket #149 is its spec. Build test-first with mattpocock-skills:tdd at the seams the ticket names, then run mattpocock-skills:code-review on your branch against origin/dev before opening the PR, and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
-
-You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, ticket #149 with its comments, ticket #16 (the CT test this unblocks) and its latest comment, and decisions D29, D39, D50, D59 (item 2) and D63. Also read src/astroseeing/download/requests.py (RequestSpec, measurement_request), the plan-measure command in src/astroseeing/cli.py, src/astroseeing/verify/grib.py, notify.request_fields, configs/era5.yaml, docs/ct_runbook.md §7 and their tests with the fake CDS backend.
-
-Task: work ticket #149. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. The CDS's cost estimator fails for this dataset, so the request format must rest on ECMWF's own documentation for retrieving ERA5 complete through the CDS API: cite the page, after checking it loads and says what you cite, and say in the PR which parts only the CT's first real request (K4) can confirm. Pressure-level and single-level behaviour stays exactly as it is. Log non-trivial choices as D128 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #149. Merge it yourself (D93, D131): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #149 with a comment linking the PR, and do the handoff's after-merge steps (K4 then becomes ready).
-```
-
 ### F1-22. CT: the 28-night run, size report and reports/f1.md
 
 Ticket [#71](https://github.com/rrweller/Astro-seeing/issues/71).
@@ -384,7 +363,7 @@ Ticket [#71](https://github.com/rrweller/Astro-seeing/issues/71).
 ```text
 Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is F1-22.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, /staging, the manifest and CDS access. Read AGENTS.md, CLAUDE.md, docs/ct_runbook.md, docs/agents/issue-tracker.md and the F1 spec #47. Run git fetch origin and check out dev at origin/dev. Check `pixi run astro status` and `systemctl status astro-boxes`: the historical downloads keep running, at most 5 worker processes in total, and nothing may bypass the one-CDS-job gate (D39).
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, /staging, the manifest and CDS access. Read AGENTS.md, CLAUDE.md, docs/ct_runbook.md, docs/agents/issue-tracker.md and the F1 spec #47. Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). Check `pixi run astro status` and `systemctl status astro-boxes`: the historical downloads keep running, at most 5 worker processes in total, and nothing may bypass the one-CDS-job gate (D39).
 
 Skills: mattpocock-skills:research for writing up the measured numbers; mattpocock-skills:diagnosing-bugs if a statistic looks wrong.
 
@@ -405,7 +384,7 @@ Ticket [#110](https://github.com/rrweller/Astro-seeing/issues/110). Doesn't need
 
 Skills: this message starts implement, and ticket #110 is its spec. Build test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. If a result misses its tolerance, use mattpocock-skills:diagnosing-bugs and follow the ticket's "If a result misses its tolerance" steps. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #110 with its comments. Run git fetch origin and branch from origin/dev. This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #110 with its comments. Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
 
 Task: work ticket #110. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D98 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #110 and states the outcome: passed; missed, explained; or missed, waiting on Riley. Merge it yourself once the handoff's merge conditions hold (D93, D131), unless the outcome is waiting on Riley; then do its after-merge steps.
 ```
@@ -419,7 +398,7 @@ Ticket [#111](https://github.com/rrweller/Astro-seeing/issues/111). Doesn't need
 
 Skills: this message starts implement, and ticket #111 is its spec. Build test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. If a result misses its tolerance, use mattpocock-skills:diagnosing-bugs and follow the ticket's "If a result misses its tolerance" steps. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #111 with its comments. Run git fetch origin and branch from origin/dev. This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #111 with its comments. Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
 
 Task: work ticket #111. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D99 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #111 and states the outcome: passed; missed, explained; or missed, waiting on Riley. Merge it yourself once the handoff's merge conditions hold (D93, D131), unless the outcome is waiting on Riley; then do its after-merge steps.
 ```
@@ -433,7 +412,7 @@ Ticket [#112](https://github.com/rrweller/Astro-seeing/issues/112). Doesn't need
 
 Skills: this message starts implement, and ticket #112 is its spec. Build test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. If a result misses its tolerance, use mattpocock-skills:diagnosing-bugs and follow the ticket's "If a result misses its tolerance" steps. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #112 with its comments. Run git fetch origin and branch from origin/dev. This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #112 with its comments. Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
 
 Task: work ticket #112. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D100 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #112 and states the outcome: passed; missed, explained; or missed, waiting on Riley. Merge it yourself once the handoff's merge conditions hold (D93, D131), unless the outcome is waiting on Riley; then do its after-merge steps.
 ```
@@ -447,7 +426,7 @@ Ticket [#113](https://github.com/rrweller/Astro-seeing/issues/113). Doesn't need
 
 Skills: this message starts implement, and ticket #113 is its spec. Build test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. If a result misses its tolerance, use mattpocock-skills:diagnosing-bugs and follow the ticket's "If a result misses its tolerance" steps. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #113 with its comments. Run git fetch origin and branch from origin/dev. This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #113 with its comments. Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
 
 Task: work ticket #113. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D101 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #113 and states the outcome: passed; missed, explained; or missed, waiting on Riley. Merge it yourself once the handoff's merge conditions hold (D93, D131), unless the outcome is waiting on Riley; then do its after-merge steps.
 ```
@@ -461,7 +440,7 @@ Ticket [#114](https://github.com/rrweller/Astro-seeing/issues/114). Doesn't need
 
 Skills: this message starts implement, and ticket #114 is its spec. Build test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. If a result misses its tolerance, use mattpocock-skills:diagnosing-bugs and follow the ticket's "If a result misses its tolerance" steps. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #114 with its comments. Run git fetch origin and branch from origin/dev. This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #114 with its comments. Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
 
 Task: work ticket #114. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D102 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #114 and states the outcome: passed; missed, explained; or missed, waiting on Riley. Merge it yourself once the handoff's merge conditions hold (D93, D131), unless the outcome is waiting on Riley; then do its after-merge steps.
 ```
@@ -475,7 +454,7 @@ Ticket [#115](https://github.com/rrweller/Astro-seeing/issues/115). Doesn't need
 
 Skills: this message starts implement, and ticket #115 is its spec. Use mattpocock-skills:research for the account: every claim checked against the paper in papers/ or their code in external/haslebacher, every link verified. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #115 with its comments. Run git fetch origin and branch from origin/dev. This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #115 with its comments. Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
 
 Task: work ticket #115. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D103 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #115 and states the outcome: passed; missed, explained; or missed, waiting on Riley. Merge it yourself once the handoff's merge conditions hold (D93, D131), unless the outcome is waiting on Riley; then do its after-merge steps.
 ```
@@ -486,7 +465,7 @@ Replace `<ID>`, the skills line and the task line. Delete `<slash command>`: no 
 
 Skills by item: K3 `mattpocock-skills:wizard` (a step-by-step script for you); K4, K7 and K11 `mattpocock-skills:research` (write up what was measured); the others none. Whether the Matt Pocock plugin is installed on the CT hasn't been checked: if a slash command answers "unknown command" there, it needs installing.
 
-K4's task line: "Roadmap item K4, ticket #16: one model-level (ERA5 complete) test request. Plan it with C26's `astro plan-measure --kind ml` for one day over the 5×5 Paranal box (model levels 49–137 of t, q, u, v; z and lnsp on level 1 as C26 decided), and run it in turn under the one-job gate as `docs/ct_runbook.md` §7 describes. Queue nothing else. The licence is already accepted and the CDS cost estimator answers HTTP 500 for this dataset (checked 2026-12-05, #16), so the submission itself tests the format: if the CDS rejects it, stop and report rather than trying variants. Report on #16 the queue wait, run time, size, whether it shared the slot with the other ERA5 datasets, and what a month or a year for 3 boxes would take, and recompute K11's size for Riley's [ASK]."
+K4's task line: "Roadmap item K4, ticket #16: one model-level (ERA5 complete) test request. Plan it with C26's `astro plan-measure --kind ml` for one day over the 5×5 Paranal box (model levels 49–137 of t, q, u, v at D59's 13 night hours; then z and lnsp on level 1 as a second, small request, planned only after the first ends `measured`: C26's D128), and run them in turn under the one-job gate as `docs/ct_runbook.md` §7.1 describes. Queue nothing else. The licence is already accepted and the CDS cost estimator answers HTTP 500 for this dataset (checked 2026-12-05, #16), so the submission itself tests the format: if the CDS rejects it, stop and report rather than trying variants. Report on #16 the queue wait, run time, size, whether it shared the slot with the other ERA5 datasets, and what a month or a year for 3 boxes would take, and recompute K11's size for Riley's [ASK]."
 
 K6's task line: "Roadmap item K6: first the surface-request cost check in `docs/ct_runbook.md` §9 (`astro cost-check`, which submits nothing; D63). If it passes as defined in D63 item 7, set `request.default_months_per_request.sl` to 3 in `configs/era5.yaml` (Riley, 2026-11-27) and record the answer in a short report; otherwise stop and ask Riley. Then the raw GRIB archive move with C7's command (`docs/ct_runbook.md` §10), dry run first."
 
@@ -497,7 +476,7 @@ K11's task line: "Roadmap item K11, D59 item 2: the model-level (ERA5 complete) 
 ```text
 <slash command> Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is <ID>.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, /staging, the manifest and CDS access. Read AGENTS.md, CLAUDE.md, docs/ct_runbook.md and docs/handoff_pivot.md §1. Run git fetch origin and check out dev at origin/dev. Check `pixi run astro status` and `systemctl status astro-boxes`: only one CDS job may be queued or running per account (D39), and nothing may bypass that gate.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, /staging, the manifest and CDS access. Read AGENTS.md, CLAUDE.md, docs/ct_runbook.md and docs/handoff_pivot.md §1. Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). Check `pixi run astro status` and `systemctl status astro-boxes`: only one CDS job may be queued or running per account (D39), and nothing may bypass that gate.
 
 Skills: <the skills listed above for this item, or "none">.
 
@@ -518,7 +497,7 @@ Ticket [#136](https://github.com/rrweller/Astro-seeing/issues/136). Doesn't need
 
 Skills: this message starts implement, and ticket #136 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #136 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and branch from origin/dev. This work uses only the CDS time-series product's own slot, one job at a time: check `pixi run astro status` first and leave the main slot and its gate (D39) alone. Under /data it writes new files only, once each, and never overwrites or deletes.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #136 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work uses only the CDS time-series product's own slot, one job at a time: check `pixi run astro status` first and leave the main slot and its gate (D39) alone. Under /data it writes new files only, once each, and never overwrites or deletes.
 
 Task: work ticket #136. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Send the first request alone and check what it returns before queuing the rest. A changed name or units string is a settings commit; anything else that differs is a question for Riley. Log non-trivial choices as D120 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #136. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```
@@ -532,7 +511,7 @@ Ticket [#137](https://github.com/rrweller/Astro-seeing/issues/137). Waits for no
 
 Skills: this message starts implement, and ticket #137 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #137 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and branch from origin/dev. This work talks only to the public AWS bucket, anonymously: it submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #137 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work talks only to the public AWS bucket, anonymously: it submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
 
 Task: work ticket #137. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. A missing tile or a flagged height stops that site only: report it and put the options to Riley in plain language (CLAUDE.md, "Asking Riley questions"). Log non-trivial choices as D121 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #137. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```
@@ -546,7 +525,7 @@ Ticket [#138](https://github.com/rrweller/Astro-seeing/issues/138). **Needs you 
 
 Skills: this message starts implement, and ticket #138 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Use mattpocock-skills:research for the flag's sources and the note in docs/research/. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #138 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and branch from origin/dev. This work talks only to ESO's archive, anonymously and with a generic client name: it submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #138 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work talks only to ESO's archive, anonymously and with a generic client name: it submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
 
 Task: work ticket #138. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Set the flag's thresholds on odd-numbered days from the data's own structure, and run the 50–70% check on even-numbered days; look at no model cloud value in this ticket. If the check fails, stop, set K10c to needs-you and ask Riley in plain language (CLAUDE.md, "Asking Riley questions"); the once-a-second table needs his OK before any fetch. Log non-trivial choices as D122 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #138. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```
@@ -560,7 +539,7 @@ Ticket [#139](https://github.com/rrweller/Astro-seeing/issues/139). Depends on C
 
 Skills: this message starts implement, and ticket #139 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #139 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and branch from origin/dev. This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #139 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
 
 Task: work ticket #139. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. The rule's result is a recommendation: the default overlap rule in the code stays as it is. Put the recommendation to Riley in plain language in the PR (CLAUDE.md, "Asking Riley questions") and set K10d to needs-you for his answer. Log non-trivial choices as D123 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #139. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```
@@ -574,7 +553,7 @@ Ticket [#140](https://github.com/rrweller/Astro-seeing/issues/140). Depends on C
 
 Skills: this message starts implement, and ticket #140 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #140 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and branch from origin/dev. This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #140 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
 
 Task: work ticket #140. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Interpolate J and C only, never seeing. Sites without cloud fraction carry the label "dark and good seeing" wherever their counts appear. Log non-trivial choices as D124 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #140. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```
@@ -588,7 +567,7 @@ Ticket [#141](https://github.com/rrweller/Astro-seeing/issues/141). Depends on K
 
 Skills: this message starts implement, and ticket #141 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #141 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and branch from origin/dev. This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #141 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
 
 Task: work ticket #141. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Held-out Nights stay untouched: every call goes through the committed split file, and no measurement from San Pedro Mártir or Mauna Kea 13N is read. If the switch rule says the blended estimator does not help, change nothing, set K10f to needs-you and ask Riley in plain language (CLAUDE.md, "Asking Riley questions"). Log non-trivial choices as D125 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #141. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```
@@ -602,7 +581,7 @@ Ticket [#142](https://github.com/rrweller/Astro-seeing/issues/142). Depends on K
 
 Skills: this message starts implement, and ticket #142 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #142 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and branch from origin/dev. This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #142 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
 
 Task: work ticket #142. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. If cloud above the site's height does not beat total cloud by the ticket's rule, change nothing, set K10g to needs-you and ask Riley in plain language (CLAUDE.md, "Asking Riley questions"). Log non-trivial choices as D126 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #142. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```
@@ -616,7 +595,7 @@ Ticket [#143](https://github.com/rrweller/Astro-seeing/issues/143). Depends on K
 
 Skills: this message starts implement, and ticket #143 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #143 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and branch from origin/dev. This work submits nothing to the CDS: the download is K11's, so read K11's report for what the model-level stores hold. Under /data it writes new files only, once each, and never overwrites or deletes.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #143 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work submits nothing to the CDS: the download is K11's, so read K11's report for what the model-level stores hold. Under /data it writes new files only, once each, and never overwrites or deletes.
 
 Task: work ticket #143. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Every call goes through the committed split file; Paranal 2023 is a fit-set year. If the switch rule is met, cost a model-level option for each track and put it to Riley in plain language (CLAUDE.md, "Asking Riley questions"), with K10h set to needs-you. Log non-trivial choices as D127 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #143. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```
@@ -630,7 +609,7 @@ Ticket [#121](https://github.com/rrweller/Astro-seeing/issues/121). Depends on t
 
 Skills: this message starts implement, and ticket #121 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/, and the TMT login in the env file ticket #14 names. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #121 with its comments, and the decisions the ticket names (D58 and D68 above all). Run git fetch origin and branch from origin/dev. This work talks only to TMT's server: it submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/, and the TMT login in the env file ticket #14 names. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #121 with its comments, and the decisions the ticket names (D58 and D68 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work talks only to TMT's server: it submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
 
 Task: work ticket #121. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. The login is never printed, logged, committed or pasted anywhere. San Pedro Mártir and Mauna Kea 13N are held-out: look at their rows only as counts and timestamps. If the 10-sample rule would drop more than 20% of a site's hours with data, or the terms shown after login differ from D36's, stop, set K12 to needs-you and ask Riley in plain language. Log non-trivial choices as D108 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #121. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```
@@ -644,7 +623,7 @@ Ticket [#122](https://github.com/rrweller/Astro-seeing/issues/122). Depends on C
 
 Skills: this message starts implement, and ticket #122 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #122 with its comments, and the decisions the ticket names (D58 and D68 above all). Run git fetch origin and branch from origin/dev. This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #122 with its comments, and the decisions the ticket names (D58 and D68 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
 
 Task: work ticket #122. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Held-out Nights stay untouched: every call goes through the committed split file, and held-out measurements are looked at only as counts and timestamps. Anything that would change a method or constant (a filter, another estimator, a different split height) is a question for Riley, not a choice made here. Log non-trivial choices as D109 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #122. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```
@@ -658,7 +637,7 @@ Ticket [#123](https://github.com/rrweller/Astro-seeing/issues/123). Depends on K
 
 Skills: this message starts implement, and ticket #123 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #123 with its comments, and the decisions the ticket names (D58 and D68 above all). Run git fetch origin and branch from origin/dev. This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #123 with its comments, and the decisions the ticket names (D58 and D68 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
 
 Task: work ticket #123. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Held-out Nights stay untouched: every call goes through the committed split file, and held-out measurements are looked at only as counts and timestamps. The rule's result is a recommendation: post it with its evidence on ticket #124 in plain language (CLAUDE.md, "Asking Riley questions"), then set K14 to needs-you until Riley has answered there. Log non-trivial choices as D110 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #123. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```
@@ -672,7 +651,7 @@ Ticket [#125](https://github.com/rrweller/Astro-seeing/issues/125). Depends on K
 
 Skills: this message starts implement, and ticket #125 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #125 with its comments, and the decisions the ticket names (D58 and D68 above all). Run git fetch origin and branch from origin/dev. This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #125 with its comments, and the decisions the ticket names (D58 and D68 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
 
 Task: work ticket #125. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Held-out Nights stay untouched: every call goes through the committed split file, and held-out measurements are looked at only as counts and timestamps. The rehearsal runs on fit Nights only. If the refit differs from stage 1 or stage 2 in a way that would change the recommended ground-layer option, a reproduction has neither passed nor had its miss accepted, or the terrain experiment hasn't reported, stop, set K15 to needs-you and ask Riley in plain language. Record the frozen numbers and Riley's ground-layer choice in the decision entry. Log non-trivial choices as D111 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #125. Riley merges it, and that merge is the freeze: set K15 to needs-you for the merge, and leave the held-out run to K16.
 ```
@@ -686,7 +665,7 @@ Ticket [#126](https://github.com/rrweller/Astro-seeing/issues/126). Depends on K
 
 Skills: this message starts implement, and ticket #126 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. If the run crashes, use mattpocock-skills:diagnosing-bugs. Implement ends with a commit; this item still ends with the PR and status steps.
 
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #126 with its comments, and the decisions the ticket names (D58 and D68 above all). Run git fetch origin and branch from origin/dev. This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
+You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #126 with its comments, and the decisions the ticket names (D58 and D68 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
 
 Task: work ticket #126. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Start only when ticket #125 is closed and its PR is merged into dev; check out that dev, clean. The held-out run happens once: the code's guards decide whether it may start, and you work with them, never around them. A crash before any held-out statistic is written is not the run; fix it, start again, and say so in the report. After a held-out statistic has been seen, change nothing. If a gated check fails, refit nothing: report it, set K16 to needs-you and put the options to Riley in plain language. Log non-trivial choices as D112 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #126. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```

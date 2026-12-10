@@ -1,7 +1,8 @@
 """Verify a downloaded GRIB file against its request (AGENTS.md "Verify before ingest").
 
 Checks: message count; every expected (variable, level, time) present exactly once
-and nothing unexpected; grid (size, first/last point, spacing); and missing/NaN
+and nothing unexpected; the level type, where the request names one (model levels are
+``hybrid``, D128); grid (size, first/last point, spacing); and missing/NaN
 counts per variable. Values outside broad physical ranges are counted and
 reported as warnings (they do not fail verification on their own).
 """
@@ -28,6 +29,7 @@ SANITY_RANGES: dict[str, tuple[float, float]] = {
     "hcc": (-0.01, 1.01),
     "sp": (40000.0, 110000.0),
     "2t": (150.0, 350.0),
+    "lnsp": (10.4, 11.6),  # ln(Pa): about 330 to 1090 hPa
 }
 
 GRID_TOL = 1e-6
@@ -41,7 +43,7 @@ MISSING_ALLOWED = frozenset({"cbh"})
 @dataclass
 class MessageInfo:
     short_name: str
-    level: int | None
+    level: int | None  # hPa on pressure levels, the level number on model levels
     time: str  # validity time, "%Y-%m-%dT%H:%M" UTC
     nlat: int
     nlon: int
@@ -56,6 +58,11 @@ class MessageInfo:
     n_nan: int
     vmin: float
     vmax: float
+    level_type: str = ""  # GRIB typeOfLevel, e.g. isobaricInhPa, hybrid, surface
+
+
+#: Level types whose level number identifies the field (pressure and model levels).
+LEVELLED = frozenset({"isobaricInhPa", "hybrid"})
 
 
 @dataclass
@@ -92,7 +99,7 @@ def scan_grib(path: Path, with_values: bool = True):
                 break
             try:
                 level_type = ec.codes_get(h, "typeOfLevel")
-                level = int(ec.codes_get(h, "level")) if level_type == "isobaricInhPa" else None
+                level = int(ec.codes_get(h, "level")) if level_type in LEVELLED else None
                 vals = None
                 n_missing = int(ec.codes_get(h, "numberOfMissing"))
                 n_nan = 0
@@ -123,6 +130,7 @@ def scan_grib(path: Path, with_values: bool = True):
                     n_nan=n_nan,
                     vmin=vmin,
                     vmax=vmax,
+                    level_type=level_type,
                 )
                 yield info, vals
             finally:
@@ -141,8 +149,10 @@ def verify_grib(path: Path, expected: dict[str, Any], max_listed: int = 20) -> V
     times = list(expected["times"])
     g = expected["grid"]
     want = {(v, lv, t) for v in short for lv in (levels or [None]) for t in times}
+    level_type = expected.get("level_type")  # only model-level requests name one (D128)
 
     seen: Counter[tuple] = Counter()
+    wrong_type: Counter[str] = Counter()
     grid_problems: list[str] = []
     missing = defaultdict(int)
     nans = defaultdict(int)
@@ -152,6 +162,8 @@ def verify_grib(path: Path, expected: dict[str, Any], max_listed: int = 20) -> V
         n += 1
         k = (info.short_name, info.level, info.time)
         seen[k] += 1
+        if level_type is not None and info.level_type != level_type:
+            wrong_type[info.level_type] += 1
         if len(grid_problems) < max_listed:
             if (info.nlat, info.nlon) != (g["nlat"], g["nlon"]):
                 grid_problems.append(
@@ -187,6 +199,8 @@ def verify_grib(path: Path, expected: dict[str, Any], max_listed: int = 20) -> V
         rep.problems.append(f"{len(extra)} unexpected fields, e.g. {extra[:max_listed]}")
     if dupes:
         rep.problems.append(f"{len(dupes)} duplicated fields, e.g. {dupes[:max_listed]}")
+    for t, c in sorted(wrong_type.items()):
+        rep.problems.append(f"{c} fields on level type {t!r}, not {level_type!r}")
     rep.problems.extend(grid_problems)
     rep.missing_values = dict(missing)
     rep.nan_values = dict(nans)

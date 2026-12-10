@@ -57,6 +57,35 @@ datasets:
       land_sea_mask: {short_name: lsm, param_id: 172}
       standard_deviation_of_orography: {short_name: sdor, param_id: 160}
 
+  ml:
+    # ERA5 complete: model levels from MARS tape, through the CDS API only (D128, ticket
+    # #149). Its requests are MARS-style, not the CDS form: the keys and value forms follow
+    # ECMWF's example "Python script to download ERA5 data NOT listed in CDS through CDS
+    # API" (https://confluence.ecmwf.int/spaces/CKB/pages/158636068/, read 2026-12-10).
+    # GRIB is the MARS default, so no format key is sent. The CDS's first real request
+    # (roadmap K4, ticket #16) is what confirms the format.
+    cds_name: reanalysis-era5-complete
+    mars:
+      class: ea
+      expver: "1"
+      stream: oper
+      type: an
+      levtype: ml
+    variables:
+      temperature: {short_name: t, param_id: 130}
+      specific_humidity: {short_name: q, param_id: 133}
+      u_component_of_wind: {short_name: u, param_id: 131}
+      v_component_of_wind: {short_name: v, param_id: 132}
+    optional_variables:
+      # "2D fields, archived as model level 1" (the same ECMWF page): MARS crosses every
+      # param with every level, so they are a request of their own with levels [1].
+      geopotential: {short_name: z, param_id: 129, only_level: 1}
+      logarithm_of_surface_pressure: {short_name: lnsp, param_id: 152, only_level: 1}
+    # Model levels are numbered 1 (top) to 137 (lowest). 49-137 is D59 item 2's set (about
+    # 52.9 hPa down to the surface; RESEARCH 4.3 and 7).
+    n_levels: 137
+    default_levels: {first: 49, last: 137}
+
 request:
   data_format: grib
   download_format: unarchived
@@ -74,6 +103,9 @@ request:
     pl: 60000
     sl: 121000
     static: 121000
+    # Unknown: the CDS cost estimator answers HTTP 500 for ERA5 complete (D29, #149), so
+    # no limit is checked when planning; K4's first real request measures it (D128).
+    ml: null
   # Most consecutive months one request may span (D55 item 5, D63). Pressure levels stay
   # one month at most (half-monthly requests, D55 item 4). Single levels may merge up to
   # 3 months in calendar blocks (Jan-Mar, Apr-Jun, ...): ~71 GB of global hourly GRIB, the

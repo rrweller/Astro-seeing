@@ -119,6 +119,8 @@ def write_synthetic_grib(
     g = expected["grid"]
     nlat, nlon = g["nlat"], g["nlon"]
     levels = expected.get("levels")
+    hybrid = expected.get("level_type") == "hybrid"  # model levels 1..137 (D128)
+    level_type = "hybrid" if hybrid else "isobaricInhPa"
     sample = "regular_ll_pl_grib1" if levels else "regular_ll_sfc_grib1"
     lat = np.linspace(g["lat_first"], g["lat_last"], nlat)
     fields = []
@@ -139,7 +141,7 @@ def write_synthetic_grib(
                 ec.codes_set(h, "centre", "ecmf")
                 ec.codes_set(h, "paramId", param_ids[sn])
                 if lv is not None:
-                    ec.codes_set(h, "typeOfLevel", "isobaricInhPa")
+                    ec.codes_set(h, "typeOfLevel", level_type)
                     ec.codes_set(h, "level", int(lv))
                 ec.codes_set(h, "dataDate", int(when.strftime("%Y%m%d")))
                 ec.codes_set(h, "dataTime", int(when.strftime("%H%M")))
@@ -154,7 +156,19 @@ def write_synthetic_grib(
                 ec.codes_set(h, "iDirectionIncrementInDegrees", g["step"])
                 ec.codes_set(h, "jDirectionIncrementInDegrees", g["step"])
                 ec.codes_set(h, "bitsPerValue", 16)
-                if lv is not None:
+                if hybrid:
+                    # A rough pressure for model level lv: 1013 hPa at 137, ~53 hPa at 49
+                    p = 1013.25 * np.exp(-0.0335 * (137 - lv))
+                    zc = float(std_atmosphere_height(np.array([p]))[0])
+                    base = {
+                        "t": float(std_atmosphere_temperature(np.array([zc]))[0]),
+                        "u": float(jet_wind(np.array([zc]))[0][0]),
+                        "v": float(jet_wind(np.array([zc]))[1][0]),
+                        "q": 1e-3,
+                        "z": 2500.0 * G0,  # surface geopotential, archived on level 1
+                        "lnsp": float(np.log(75000.0)),
+                    }[sn]
+                elif lv is not None:
                     zc = float(std_atmosphere_height(np.array([float(lv)]))[0])
                     base = {
                         "z": zc * G0,
