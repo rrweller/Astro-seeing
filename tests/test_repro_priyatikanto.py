@@ -12,6 +12,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
 
 from astroseeing.repro import HourGrid, check_golden, load_golden
 from astroseeing.repro.priyatikanto import (
@@ -231,6 +233,28 @@ def test_the_printed_sign_shrinks_the_outer_scale_where_temperature_falls(tmp_pa
         a = _by_variant(res, form=form, sign="research").statistics["median"]
         b = _by_variant(res, form=form, sign="opposite").statistics["median"]
         assert b < 0.5 * a
+
+
+@settings(
+    max_examples=4, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture]
+)
+@given(low=st.floats(0.0, 1500.0), rise=st.floats(1.0, 1500.0))
+def test_a_higher_model_ground_masks_no_fewer_levels_and_never_adds_seeing(tmp_path, low, rise):
+    def medians_and_masked(oro, where):
+        root = _write_box(tmp_path / where, orography_m=oro)
+        r = _by_variant({x.variant: x for x in paper_results(_setup(), data_root=root)})
+        return r.statistics["median"], r.statistics["masked_levels"]
+
+    tag = f"{low:.3f}-{rise:.3f}"
+    m_low, n_low = medians_and_masked(low, f"low-{tag}")
+    m_high, n_high = medians_and_masked(low + rise, f"high-{tag}")
+    assert n_high >= n_low
+    assert m_high <= m_low + 1e-12
+
+
+def test_a_variant_outside_the_grid_is_refused():
+    with pytest.raises(ValueError, match="form"):
+        dataclasses.replace(VARIANT_GRID[0], form="printed_10")
 
 
 # --- the golden file ------------------------------------------------------------------------------

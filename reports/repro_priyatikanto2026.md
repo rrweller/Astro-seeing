@@ -147,7 +147,7 @@ The feedback loop was a differential one: the paper module against a throwaway r
 
 ## 7. Differences and their causes: what was checked, and what wasn't found
 
-Diagnostics on 2018–2019 (4,560 hours, first variant, median 0.7444″); none of them is a variant, and none goes in the golden file. Their median needs about 10 % more J than ours ((0.79/0.744)^(5/3) = 1.10).
+**Added after the fact, informational only (D61 item 5):** diagnostics on 2018–2019 (4,560 hours, first variant, median 0.7444″), run after the grid missed, to size candidate explanations. They are not in the golden file, never gating, and none of them could become the pass; making any of them a recorded variant is part of the question to Riley (§8). Their median needs about 10 % more J than ours ((0.79/0.744)^(5/3) = 1.10).
 
 | Candidate difference | Size, measured | Direction | Explains the miss? |
 |---|---|---|---|

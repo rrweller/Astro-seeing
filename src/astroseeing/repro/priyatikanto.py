@@ -41,7 +41,7 @@ from astroseeing.paths import Paths
 from astroseeing.physics.optics import seeing_with_convention
 from astroseeing.physics.profile import Cn2Model, compute_profile
 from astroseeing.qc import QCCounts
-from astroseeing.repro.golden import GoldenResult, summary_statistics
+from astroseeing.repro.golden import GoldenResult, meets_target, summary_statistics
 from astroseeing.repro.reader import HourGrid, SiteColumns, read_site
 from astroseeing.repro.rules import Nearest, PriyatikantoCubic
 
@@ -82,6 +82,17 @@ class Variant:
     mask: bool
     cubic_to: str
 
+    def __post_init__(self) -> None:
+        for axis, value, allowed in (
+            ("sign", self.sign, SIGNS),
+            ("form", self.form, tuple(FORMS)),
+            ("wavelength_nm", self.wavelength_nm, WAVELENGTHS_NM),
+            ("mask", self.mask, MASKS),
+            ("cubic_to", self.cubic_to, CUBIC_STEPS),
+        ):
+            if value not in allowed:
+                raise ValueError(f"{axis} must be one of {allowed}, got {value!r}")
+
     @property
     def name(self) -> str:
         return (
@@ -108,8 +119,11 @@ TOLERANCE: dict = {"abs": 0.03, "on": ["median"]}
 
 
 def within_tolerance(median: float) -> bool:
-    """Whether a median is within the D19 tolerance of their 0.79″ (as ``meets_target``)."""
-    return abs(float(median) - TARGET["median"]) <= TOLERANCE["abs"] + 1e-12
+    """Whether a median is within the D19 tolerance of their 0.79″ (``meets_target``'s test)."""
+    probe = GoldenResult(site="", variant="", status="informational", settings={}, inputs=[],
+                         statistics={"median": float(median)}, target=dict(TARGET),
+                         tolerance=dict(TOLERANCE, on=list(TOLERANCE["on"])))  # fmt: skip
+    return bool(meets_target(probe))
 
 
 def gating_index(medians_in_order) -> int:
@@ -137,8 +151,6 @@ def variant_model(v: Variant) -> Cn2Model:
     (A = 7.9×10⁻⁵, γ = 9.8×10⁻³ K m⁻¹, the WMO tropopause switch), the equation form's
     ``m_form`` and θ reference, and the sign of the gradient term in the exponent."""
     m_form, p0 = FORMS[v.form]
-    if v.sign not in SIGNS:
-        raise ValueError(f"unknown sign {v.sign!r}")
     tropo, strato = HMNSP99_TROPOSPHERE, HMNSP99_STRATOSPHERE
     if v.sign == "opposite":
         tropo, strato = _flip(tropo), _flip(strato)
@@ -272,11 +284,12 @@ def _hourly_seeing(cols: SiteColumns, model: Cn2Model, conv: SeeingConvention) -
     return _Seeing(out, unstable, qc)
 
 
-def _statistics(cols: SiteColumns, sv: _Seeing) -> dict[str, float | int]:
+def _statistics(cols: SiteColumns, sv: _Seeing, context: str) -> dict[str, float | int]:
     ok = np.isfinite(sv.seeing)
     n_drop = int((~ok).sum())
     if n_drop:
-        log.warning("%d hours with non-finite seeing dropped", n_drop)
+        log.warning("%s: %d hours with non-finite seeing dropped", context, n_drop)
+    sv.qc.log(log, context=f"{context}: ")
     eps, times = sv.seeing[ok], cols.times[ok]
     stats = summary_statistics(eps, masked_levels=cols.masked_levels)
     q = sv.qc.as_dict()
@@ -287,7 +300,7 @@ def _statistics(cols: SiteColumns, sv: _Seeing) -> dict[str, float | int]:
             "level_nonfinite": int(cols.qc.as_dict()["level_nonfinite"]["count"]),
             "unstable_slabs": sv.unstable_slabs,
             "invalid_slabs": int(q["slab_invalid"]["count"]),
-            "tropopause_not_found": int(q.get("tropopause_not_found", {"count": 0})["count"]),
+            "tropopause_not_found": int(q["tropopause_not_found"]["count"]),
         }
     )
     d = times.astype("datetime64[D]")
@@ -328,7 +341,7 @@ def _result(
             "variant": variant,
         },
         inputs=[r.as_dict() for r in cols.inputs],
-        statistics=_statistics(cols, _hourly_seeing(cols, model, conv)),
+        statistics=_statistics(cols, _hourly_seeing(cols, model, conv), f"{setup.site} {name}"),
         target=dict(TARGET),
         tolerance=dict(TOLERANCE, on=list(TOLERANCE["on"])),
         note="",
