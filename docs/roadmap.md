@@ -42,7 +42,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K9g` · **blocked** · CT · Haslebacher (c): the written account · [#115](https://github.com/rrweller/Astro-seeing/issues/115)
 
-- `K10a` · **ready** · CT · Fetch surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites, 2021–2025 · [#136](https://github.com/rrweller/Astro-seeing/issues/136)
+- `K10a` · **in-progress** · CT · Fetch surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites, 2021–2025 · [#136](https://github.com/rrweller/Astro-seeing/issues/136)
 
 - `K10b` · **needs-you** · CT · GLO-30 tiles and site heights for the experiment sites · needs you: choose how to fix five Chile site positions (heights 90–370 m low), PR [#185](https://github.com/rrweller/Astro-seeing/pull/185) · [#137](https://github.com/rrweller/Astro-seeing/issues/137)
 
@@ -173,7 +173,7 @@ flowchart LR
   %% ---
   class K9g blocked
   %% ---
-  class K10a ready
+  class K10a in-progress
   %% ---
   class K10b needs-you
   %% ---
