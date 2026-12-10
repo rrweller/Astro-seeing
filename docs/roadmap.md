@@ -18,8 +18,6 @@
 
 Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions edit only the state word and the link, or delete the whole entry once the item is finished, per `docs/agents/session-handoff.md`; the blank lines between entries are deliberate.
 
-- `C16` · **review** · cloud · Site model series: the product estimator and its height table · [#118](https://github.com/rrweller/Astro-seeing/issues/118) · PR [#166](https://github.com/rrweller/Astro-seeing/pull/166)
-
 - `C17` · **ready** · cloud · The committed split file and the fit (you merge its PR) · [#119](https://github.com/rrweller/Astro-seeing/issues/119)
 
 - `C18` · **blocked** · cloud · Cross-validation, scoring, freeze file, held-out run guards, report tables · [#120](https://github.com/rrweller/Astro-seeing/issues/120)
@@ -101,7 +99,6 @@ Colors show each item's state (legend at the bottom). The arrows show what has t
 ```mermaid
 flowchart LR
   subgraph cloud["Cloud"]
-    C16["C16 · Site model series #118"]
     C17["C17 · Split file and fit #119"]
     C18["C18 · Scoring, freeze file, guards #120"]
     C19["C19 · Point fetcher, four variables #129"]
@@ -148,7 +145,6 @@ flowchart LR
   K5 --> K9e
   K9e --> K9g
   K9f --> K9g
-  C16 --> C23
   C21 --> C23
   C23 --> C25
   C19 --> K10a
@@ -177,7 +173,6 @@ flowchart LR
   K7 --> K11
   C17 --> C18
   K3 --> K12
-  C16 --> K13
   C18 --> K13
   K12 --> K13
   K8 --> K13
@@ -206,8 +201,6 @@ flowchart LR
   classDef needsyou fill:#fb8f44,stroke:#bc4c00,color:#1f2328
   classDef blocked fill:#ffebe9,stroke:#cf222e,color:#1f2328
   %% Status lines: one per item, each followed by a `%% ---` spacer. Sessions change only the last word.
-  class C16 review
-  %% ---
   class C17 ready
   %% ---
   class C18 blocked
@@ -299,7 +292,6 @@ Items in a wave can run at the same time. A later wave usually depends on an ear
 | Wave | ID | Needs you? | Touches |
 |---|---|---|---|
 | 1 | C26 | no | `download/requests.py`, `verify/grib.py`, `notify.py` (field counts), `configs/era5.yaml`, `cli.py` (`plan-measure`), `docs/ct_runbook.md` §7 |
-| 4 | C16 | no | `calibration/` site model series (reads `repro/` and `physics/`, changes neither) |
 | 5 | C17 | yes: merge (it commits the split file) | `calibration/` split file and fit |
 | 6 | C18 | no | `calibration/` cross-validation, scoring, freeze file, held-out run |
 | 4 | C19 | no | `download/` point fetcher, `configs/timeseries.yaml`, `cli.py` |
@@ -344,7 +336,7 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K10h | K11, K13, C23, C24 | no (the download is K11's) |
 | K11 | K4, K7, and your [ASK] on the size | **yes** |
 | K12 | K3 (the TMT login, #14) | no (TMT's server only) |
-| K13 | C16, C18 (and through it C17), K12, K8 | no |
+| K13 | C18 (and through it C17), K12, K8 | no |
 | K14 | K13, K10a (the point fetch at the Chile sites), C25 (the W71 series) | no |
 | K15 | K14, your ground-layer choice (#124), K9b–K9g (every reproduction landed), K10f (the terrain experiment) | no |
 | K16 | K15 (your merge of its PR is the freeze) | no |
@@ -357,7 +349,7 @@ Parallel sessions would otherwise take the same number.
 | D-number | Item |
 |---|---|
 | D98–D103 | K9b to K9g, in order |
-| D105–D107 | C16 to C18, in order |
+| D106–D107 | C17 to C18, in order |
 | D108–D112 | K12 to K16, in order |
 | D113–D119 | C19 to C25, in order |
 | D120–D127 | K10a to K10h, in order |
@@ -375,23 +367,9 @@ Parallel sessions would otherwise take the same number.
 
 Every prompt has the same first sentence, which loads the session protocol. Most put a slash command in front of it on the same line, which starts that item's main skill. Copy everything inside the box and send it as one message. If a session ever shows the skill without the rest of the prompt (it shouldn't), send the prompt again without the slash command as the next message.
 
-### C16. Site model series: the product estimator and its height table
-
-Ticket [#118](https://github.com/rrweller/Astro-seeing/issues/118). Doesn't need you, and waits for nothing: ready now. Can run alongside C17.
-
-```text
-/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C16.
-
-Skills: this message starts implement, and ticket #118 is its spec. Build test-first with mattpocock-skills:tdd at the seams the ticket names, then run mattpocock-skills:code-review on your branch against origin/dev before opening the PR, and fix what it finds. Use any other skill the ticket's "Suggested skills:" line names. Implement ends with a commit; this item still ends with the PR and status steps.
-
-You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, the calibration spec #108, ticket #118 with its comments, and the decisions the ticket names (D58 and D68 above all). Also read docs/RESEARCH.md §5, the site reader from roadmap item C9 (src/astroseeing/repro/) and src/astroseeing/physics/ (profile, integrate, groundlayer).
-
-Task: work ticket #118. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D105 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #118. Merge it yourself (D93, D131): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #118 with a comment linking the PR, and do the handoff's after-merge steps.
-```
-
 ### C17. The committed split file and the fit
 
-Ticket [#119](https://github.com/rrweller/Astro-seeing/issues/119). **You merge its PR:** it commits the split file, which fixes for good which nights may be used for fitting and which are held back. Can run alongside C16.
+Ticket [#119](https://github.com/rrweller/Astro-seeing/issues/119). **You merge its PR:** it commits the split file, which fixes for good which nights may be used for fitting and which are held back.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C17.
@@ -405,7 +383,7 @@ Task: work ticket #119. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### C18. Cross-validation, scoring, freeze file, held-out run guards, report tables
 
-Ticket [#120](https://github.com/rrweller/Astro-seeing/issues/120). Doesn't need you. Depends on C17. Can run alongside C16 and K12.
+Ticket [#120](https://github.com/rrweller/Astro-seeing/issues/120). Doesn't need you. Depends on C17. Can run alongside K12.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C18.
@@ -475,7 +453,7 @@ Task: work ticket #132. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### C23. Cloud at a site, on the site model series
 
-Ticket [#134](https://github.com/rrweller/Astro-seeing/issues/134). Doesn't need you. Depends on C16 (the site model series, [#118](https://github.com/rrweller/Astro-seeing/issues/118)) and C21. Can run alongside C19, C20, C22 and C24.
+Ticket [#134](https://github.com/rrweller/Astro-seeing/issues/134). Doesn't need you. Depends on C21. Can run alongside C19, C20, C22 and C24.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C23.
@@ -789,7 +767,7 @@ Task: work ticket #121. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K13. Calibration stage 1: K on MASS seeing at the fit sites
 
-Ticket [#122](https://github.com/rrweller/Astro-seeing/issues/122). Depends on C16, C18 (and through it C17), K12 and K8 (the ESO rows). Doesn't need you unless the ticket raises a question. If you decide to calibrate without the TMT rows, say so on the ticket: that is the fallback D58 allows, and it removes K12 from the list.
+Ticket [#122](https://github.com/rrweller/Astro-seeing/issues/122). Depends on C18 (and through it C17), K12 and K8 (the ESO rows). Doesn't need you unless the ticket raises a question. If you decide to calibrate without the TMT rows, say so on the ticket: that is the fallback D58 allows, and it removes K12 from the list.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K13.
