@@ -21,6 +21,10 @@ against their Table 4. Decisions: D62.
   present once, no NaN; counts logged). When all of a site's chunks pass, they are
   joined, checked again as a whole, and written atomically as one small Zarr store per
   site and variable. An existing store is never overwritten.
+* **Point groups (D113, ticket #129).** A setting may name a point group instead of a
+  site group: the grid points *around* each site (four, two or one), each fetched and
+  stored once however many sites it serves. The rest is unchanged: a point is fetched
+  and stored exactly as a site is, under the group's and the point's names.
 """
 
 from __future__ import annotations
@@ -69,14 +73,40 @@ def nearest_grid_point(lon: float, lat: float, grid_deg: float = 0.25) -> tuple[
     return snap(lon), snap(lat)
 
 
+def surrounding_grid_points(
+    lon: float, lat: float, grid_deg: float = 0.25
+) -> list[tuple[float, float]]:
+    """The ERA5 grid points around a site, sorted: the four corners of the cell holding it,
+    two when it lies on a grid line, one on a grid node (within 1e-9 of a grid step)."""
+
+    def around(x: float) -> list[float]:
+        n = x / grid_deg
+        if abs(n - round(n)) < 1e-9:
+            return [round(n) * grid_deg + 0.0]  # + 0.0 turns -0.0 into 0.0
+        return [math.floor(n) * grid_deg + 0.0, math.ceil(n) * grid_deg + 0.0]
+
+    return [(x, y) for x in around(lon) for y in around(lat)]
+
+
+def point_name(lon: float, lat: float) -> str:
+    """A grid point's folder and key name, e.g. ``W070.50_S24.75`` (no leading ``-``)."""
+    ew = "W" if lon < 0 else "E"
+    ns = "S" if lat < 0 else "N"
+    return f"{ew}{abs(lon):06.2f}_{ns}{abs(lat):05.2f}"
+
+
 @dataclass(frozen=True)
 class PointSite:
-    group: str
-    site: str
+    """One grid point to fetch: a site's nearest point, or a point of a point group."""
+
+    group: str  # the configs/sites.yaml group, or the point group
+    site: str  # the site's name, or the point's (``point_name``)
     lon: float  # the ERA5 grid point requested
     lat: float
-    site_lon: float  # the site's own coordinates (configs/sites.yaml)
+    site_lon: float  # the (first) site's own coordinates (configs/sites.yaml)
     site_lat: float
+    #: The sites this point serves, as ``group/site`` (configs/sites.yaml), in order.
+    serves: tuple[str, ...] = ()
 
 
 def site_points(group: str) -> list[PointSite]:
@@ -84,8 +114,44 @@ def site_points(group: str) -> list[PointSite]:
     out = []
     for name, s in load_config("sites")[group].items():
         lon, lat = s.get("era5_point") or nearest_grid_point(s["lon"], s["lat"])
-        out.append(PointSite(group, name, float(lon), float(lat), s["lon"], s["lat"]))
+        out.append(PointSite(group, name, float(lon), float(lat), s["lon"], s["lat"],
+                             (f"{group}/{name}",)))  # fmt: skip
     return out
+
+
+def _site_refs(spec: dict[str, Any]) -> list[str]:
+    """A point group's sites as ``group/site`` refs (from ``validation_area`` or ``sites``)."""
+    if "validation_area" in spec:
+        return list(load_config("validation_areas")[spec["validation_area"]]["sites"])
+    return list(spec["sites"])
+
+
+def surrounding_points(group: str, refs: list[str]) -> list[PointSite]:
+    """The grid points around each site of ``refs``, each once, naming every site it serves.
+
+    Sorted west to east, then south to north; a point's sites keep the order of ``refs``.
+    """
+    sites_cfg = load_config("sites")
+    serves: dict[tuple[float, float], list[str]] = {}
+    first: dict[tuple[float, float], tuple[float, float]] = {}
+    for ref in refs:
+        sgroup, name = ref.split("/")
+        s = sites_cfg[sgroup][name]
+        for pt in surrounding_grid_points(s["lon"], s["lat"]):
+            serves.setdefault(pt, []).append(ref)
+            first.setdefault(pt, (s["lon"], s["lat"]))
+    return [PointSite(group, point_name(*pt), pt[0], pt[1], *first[pt], tuple(serves[pt]))
+            for pt in sorted(serves)]  # fmt: skip
+
+
+def group_points(cfg: PointFetchConfig) -> list[PointSite]:
+    """The points a setting fetches: its site group's nearest points, or its point group's."""
+    if cfg.sites is not None:
+        return site_points(cfg.sites)
+    spec = load_config("timeseries")["point_groups"][cfg.point_group]
+    if spec.get("points") != "surrounding":
+        raise ValueError(f"point group {cfg.point_group}: unknown points {spec.get('points')!r}")
+    return surrounding_points(cfg.point_group, _site_refs(spec))
 
 
 # --- verification --------------------------------------------------------------------
@@ -107,6 +173,9 @@ class PointExpectation:
     lat: float
     start: dt.date  # first day, from 00 UTC
     end: dt.date  # last day, through 23 UTC
+    #: Values outside it are counted (``below_valid_range``, ``above_valid_range``) and
+    #: kept as returned; they never fail the file (total cloud, D113).
+    valid_range: tuple[float, float] | None = None
 
     def hours(self) -> np.ndarray:
         """Every expected hour, as int64 seconds since 1970-01-01 UTC."""
@@ -158,11 +227,16 @@ def _coord(ds, names: tuple[str, ...]):
     return None
 
 
+def _iso_hour(t: int | np.integer) -> str:
+    return np.datetime64(int(t), "s").astype("datetime64[m]").astype(str) + "Z"
+
+
 def verify_point_file(path: Path, want: PointExpectation) -> PointCheck:
     """Check a returned file: variable, units, point, every hour exactly once, no NaN.
 
     Nothing is fixed or dropped: problems are listed and counted (AGENTS.md "No silent
-    fixes"), and a file with any problem fails.
+    fixes"), each naming its first offender, and a file with any problem fails. Values
+    outside ``want.valid_range`` are counted only.
     """
     try:
         ds = _open_point_dataset(path)
@@ -174,6 +248,7 @@ def verify_point_file(path: Path, want: PointExpectation) -> PointCheck:
         return PointCheck(False, problems)
     var = ds[want.short_name]
     units = var.attrs.get("units")
+    units_missing = int(units is None)  # D62 item 6 logs it; D113 also counts it in the qc
     if units is None:
         log.warning("%s: %s has no units attribute; values not checked for units",
                     Path(path).name, want.short_name)  # fmt: skip
@@ -209,14 +284,31 @@ def verify_point_file(path: Path, want: PointExpectation) -> PointCheck:
         "nan": int(np.isnan(values).sum()),
         "out_of_order": out_of_order,
     }
+    if units_missing:
+        counts["units_missing"] = 1  # only when it happens, so D62's counts keep their keys
+    if want.valid_range is not None:
+        lo, hi = want.valid_range
+        counts["below_valid_range"] = int((values < lo).sum())  # NaN counts in neither
+        counts["above_valid_range"] = int((values > hi).sum())
+        if counts["below_valid_range"] or counts["above_valid_range"]:
+            log.warning("%s: %s has %d values below %g and %d above %g; kept as returned",
+                        Path(path).name, want.short_name, counts["below_valid_range"], lo,
+                        counts["above_valid_range"], hi)  # fmt: skip
     if counts["missing_hours"]:
-        problems.append(f"{counts['missing_hours']} of {expected.size} hours missing")
+        first = _iso_hour(np.setdiff1d(expected, unique)[0])
+        problems.append(f"{counts['missing_hours']} of {expected.size} hours missing "
+                        f"(first {first})")  # fmt: skip
     if counts["extra_hours"]:
-        problems.append(f"{counts['extra_hours']} hours outside {want.start}..{want.end}")
+        first = _iso_hour(np.setdiff1d(unique, expected)[0])
+        problems.append(f"{counts['extra_hours']} hours outside {want.start}..{want.end} "
+                        f"(first {first})")  # fmt: skip
     if counts["duplicate_hours"]:
-        problems.append(f"{counts['duplicate_hours']} duplicate hours")
+        vals, n = np.unique(times, return_counts=True)  # also when out of order
+        first = _iso_hour(vals[n > 1][0])
+        problems.append(f"{counts['duplicate_hours']} duplicate hours (first {first})")
     if counts["nan"]:
-        problems.append(f"{counts['nan']} NaN values in {want.short_name}")
+        first = _iso_hour(times[np.isnan(values)][0])
+        problems.append(f"{counts['nan']} NaN values in {want.short_name} (first {first})")
     if counts["out_of_order"]:
         problems.append(f"time axis out of order at {counts['out_of_order']} places")
     return PointCheck(not problems, problems, counts, times, values)
@@ -225,28 +317,50 @@ def verify_point_file(path: Path, want: PointExpectation) -> PointCheck:
 # --- settings and chunks ---------------------------------------------------------------
 
 
-@dataclass(frozen=True)
+#: The key of ``configs/timeseries.yaml`` that holds point groups, not a setting.
+POINT_GROUPS_KEY = "point_groups"
+
+
+@dataclass(frozen=True, kw_only=True)
 class PointFetchConfig:
-    """One product, variable and period to fetch at a group's points (configs/timeseries.yaml)."""
+    """One named setting (configs/timeseries.yaml): a product, one variable, its NetCDF
+    name and units, a point group, the period and the chunk size."""
 
     dataset: str
-    variable: str  # CDS name
+    variable: str  # CDS name; exactly one per setting and per request (D62, D113)
     short_name: str  # name in the returned NetCDF
-    units: str
+    units: str  # the units string it must come back with
     data_format: str
-    sites: str  # group in configs/sites.yaml
     start: dt.date
     end: dt.date
     chunk_years: int
     store_dir: str  # under ASTRO_DATA_ROOT
+    sites: str | None = None  # group in configs/sites.yaml: each site's nearest point
+    point_group: str | None = None  # or a group under ``point_groups`` (D113)
+    valid_range: tuple[float, float] | None = None  # counted outside, never clipped
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.variable, str):
+            raise ValueError(f"a setting fetches one variable, got {self.variable!r}")
+        if (self.sites is None) == (self.point_group is None):
+            raise ValueError("a setting names either sites or point_group, not both or neither")
+        if self.valid_range is not None:
+            object.__setattr__(self, "valid_range", tuple(float(x) for x in self.valid_range))
 
     @classmethod
     def from_config(cls, name: str = "surface_pressure_points") -> PointFetchConfig:
+        if name == POINT_GROUPS_KEY:
+            raise KeyError(f"{name} holds point groups, not a setting")
         c = dict(load_config("timeseries")[name])
         for k in ("start", "end"):
             if isinstance(c[k], str):
                 c[k] = dt.date.fromisoformat(c[k])
         return cls(**c)
+
+
+def setting_names() -> list[str]:
+    """The named settings of ``configs/timeseries.yaml``, in file order."""
+    return [k for k in load_config("timeseries") if k != POINT_GROUPS_KEY]
 
 
 def plan_chunks(start: dt.date, end: dt.date, years: int) -> list[tuple[dt.date, dt.date]]:
@@ -309,6 +423,8 @@ class TsRequest:
     last_error: str | None
     file_path: str | None
     file_sha256: str | None
+    serves: tuple[str, ...] | None = None  # NULL on rows planned before D113
+    valid_range: tuple[float, float] | None = None
 
     @classmethod
     def from_row(cls, r) -> TsRequest:
@@ -322,11 +438,14 @@ class TsRequest:
             cds_request_id=r["cds_request_id"], attempts=r["attempts"],
             last_error=r["last_error"], file_path=r["file_path"],
             file_sha256=r["file_sha256"],
+            serves=tuple(json.loads(r["serves_json"])) if r["serves_json"] else None,
+            valid_range=(tuple(json.loads(r["valid_range_json"]))
+                         if r["valid_range_json"] else None),
         )  # fmt: skip
 
     def expectation(self) -> PointExpectation:
         return PointExpectation(self.short_name, self.units, self.lon, self.lat, self.start,
-                                self.end)  # fmt: skip
+                                self.end, self.valid_range)  # fmt: skip
 
 
 class TimeseriesRecords:
@@ -349,11 +468,21 @@ class TimeseriesRecords:
         now = utcnow()
         with self.m.tx() as c:
             row = c.execute(
-                "SELECT id, request_hash, state FROM ts_requests WHERE key=?", (key,)
-            ).fetchone()
+                "SELECT id, request_hash, state, serves_json, valid_range_json FROM ts_requests"
+                " WHERE key=?", (key,)
+            ).fetchone()  # fmt: skip
+            serves = json.dumps(list(point.serves)) if point.serves else None
+            vrange = None if cfg.valid_range is None else json.dumps(list(cfg.valid_range))
             if row is not None:
                 if row["request_hash"] != h:
                     raise ValueError(f"key {key} already used by a different request")
+                # A point's sites or range changed since it was planned (D113): refuse,
+                # rather than store the old ones without saying so. Rows from before
+                # D113 (NULL) are left as they are.
+                for col, now_val in (("serves_json", serves), ("valid_range_json", vrange)):
+                    if row[col] is not None and row[col] != now_val:
+                        raise PlanConflict(f"{key} was planned with {col} {row[col]}, the "
+                                           f"setting now gives {now_val}")  # fmt: skip
                 if row["state"] != "cancelled":
                     return int(row["id"]), False
                 self._transition(c, row["id"], ["cancelled"], "planned", "planned again", {})
@@ -361,10 +490,11 @@ class TimeseriesRecords:
             cur = c.execute(
                 "INSERT INTO ts_requests (key, dataset, site_group, site, variable, short_name,"
                 " units, lon, lat, start_date, end_date, request_json, request_hash, state,"
-                " created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                " created_at, updated_at, serves_json, valid_range_json)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (key, dataset, point.group, point.site, cfg.variable, cfg.short_name,
                  cfg.units, point.lon, point.lat, start.isoformat(), end.isoformat(),
-                 canonical_json(request), h, "planned", now, now),
+                 canonical_json(request), h, "planned", now, now, serves, vrange),
             )  # fmt: skip
             rid = int(cur.lastrowid)
             c.execute("INSERT INTO ts_events (ts_request_id, at, event) VALUES (?,?,?)",
@@ -801,21 +931,36 @@ class PointFetcher:
                 qc.add(name, n, check.times.size)
         t, v = np.concatenate(times), np.concatenate(values)
         whole = PointExpectation(rows[0].short_name, rows[0].units, rows[0].lon, rows[0].lat,
-                                 rows[0].start, rows[-1].end)  # fmt: skip
+                                 rows[0].start, rows[-1].end, rows[0].valid_range)  # fmt: skip
         if not np.array_equal(t, whole.hours()) or np.isnan(v).any():
             raise ValueError("the joined series is not every hour once without NaN")
         first = rows[0]
-        site_cfg = load_config("sites")[first.site_group][first.site]
+        sites_cfg = load_config("sites")
+        refs = first.serves or (f"{first.site_group}/{first.site}",)
+        sites = []
+        for ref in refs:
+            sgroup, name = ref.split("/")
+            sites.append({"site": ref, "lon": sites_cfg[sgroup][name]["lon"],
+                          "lat": sites_cfg[sgroup][name]["lat"]})  # fmt: skip
         settings = {"dataset": first.dataset, "requests": [r.request for r in rows]}
+        # A site group's store is one site's (as D62 wrote it); a point group's store is
+        # one grid point's, its ``site_group``/``site`` being the group and point names.
+        own_site = refs == (f"{first.site_group}/{first.site}",)
         attrs = {
             "site_group": first.site_group,
             "site": first.site,
-            "site_coords": {"lon": site_cfg["lon"], "lat": site_cfg["lat"]},
+            **(
+                {"site_coords": {"lon": sites[0]["lon"], "lat": sites[0]["lat"]}}
+                if own_site
+                else {}
+            ),
+            "sites": sites,
             "point": {"lon": first.lon, "lat": first.lat},
             "source_dataset": first.dataset,
             "variable": first.variable,
             "short_name": first.short_name,
             "units": first.units,
+            **({"valid_range": list(first.valid_range)} if first.valid_range else {}),
             "period": [first.start.isoformat(), rows[-1].end.isoformat()],
             "time_axis": "every hour, seconds since 1970-01-01 UTC",
             "chunk_files_sha256": {r.key: r.file_sha256 for r in rows},
