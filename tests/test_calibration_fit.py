@@ -360,7 +360,11 @@ def test_the_bias_never_decreases_as_k_or_x_grows(data, k, x):
     k1, k2 = sorted(k)
     x1, x2 = sorted(x)
     assert evaluate(sets, k=k1, split=SPLIT).bias <= evaluate(sets, k=k2, split=SPLIT).bias
-    for option, scale, u in (("constant", J1, None), ("relocation", 1.0, units)):
+    for option, scale, u in (
+        ("constant", J1, None),
+        ("relocation", 1.0, units),
+        ("w71", 1.0, units),
+    ):
         lo = evaluate(sets, k=k1, option=option, x=x1 * scale, units=u, split=SPLIT).bias
         hi = evaluate(sets, k=k1, option=option, x=x2 * scale, units=u, split=SPLIT).bias
         assert lo <= hi
@@ -478,6 +482,38 @@ def test_no_block_crosses_a_site_or_a_year():
         ("paranal", 2025),
         ("la_silla", 2023),
     }
+
+
+def test_blocks_restart_at_a_new_year_inside_the_fit_set():
+    """Armazones' Nights run from 2006-12-20 to 2007-01-12, all fit Nights: the block
+    that would hold 12-27..01-02 is cut at the year's end, and 2007 starts its own."""
+    nights = [dt.date(2006, 12, 20) + dt.timedelta(days=i) for i in range(24)]
+    sets = [matched_set("cerro_armazones", [night_of(d, [J1] * 5, [J1] * 5) for d in nights])]
+    result = fit_k(sets, split=SPLIT, settings=FAST)
+    got = sorted((b.year, b.start, len(b.nights)) for b in result.blocks)
+    assert got == [
+        (2006, dt.date(2006, 12, 20), 7),
+        (2006, dt.date(2006, 12, 27), 5),
+        (2007, dt.date(2007, 1, 1), 7),
+        (2007, dt.date(2007, 1, 8), 5),
+    ]
+
+
+def test_blocks_are_resampled_within_each_site():
+    """Within each site every Night is the same, but the two sites need different K,
+    and La Silla has a single block among Paranal's 18. Within-site resampling always
+    draws La Silla's block, so every resample gives the point number again; pooled
+    resampling would miss it in about a third of resamples and widen the interval."""
+    la_silla = [dt.date(2023, 3, 1) + dt.timedelta(days=i) for i in range(3)]
+    sets = [
+        matched_set(
+            "paranal", [night_of(d, [J1] * 5, [2 * J1] * 5) for d in fit_nights("paranal", 40)]
+        ),
+        matched_set("la_silla", [night_of(d, [J1] * 5, [8 * J1] * 5) for d in la_silla]),
+    ]
+    assert sum(b.site == "la_silla" for b in fit_k(sets, split=SPLIT, settings=FAST).blocks) == 1
+    result = fit_k(sets, split=SPLIT, settings=FitSettings(resamples=200))
+    assert result.interval == pytest.approx((result.number, result.number), rel=1e-6)
 
 
 def test_least_squares_and_ratio_of_medians_differ_from_zero_bias():

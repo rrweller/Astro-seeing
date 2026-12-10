@@ -50,6 +50,7 @@ from astroseeing.calibration.matching import MatchedSet, ModelSeries, UnknownNig
 from astroseeing.calibration.split import Split
 from astroseeing.physics.calibration import j_scale_for_seeing_ratio
 from astroseeing.physics.optics import seeing_arcsec
+from astroseeing.provenance import provenance
 
 log = logging.getLogger(__name__)
 
@@ -57,8 +58,6 @@ log = logging.getLogger(__name__)
 OPTIONS = ("none", "constant", "relocation", "w71")
 #: The options with a number to fit; ``none`` is only evaluated.
 FITTED_OPTIONS = ("constant", "relocation", "w71")
-#: The options whose unit series g is given per site (``constant``: g = 1).
-UNIT_SERIES_OPTIONS = ("relocation", "w71")
 #: Seasons by the Night's evening date (D68).
 SEASONS = ("DJF", "MAM", "JJA", "SON")
 DEFAULT_SEED = 119
@@ -142,7 +141,8 @@ class FitResult:
     ``number``: K (stage 1) or x (stage 2); ``bias``: the criterion at it (arcsec);
     ``interval``: the bootstrap's percentiles; ``least_squares`` and
     ``ratio_of_medians``: comparison only; ``diagnostics``: per ``site``, ``season``
-    and ``year``; ``split``: the split's path, SHA-256 and plan.
+    and ``year``; ``split``: the split's path, SHA-256, plan and roles;
+    ``provenance``: the git commit, settings hash and software versions (AGENTS.md).
     """
 
     stage: Stage
@@ -160,6 +160,7 @@ class FitResult:
     seed: int
     split: Mapping[str, Any]
     settings: Mapping[str, Any]
+    provenance: Mapping[str, Any] = field(repr=False)
     blocks: tuple[Block, ...] = field(repr=False)
 
     def to_dict(self) -> dict[str, Any]:
@@ -185,6 +186,7 @@ class FitResult:
             "seed": self.seed,
             "split": dict(self.split),
             "settings": dict(self.settings),
+            "provenance": dict(self.provenance),
             "blocks": [
                 {
                     "site": b.site,
@@ -272,11 +274,10 @@ def evaluate(
     else:
         unit = _unit(option, units, matched)
     data = _Nights.of(matched, base_factor=k, unit=unit)
-    ones = np.ones(data.n)
     errors = data.model(x) - data.measured
-    site_bias = data.site_means(errors, ones)
+    site_bias = data.site_means(errors, np.ones(data.n))
     return Evaluation(
-        bias=float(np.mean(list(site_bias.values()))),
+        bias=data.equal_site_mean(errors),
         site_bias=MappingProxyType(site_bias),
         nights_per_site=MappingProxyType(data.nights_per_site()),
         split=_split_record(split),
@@ -370,10 +371,8 @@ class _Nights:
     site: np.ndarray  # (n,) index into sites
     night: tuple[dt.date, ...]
     measured: np.ndarray  # (n,) measured nightly median, arcsec
-    measured_j: np.ndarray  # (n,) the same in J
     groups: tuple[tuple[np.ndarray, np.ndarray, np.ndarray], ...]  # rows, base, unit
     blocks: tuple[tuple[Block, np.ndarray], ...]  # each block and its rows
-    unit_median: float
 
     @property
     def n(self) -> int:
@@ -385,7 +384,7 @@ class _Nights:
     ) -> _Nights:
         """``unit`` None: stage 1, J = θ · b. Otherwise J = base_factor · b + θ · g."""
         sites = tuple(ms.site.name for ms in matched)
-        rows: list[tuple[int, dt.date, float, float, list[float], list[float]]] = []
+        rows: list[tuple[int, dt.date, float, list[float], list[float]]] = []
         for s, ms in enumerate(matched):
             for night in ms.scored_nights:
                 b = [h.model_j for h in night.matched]
@@ -396,34 +395,29 @@ class _Nights:
                     g = [unit(ms.site.name, h.hour) for h in night.matched]
                     if any(v < 0 for v in g):
                         raise ValueError(f"{ms.site.name}: a unit series value is negative")
-                assert night.measured_median is not None and night.measured_median_j is not None
-                rows.append(
-                    (s, night.night, night.measured_median, night.measured_median_j, base, g)
-                )
+                if night.measured_median is None:  # a scored Night always has one
+                    raise ValueError(f"{ms.site.name}'s scored Night {night.night} has no median")
+                rows.append((s, night.night, night.measured_median, base, g))
         if not rows:
             raise ValueError("no scored Night in the matched sets: nothing to fit")
         by_len: dict[int, list[int]] = {}
         for i, r in enumerate(rows):
-            by_len.setdefault(len(r[4]), []).append(i)
+            by_len.setdefault(len(r[3]), []).append(i)
         groups = tuple(
             (
                 np.array(idx),
+                np.array([rows[i][3] for i in idx], np.float64),
                 np.array([rows[i][4] for i in idx], np.float64),
-                np.array([rows[i][5] for i in idx], np.float64),
             )
             for idx in by_len.values()
         )
-        units_all = np.concatenate([u.ravel() for _, _, u in groups])
-        positive = units_all[units_all > 0]
         return cls(
             sites=sites,
             site=np.array([r[0] for r in rows]),
             night=tuple(r[1] for r in rows),
             measured=np.array([r[2] for r in rows], np.float64),
-            measured_j=np.array([r[3] for r in rows], np.float64),
             groups=groups,
             blocks=_blocks(matched, [(r[0], r[1]) for r in rows]),
-            unit_median=float(np.median(positive)) if positive.size else 0.0,
         )
 
     def model(self, theta: float) -> np.ndarray:
@@ -439,13 +433,14 @@ class _Nights:
         counts = np.bincount(self.site, weights=w, minlength=len(self.sites))
         return {s: float(sums[i] / counts[i]) for i, s in enumerate(self.sites) if counts[i] > 0}
 
+    def equal_site_mean(self, values: np.ndarray, w: np.ndarray | None = None) -> float:
+        """The mean over sites of each site's weighted mean of ``values``."""
+        means = self.site_means(values, np.ones(self.n) if w is None else w)
+        return float(np.mean(list(means.values())))
+
     def bias(self, theta: float, w: np.ndarray) -> float:
         """The criterion: equal-site-weight mean of the per-site mean nightly biases."""
-        errors = self.model(theta) - self.measured
-        sums = np.bincount(self.site, weights=w * errors, minlength=len(self.sites))
-        counts = np.bincount(self.site, weights=w, minlength=len(self.sites))
-        has = counts > 0
-        return float(np.mean(sums[has] / counts[has]))
+        return self.equal_site_mean(self.model(theta) - self.measured, w)
 
     def nights_per_site(self, w: np.ndarray | None = None) -> dict[str, int]:
         w = np.ones(self.n) if w is None else w
@@ -455,13 +450,11 @@ class _Nights:
     def guess(self) -> float:
         """A starting scale for the bracket: the number that makes θ · g alone match
         the measured medians on average (stage 1: the closed form itself)."""
-        ones = np.ones(self.n)
-        model = np.mean(list(self.site_means(self.model(1.0), ones).values())) - np.mean(
-            list(self.site_means(self.model(0.0), ones).values())
-        )
-        measured = np.mean(list(self.site_means(self.measured, ones).values()))
+        model = self.equal_site_mean(self.model(1.0)) - self.equal_site_mean(self.model(0.0))
+        measured = self.equal_site_mean(self.measured)
         if model > 0 and math.isfinite(model):
             return float(j_scale_for_seeing_ratio(measured / model))
+        log.info("no scale from the model at 1 (%g): the bracket starts at 1", model)
         return 1.0
 
 
@@ -489,7 +482,7 @@ def _blocks(
 # --- the fit --------------------------------------------------------------------------
 
 
-def _zero(f: Callable[[float], float], guess: float) -> tuple[float, bool]:
+def _zero_from_0(f: Callable[[float], float], guess: float) -> tuple[float, bool]:
     """The zero of a non-decreasing ``f`` on [0, ∞); (0, True) if f(0) >= 0."""
     if f(0.0) >= 0:
         return 0.0, True
@@ -505,7 +498,7 @@ def _zero(f: Callable[[float], float], guess: float) -> tuple[float, bool]:
     return float(brentq(f, 0.0, hi, xtol=1e-300, rtol=4 * np.finfo(float).eps, maxiter=500)), False
 
 
-def _number(
+def _zero_bias_number(
     data: _Nights,
     w: np.ndarray,
     blocks: Sequence[np.ndarray],
@@ -515,7 +508,7 @@ def _number(
 ) -> Diagnostic:
     """The zero-bias number on the Nights weighted ``w``, with its bootstrap interval
     over ``blocks`` (row arrays; ``sites``: each block's site)."""
-    number, bound = _zero(lambda t: data.bias(t, w), guess)
+    number, bound = _zero_from_0(lambda t: data.bias(t, w), guess)
     rng = np.random.default_rng(settings.seed)
     per_site = [np.flatnonzero(sites == s) for s in np.unique(sites)]
     rows_of = np.zeros((len(blocks), data.n))  # block -> its Nights' weights
@@ -527,7 +520,7 @@ def _number(
         # within each site, as many blocks as it has, drawn with replacement
         picks = np.concatenate([m[rng.integers(0, m.size, m.size)] for m in per_site])
         weights = np.bincount(picks, minlength=len(blocks)) @ rows_of
-        draws[r] = _zero(lambda t, weights=weights: data.bias(t, weights), start)[0]
+        draws[r] = _zero_from_0(lambda t, weights=weights: data.bias(t, weights), start)[0]
     lo, hi = np.percentile(draws, settings.percentiles)
     return Diagnostic(
         number=number,
@@ -542,12 +535,9 @@ def _least_squares(data: _Nights, guess: float, zero: float) -> float:
     """The number minimising the equal-site-weight mean of per-site mean squared
     nightly errors, on [0, ∞): a grid, widened while its minimum is at the top end,
     then refined between the grid points around the minimum."""
-    ones = np.ones(data.n)
 
     def loss(t: float) -> float:
-        return float(
-            np.mean(list(data.site_means((data.model(t) - data.measured) ** 2, ones).values()))
-        )
+        return data.equal_site_mean((data.model(t) - data.measured) ** 2)
 
     top = 4.0 * max(zero, guess, 1e-300)
     for _ in range(20):
@@ -556,6 +546,8 @@ def _least_squares(data: _Nights, guess: float, zero: float) -> float:
         if i < _LS_GRID - 1:
             break
         top *= 4.0
+    else:
+        raise ZeroBiasOutOfReach(f"the least-squares loss still falls at {top:g}")
     lo, hi = grid[max(i - 1, 0)], grid[min(i + 1, _LS_GRID - 1)]
     best = minimize_scalar(loss, bounds=(lo, hi), method="bounded", options={"xatol": 1e-12 * top})
     return float(best.x) if best.fun <= loss(grid[i]) else float(grid[i])
@@ -572,7 +564,10 @@ def _ratio_of_medians(data: _Nights, guess: float) -> float:
             np.mean([np.median(model[data.site == s]) for s in np.unique(data.site)]) - measured
         )
 
-    return _zero(f, guess)[0]
+    number, bound = _zero_from_0(f, guess)
+    if bound:
+        log.warning("the ratio-of-medians number is held at 0 by the bound (x >= 0)")
+    return number
 
 
 def _fit(
@@ -589,20 +584,20 @@ def _fit(
     rows = [r for _, r in data.blocks]
     block_sites = np.array([data.site[r[0]] for r in rows])
     guess = data.guess()
-    main = _number(data, ones, rows, block_sites, settings, guess)
-    what = f"stage {stage} {option or 'K'} on {matched[0].quantity}"
+    main = _zero_bias_number(data, ones, rows, block_sites, settings, guess)
+    label = f"stage {stage} {option or 'K'} on {matched[0].quantity}"
     if main.bound_binds:
         log.warning(
             "%s: the bound binds (x = 0): the bias at x = 0 is already %+.4f″, so this "
             "option can't reach zero bias",
-            what,
+            label,
             main.bias,
         )
 
     def diagnostic(mask: np.ndarray) -> Diagnostic:
         w = mask.astype(float)
         kept = [(r[mask[r]], s) for r, s in zip(rows, block_sites, strict=True) if mask[r].any()]
-        return _number(
+        return _zero_bias_number(
             data, w, [r for r, _ in kept], np.array([s for _, s in kept]), settings, guess
         )
 
@@ -620,7 +615,16 @@ def _fit(
     nights = data.nights_per_site()
     for s, n in nights.items():
         if n == 0:
-            log.warning("%s: %s has no scored Night and doesn't count in the mean", what, s)
+            log.warning("%s: %s has no scored Night and doesn't count in the mean", label, s)
+    record = {
+        **settings.as_dict(),
+        "stage": stage,
+        "option": option,
+        "k": k,
+        "form": "J_cal = K * b + x * g",
+        "sources": {ms.site.name: ms.source for ms in matched},
+        "matching": {ms.site.name: ms.settings.as_dict() for ms in matched},
+    }
     result = FitResult(
         stage=stage,
         quantity=matched[0].quantity,
@@ -638,22 +642,13 @@ def _fit(
         nights_per_site=MappingProxyType(nights),
         seed=settings.seed,
         split=_split_record(split),
-        settings=MappingProxyType(
-            {
-                **settings.as_dict(),
-                "stage": stage,
-                "option": option,
-                "k": k,
-                "form": "J_cal = K * b + x * g",
-                "sources": {ms.site.name: ms.source for ms in matched},
-                "matching": {ms.site.name: ms.settings.as_dict() for ms in matched},
-            }
-        ),
+        settings=MappingProxyType(record),
+        provenance=MappingProxyType(provenance(record, extra={"split_sha256": split.sha256})),
         blocks=tuple(b for b, _ in data.blocks),
     )
     log.info(
         "%s: %.6g (interval %.6g–%.6g), bias %+.2e″, %s Nights per site, split %s (%s)",
-        what,
+        label,
         result.number,
         *result.interval,
         result.bias,
@@ -669,4 +664,5 @@ def _season(night: dt.date) -> str:
 
 
 def _split_record(split: Split) -> Mapping[str, Any]:
-    return MappingProxyType({"path": str(split.path), "sha256": split.sha256, "plan": split.plan})
+    """What a result records about the split: its path, SHA-256, plan and roles."""
+    return MappingProxyType(split.as_dict())

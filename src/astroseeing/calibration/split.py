@@ -118,9 +118,9 @@ def _plan(
         raise SplitFileError(f"plan {name!r}: a role must be one of {ROLES}, got {extra!r}")
     out: dict[str, dict[str, frozenset[int] | None]] = {}
     for role in ROLES:
-        sites = body.get(role) or {}
-        if not isinstance(sites, dict):
-            raise SplitFileError(f"plan {name!r}, {role}: must map sites to years")
+        sites = body.get(role)
+        if not isinstance(sites, dict) or not sites:
+            raise SplitFileError(f"plan {name!r}, {role}: must map at least one site to years")
         out[role] = {}
         for site, years in sites.items():
             if site not in sources:

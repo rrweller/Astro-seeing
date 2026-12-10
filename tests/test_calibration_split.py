@@ -139,6 +139,8 @@ def test_all_nights_means_every_year(tmp_path):
         (("held_out: {s1: [2022]}", "held_out: {s1: [twenty]}"), "year"),
         (("held_out: {s1: [2022]}", "spare: {s1: [2022]}"), "role"),
         (("s2: {source: tmt}", "s2: {source: ftp}"), "source"),
+        (("held_out: {s1: [2022]}", "held_out:"), "at least one site"),
+        (("    held_out: {s1: [2022]}\n", ""), "at least one site"),
     ],
 )
 def test_a_malformed_split_is_refused(tmp_path, change, match):
