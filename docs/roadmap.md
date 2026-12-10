@@ -36,7 +36,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K9d` · **blocked** · CT · Osborn & Sarazin at Paranal: the agreed emulation · [#112](https://github.com/rrweller/Astro-seeing/issues/112)
 
-- `K9e` · **ready** · CT · Haslebacher (b): Table 4 starting levels from surface pressure · [#113](https://github.com/rrweller/Astro-seeing/issues/113)
+- `K9e` · **in-progress** · CT · Haslebacher (b): Table 4 starting levels from surface pressure · [#113](https://github.com/rrweller/Astro-seeing/issues/113)
 
 - `K9f` · **ready** · CT · Haslebacher (a) at Mauna Kea and San Pedro Mártir · [#114](https://github.com/rrweller/Astro-seeing/issues/114)
 
@@ -167,7 +167,7 @@ flowchart LR
   %% ---
   class K9d blocked
   %% ---
-  class K9e ready
+  class K9e in-progress
   %% ---
   class K9f ready
   %% ---
