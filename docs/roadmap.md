@@ -24,13 +24,11 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C25` · **blocked** · cloud · The W71 ground-layer series for calibration stage 2 · [#135](https://github.com/rrweller/Astro-seeing/issues/135)
 
-- `C26` · **review** · cloud · Model-level (ERA5 complete) requests: `plan-measure --kind ml`, field counts and verify · [#149](https://github.com/rrweller/Astro-seeing/issues/149) · PR [#177](https://github.com/rrweller/Astro-seeing/pull/177)
-
 - `F1-22` · **in-progress** · CT · CT: the 28-night run, size report and reports/f1.md · [#71](https://github.com/rrweller/Astro-seeing/issues/71)
 
 - `K3` · **needs-you** · CT · TMT login · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
-- `K4` · **blocked** · CT · One model-level (ERA5 complete) test request · [#16](https://github.com/rrweller/Astro-seeing/issues/16)
+- `K4` · **ready** · CT · One model-level (ERA5 complete) test request · [#16](https://github.com/rrweller/Astro-seeing/issues/16)
 
 - `K5` · **ready** · CT · Fetch surface pressure at the 8 Haslebacher sites · ticket: none yet
 
@@ -90,7 +88,6 @@ flowchart LR
     C18["C18 · Scoring, freeze file, guards #120"]
     C23["C23 · Cloud at a site #134"]
     C25["C25 · W71 series #135"]
-    C26["C26 · Model-level requests #149"]
   end
   subgraph ct["CT, at home"]
     K3["K3 · TMT login #14"]
@@ -121,7 +118,7 @@ flowchart LR
     K16["K16 · Held-out run, calibration report #126"]
     F1_22["F1-22 · 28-night run, F1 report #71"]
   end
-  C26 --> K4 --> K7
+  K4 --> K7
   K6 --> K7
   K9b --> K9c --> K9d
   K5 --> K9e
@@ -179,13 +176,11 @@ flowchart LR
   %% ---
   class C25 blocked
   %% ---
-  class C26 review
-  %% ---
   class F1_22 inprogress
   %% ---
   class K3 needsyou
   %% ---
-  class K4 blocked
+  class K4 ready
   %% ---
   class K5 ready
   %% ---
@@ -251,7 +246,6 @@ Items in a wave can run at the same time. A later wave usually depends on an ear
 
 | Wave | ID | Needs you? | Touches |
 |---|---|---|---|
-| 1 | C26 | no | `download/requests.py`, `verify/grib.py`, `notify.py` (field counts), `configs/era5.yaml`, `cli.py` (`plan-measure`), `docs/ct_runbook.md` §7 |
 | 6 | C18 | no | `calibration/` cross-validation, scoring, freeze file, held-out run |
 | 5 | C23 | no | `calibration/` site model series (after C16 and C21) |
 | 6 | C25 | no | `calibration/` W71 series (after C23) |
@@ -269,7 +263,7 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | ID | Depends on | Uses the CDS slot? |
 |---|---|---|
 | K3 | — | no |
-| K4 | C26 | **yes** |
+| K4 | — | **yes** |
 | K5 | — | own slot |
 | K6 | — | estimates only |
 | K7 | K4, K6 | **yes** |
@@ -307,7 +301,6 @@ Parallel sessions would otherwise take the same number.
 | D108–D112 | K12 to K16, in order |
 | D113–D119 | C19 to C25, in order |
 | D120–D127 | K10a to K10h, in order |
-| D128 | C26 |
 | D92 | F1-22 |
 
 - D67 is this roadmap process; D70 is deleting finished items; D93 is agents merging into `dev` and the coordinator; D131 makes agent merges the default.
@@ -361,20 +354,6 @@ Skills: this message starts implement, and ticket #135 is its spec. Build test-f
 You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #135 with its comments, and the decisions the ticket names (D59 and D69 above all). Also read D7, D58, D68, docs/RESEARCH.md §4.7, src/astroseeing/physics/groundlayer.py, the site model series' `relocation` and `constant` series (src/astroseeing/calibration/) and ticket #123, which calls this.
 
 Task: work ticket #135. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. The heat-flux sign is an input with no default, and the result records it. Log non-trivial choices as D119 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #135. Merge it yourself (D93, D131): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #135 with a comment linking the PR, and do the handoff's after-merge steps.
-```
-
-### C26. Model-level (ERA5 complete) requests: plan-measure --kind ml, field counts and verify
-
-Ticket [#149](https://github.com/rrweller/Astro-seeing/issues/149). Doesn't need you, and waits for nothing: ready now. It's on the CDS critical path: the model-level test request (K4) can't start without it, and K7 and K11 queue behind K4. Can run alongside the other cloud items; its only overlap is a one-line addition to `cli.py`.
-
-```text
-/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is C26.
-
-Skills: this message starts implement, and ticket #149 is its spec. Build test-first with mattpocock-skills:tdd at the seams the ticket names, then run mattpocock-skills:code-review on your branch against origin/dev before opening the PR, and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
-
-You are a cloud session on rrweller/Astro-seeing (no /data, CDS or CT access). Work from origin/dev. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/agents/issue-tracker.md, ticket #149 with its comments, ticket #16 (the CT test this unblocks) and its latest comment, and decisions D29, D39, D50, D59 (item 2) and D63. Also read src/astroseeing/download/requests.py (RequestSpec, measurement_request), the plan-measure command in src/astroseeing/cli.py, src/astroseeing/verify/grib.py, notify.request_fields, configs/era5.yaml, docs/ct_runbook.md §7 and their tests with the fake CDS backend.
-
-Task: work ticket #149. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. The CDS's cost estimator fails for this dataset, so the request format must rest on ECMWF's own documentation for retrieving ERA5 complete through the CDS API: cite the page, after checking it loads and says what you cite, and say in the PR which parts only the CT's first real request (K4) can confirm. Pressure-level and single-level behaviour stays exactly as it is. Log non-trivial choices as D128 (reserved for this item; add letters for more). Run the full test suite and ruff, then open a PR into dev that closes #149. Merge it yourself (D93, D131): once the `tests` check is green on its head commit and code review left nothing serious, squash-merge it into dev, close ticket #149 with a comment linking the PR, and do the handoff's after-merge steps (K4 then becomes ready).
 ```
 
 ### F1-22. CT: the 28-night run, size report and reports/f1.md
