@@ -36,7 +36,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K9e` · **review** · CT · Haslebacher (b): Table 4 starting levels from surface pressure · [#113](https://github.com/rrweller/Astro-seeing/issues/113) · PR [#187](https://github.com/rrweller/Astro-seeing/pull/187)
 
-- `K9f` · **in-progress** · CT · Haslebacher (a) at Mauna Kea and San Pedro Mártir · [#114](https://github.com/rrweller/Astro-seeing/issues/114)
+- `K9f` · **review** · CT · Haslebacher (a) at Mauna Kea and San Pedro Mártir · [#114](https://github.com/rrweller/Astro-seeing/issues/114) · PR [#189](https://github.com/rrweller/Astro-seeing/pull/189)
 
 - `K9g` · **blocked** · CT · Haslebacher (c): the written account · [#115](https://github.com/rrweller/Astro-seeing/issues/115)
 
@@ -163,7 +163,7 @@ flowchart LR
   %% ---
   class K9e review
   %% ---
-  class K9f in-progress
+  class K9f review
   %% ---
   class K9g blocked
   %% ---
