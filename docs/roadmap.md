@@ -26,7 +26,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `C20` · **ready** · cloud · Terrain tiles for a list of sites, and site heights · [#130](https://github.com/rrweller/Astro-seeing/issues/130)
 
-- `C21` · **ready** · cloud · The exponential-random overlap rule · [#131](https://github.com/rrweller/Astro-seeing/issues/131)
+- `C21` · **in-progress** · cloud · The exponential-random overlap rule · [#131](https://github.com/rrweller/Astro-seeing/issues/131)
 
 - `C22` · **ready** · cloud · ESO fetcher: the averaged sky-temperature table · [#132](https://github.com/rrweller/Astro-seeing/issues/132)
 
@@ -209,7 +209,7 @@ flowchart LR
   %% ---
   class C20 ready
   %% ---
-  class C21 ready
+  class C21 inprogress
   %% ---
   class C22 ready
   %% ---
