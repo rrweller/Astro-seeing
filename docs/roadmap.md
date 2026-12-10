@@ -24,27 +24,25 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K4` · **in-progress** · CT · One model-level (ERA5 complete) test request · [#16](https://github.com/rrweller/Astro-seeing/issues/16)
 
-- `K5` · **review** · CT · Fetch surface pressure at the 8 Haslebacher sites · [#181](https://github.com/rrweller/Astro-seeing/issues/181) · PR [#182](https://github.com/rrweller/Astro-seeing/pull/182)
-
 - `K6` · **in-progress** · CT · Surface-request cost check, then the raw GRIB archive move · ticket: none yet
 
 - `K7` · **blocked** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · ticket: none yet
 
 - `K8` · **review** · CT · ESO DIMM/MASS fetch for 2021–2025 · PR [#184](https://github.com/rrweller/Astro-seeing/pull/184)
 
-- `K9b` · **in-progress** · CT · Priyatikanto at Timau: the 48-variant grid · [#110](https://github.com/rrweller/Astro-seeing/issues/110)
+- `K9b` · **needs-you** · CT · Priyatikanto at Timau: the 48-variant grid · needs you: missed 0.79″ with no bug found, choose how to close it on #110, PR [#186](https://github.com/rrweller/Astro-seeing/pull/186) · [#110](https://github.com/rrweller/Astro-seeing/issues/110)
 
 - `K9c` · **blocked** · CT · Bi at 7 sites: one variant judged across all sites · [#111](https://github.com/rrweller/Astro-seeing/issues/111)
 
 - `K9d` · **blocked** · CT · Osborn & Sarazin at Paranal: the agreed emulation · [#112](https://github.com/rrweller/Astro-seeing/issues/112)
 
-- `K9e` · **blocked** · CT · Haslebacher (b): Table 4 starting levels from surface pressure · [#113](https://github.com/rrweller/Astro-seeing/issues/113)
+- `K9e` · **in-progress** · CT · Haslebacher (b): Table 4 starting levels from surface pressure · [#113](https://github.com/rrweller/Astro-seeing/issues/113)
 
 - `K9f` · **ready** · CT · Haslebacher (a) at Mauna Kea and San Pedro Mártir · [#114](https://github.com/rrweller/Astro-seeing/issues/114)
 
 - `K9g` · **blocked** · CT · Haslebacher (c): the written account · [#115](https://github.com/rrweller/Astro-seeing/issues/115)
 
-- `K10a` · **ready** · CT · Fetch surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites, 2021–2025 · [#136](https://github.com/rrweller/Astro-seeing/issues/136)
+- `K10a` · **in-progress** · CT · Fetch surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites, 2021–2025 · [#136](https://github.com/rrweller/Astro-seeing/issues/136)
 
 - `K10b` · **needs-you** · CT · GLO-30 tiles and site heights for the experiment sites · needs you: choose how to fix five Chile site positions (heights 90–370 m low), PR [#185](https://github.com/rrweller/Astro-seeing/pull/185) · [#137](https://github.com/rrweller/Astro-seeing/issues/137)
 
@@ -83,7 +81,6 @@ flowchart LR
   subgraph ct["CT, at home"]
     K3["K3 · TMT login #14"]
     K4["K4 · Model-level test #16"]
-    K5["K5 · Fetch surface pressure"]
     K6["K6 · Cost check, archive move"]
     K7["K7 · First 104 GB pilot request"]
     K8["K8 · ESO 2021–2025 fetch"]
@@ -112,7 +109,6 @@ flowchart LR
   K4 --> K7
   K6 --> K7
   K9b --> K9c --> K9d
-  K5 --> K9e
   K9e --> K9g
   K9f --> K9g
   K10b --> K10e
@@ -159,27 +155,25 @@ flowchart LR
   %% ---
   class K4 in-progress
   %% ---
-  class K5 review
-  %% ---
   class K6 in-progress
   %% ---
   class K7 blocked
   %% ---
   class K8 review
   %% ---
-  class K9b in-progress
+  class K9b needs-you
   %% ---
   class K9c blocked
   %% ---
   class K9d blocked
   %% ---
-  class K9e blocked
+  class K9e in-progress
   %% ---
   class K9f ready
   %% ---
   class K9g blocked
   %% ---
-  class K10a ready
+  class K10a in-progress
   %% ---
   class K10b needs-you
   %% ---
@@ -232,20 +226,19 @@ Copernicus allows **one job at a time per account** (D39). So the items that use
 2. K7;
 3. K11 (only after your [ASK] on K4's numbers, D59).
 
-F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it either. Items that don't use that slot can run alongside them: K5 uses its own time-series slot, and K6's cost estimates submit nothing. K10a to K10c (the time-series product in its own slot, GLO-30 tiles from AWS, ESO rows) don't use it either, and the experiments K10d to K10h read stores that are already on the NAS. Nor do K12 to K16: K12 talks only to TMT's server, and the calibration runs read stores that are already on the NAS.
+F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it either. Items that don't use that slot can run alongside them: K6's cost estimates submit nothing. K10a to K10c (the time-series product in its own slot, GLO-30 tiles from AWS, ESO rows) don't use it either, and the experiments K10d to K10h read stores that are already on the NAS. Nor do K12 to K16: K12 talks only to TMT's server, and the calibration runs read stores that are already on the NAS.
 
 | ID | Depends on | Uses the CDS slot? |
 |---|---|---|
 | K3 | — | no |
 | K4 | — | **yes** |
-| K5 | — | own slot |
 | K6 | — | estimates only |
 | K7 | K4, K6 | **yes** |
 | K8 | — | no |
 | K9b | — | no |
 | K9c | K9b | no |
 | K9d | K9c | no |
-| K9e | K5 | no |
+| K9e | — | no |
 | K9f | — | no |
 | K9g | K9e, K9f | no |
 | K10a | — | own slot (time-series product) |
@@ -350,7 +343,7 @@ Task: work ticket #112. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K9e. Haslebacher (b): Table 4 starting levels from surface pressure
 
-Ticket [#113](https://github.com/rrweller/Astro-seeing/issues/113). Doesn't need you unless the ticket raises an [ASK]. Depends on K5 (the surface-pressure fetch).
+Ticket [#113](https://github.com/rrweller/Astro-seeing/issues/113). Doesn't need you unless the ticket raises an [ASK].
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9e.
