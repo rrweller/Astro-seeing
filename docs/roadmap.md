@@ -28,7 +28,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K5` · **ready** · CT · Fetch surface pressure at the 8 Haslebacher sites · ticket: none yet
 
-- `K6` · **ready** · CT · Surface-request cost check, then the raw GRIB archive move · ticket: none yet
+- `K6` · **in-progress** · CT · Surface-request cost check, then the raw GRIB archive move · ticket: none yet
 
 - `K7` · **blocked** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · ticket: none yet
 
@@ -167,7 +167,7 @@ flowchart LR
   %% ---
   class K5 ready
   %% ---
-  class K6 ready
+  class K6 in-progress
   %% ---
   class K7 blocked
   %% ---
