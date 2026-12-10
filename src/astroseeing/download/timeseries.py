@@ -248,6 +248,7 @@ def verify_point_file(path: Path, want: PointExpectation) -> PointCheck:
         return PointCheck(False, problems)
     var = ds[want.short_name]
     units = var.attrs.get("units")
+    units_missing = int(units is None)  # D62 item 6 logs it; D113 also counts it in the qc
     if units is None:
         log.warning("%s: %s has no units attribute; values not checked for units",
                     Path(path).name, want.short_name)  # fmt: skip
@@ -283,6 +284,8 @@ def verify_point_file(path: Path, want: PointExpectation) -> PointCheck:
         "nan": int(np.isnan(values).sum()),
         "out_of_order": out_of_order,
     }
+    if units_missing:
+        counts["units_missing"] = 1  # only when it happens, so D62's counts keep their keys
     if want.valid_range is not None:
         lo, hi = want.valid_range
         counts["below_valid_range"] = int((values < lo).sum())  # NaN counts in neither

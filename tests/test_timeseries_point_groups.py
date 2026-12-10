@@ -351,3 +351,41 @@ def test_a_point_whose_sites_changed_since_planning_is_refused(tmp_path):
         f.plan(cfg, [replace(p, serves=(*p.serves, "tmt2009/cerro_tolar"))])
     with pytest.raises(PlanConflict, match="valid_range_json"):
         f.plan(setting("chile_total_cloud", valid_range=(0.0, 2.0)), [p])
+
+
+def test_total_cloud_below_zero_is_counted_and_kept(tmp_path):
+    import xarray as xr
+
+    from astroseeing.download.timeseries import PointExpectation, verify_point_file
+
+    from fakes import write_point_netcdf
+
+    f = tmp_path / "chunk.nc"
+    write_point_netcdf(f, short_name="tcc", lon=-70.75, lat=-29.25, units="(0 - 1)",
+                       zipped=False, mean=0.5, amplitude=0.4, **DAYS)  # fmt: skip
+    ds = xr.load_dataset(f, engine="netcdf4")
+    ds["tcc"][[4, 9]] = -0.001
+    g = tmp_path / "neg.nc"
+    ds.to_netcdf(g, engine="netcdf4")
+    want = PointExpectation("tcc", "(0 - 1)", -70.75, -29.25, **DAYS, valid_range=(0.0, 1.0))
+    check = verify_point_file(g, want)
+    assert check.ok and check.counts["below_valid_range"] == 2
+    assert check.values[4] == np.float32(-0.001)
+
+
+def test_a_file_without_a_units_attribute_is_counted_in_the_checks(tmp_path):
+    import xarray as xr
+
+    from astroseeing.download.timeseries import PointExpectation, verify_point_file
+
+    from fakes import write_point_netcdf
+
+    f = tmp_path / "chunk.nc"
+    write_point_netcdf(f, short_name="blh", lon=-70.75, lat=-29.25, units="m", zipped=False,
+                       **DAYS)  # fmt: skip
+    ds = xr.load_dataset(f, engine="netcdf4")
+    del ds["blh"].attrs["units"]
+    g = tmp_path / "nounits.nc"
+    ds.to_netcdf(g, engine="netcdf4")
+    check = verify_point_file(g, PointExpectation("blh", "m", -70.75, -29.25, **DAYS))
+    assert check.counts["units_missing"] == 1
