@@ -117,6 +117,8 @@ def test_model_levels_must_be_1_to_137():
         measurement_request("ml", DAY, (0,), levels=(0, 49))
     with pytest.raises(ValueError, match="137"):
         measurement_request("ml", DAY, (0,), levels=(138,))
+    with pytest.raises(ValueError, match="repeat"):
+        measurement_request("ml", DAY, (0,), levels=(49, 50, 49))  # never deduplicated silently
 
 
 def _grib(path, expected):

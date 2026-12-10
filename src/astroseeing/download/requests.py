@@ -543,7 +543,9 @@ def model_levels(
     if levels is None:
         lo, hi = ds["default_levels"]["first"], ds["default_levels"]["last"]
         levels = tuple(range(lo, hi + 1))
-    levels = tuple(sorted(set(levels)))
+    if len(set(levels)) != len(levels):
+        raise ValueError(f"model levels repeat: {levels}")
+    levels = tuple(sorted(levels))
     top = int(ds["n_levels"])
     if not levels or levels[0] < 1 or levels[-1] > top:
         raise ValueError(f"model levels run from 1 to {top}, not {levels}")
