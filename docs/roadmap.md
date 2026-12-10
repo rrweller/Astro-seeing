@@ -26,7 +26,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K4` · **in-progress** · CT · One model-level (ERA5 complete) test request · [#16](https://github.com/rrweller/Astro-seeing/issues/16)
 
-- `K5` · **ready** · CT · Fetch surface pressure at the 8 Haslebacher sites · ticket: none yet
+- `K5` · **in-progress** · CT · Fetch surface pressure at the 8 Haslebacher sites · [#181](https://github.com/rrweller/Astro-seeing/issues/181)
 
 - `K6` · **in-progress** · CT · Surface-request cost check, then the raw GRIB archive move · ticket: none yet
 
@@ -165,7 +165,7 @@ flowchart LR
   %% ---
   class K4 in-progress
   %% ---
-  class K5 ready
+  class K5 in-progress
   %% ---
   class K6 in-progress
   %% ---
