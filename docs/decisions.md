@@ -737,7 +737,7 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 
 ## 2026-11-16 — Cloud planning session: settings for the paper reproductions
 
-### D57. Shared settings for the four reproductions (map #6, ticket #7) *(Amended by D103: item 9's "no data" doesn't hold for La Silla and Cerro Tololo, whose grid points are in the Chile stores.)*
+### D57. Shared settings for the four reproductions (map #6, ticket #7) *(Amended by D103 and D103a: item 9's "no data" doesn't hold for La Silla and Cerro Tololo, whose grid points are in the Chile stores; D103a ran them.)*
 - **Evidence:** `docs/handoff_pivot.md` §2; D19 (tolerances), D27–D28 (Haslebacher), D35 (Bi PDF check); `docs/research/os2018-nights.md` (#8, branch `research/os2018-nights`) and `docs/research/bi2023-altitudes.md` (#9, branch `research/bi2023-altitudes`). Re-read for this ticket: the arXiv HTML of Priyatikanto et al. (arXiv:2604.19023). It feeds hourly data, all hours, 2002–2021, "from the surface (1000 hPa)", then cubic interpolation in lon, lat and pressure and linear interpolation to 5 hPa steps. It gives no lower limit and says only "e.g. 500 nm" for λ.
 - **Choices (Riley, 2026-11-16; each was the agent's recommendation):**
   1. **Underground levels:** a level is underground when its hourly geopotential height is at or below the site cell's static ERA5 orography (`level_validity(surface_height_m=…)`). No surface pressure is needed. Every reproduction also runs once with no mask, as a declared variant. Masked levels are counted and logged. On Paranal, which has both, the CT checks that this test and p > surface pressure agree; this is an acceptance test of the choice, not yet a measured fact.
@@ -2227,7 +2227,7 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 
 ## 2026-12-11 — CT session: Haslebacher (c), the written account (roadmap K9g, ticket #115)
 
-### D103. Haslebacher (c): what of their paper is reproduced, what isn't and why, and three corrections to earlier notes (ticket #115; follows D27, D28 (c), D57 items 4 and 9, D61, D97, D101, D102)
+### D103. Haslebacher (c): what of their paper is reproduced, what isn't and why, and three corrections to earlier notes (ticket #115; follows D27, D28 (c), D57 items 4 and 9, D61, D97, D101, D102) *(Amended by D103a: La Silla and Cerro Tololo were then run, at Riley's request, and passed.)*
 - **Context:** ticket #115 asks for the written account D28 (c) promised: what of Haslebacher et al. 2022 we reproduced, what we can't, and why. Every claim is checked against `papers/haslebacher2022.pdf` and their code in `external/haslebacher`. No new computation and no golden file. Report: `reports/repro_haslebacher2022.md` §10.
 - **Evidence:**
   - The paper: the arXiv PDF dated 10 August 2022, text extracted on the CT on 2026-12-11.
@@ -2253,6 +2253,18 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 - **Outcome:** passed (the account is complete; every D28 and D57 item has an outcome).
 - **Who:** agent (provisional), within ticket #115. Riley to be told of items 3–5 (AGENTS.md: a correction to RESEARCH.md from the PDF).
 
+### D103a. Haslebacher (a) at La Silla and Cerro Tololo, on the Chile stores (ticket #115; follows D57 item 9, D58, D97, D102, D103 item 4)
+- **Context:** D103 item 4 found La Silla's and Cerro Tololo's nearest grid points in our Chile stores, so the code-vs-code check could run there with no download. Riley (2026-12-11, through the orchestrator): "if its quick to run and costs nothing, you might as well do it. if its going to take time or be difficult or require downloads you can skip it". It needed no download, no new reader and no new start level (Table 4: 825 hPa at both), so it was run. Report: `reports/repro_haslebacher2022.md` §11.
+- **Evidence:** the Chile box's monthly stores (`cells` layout, 29 levels, UTC hours 00–11 and 23 of every day, D58) contain both points; their Table 1 and site-table coordinates give the `era5_point`s in `configs/sites.yaml`. Run on 2026-12-11: 48 of 48 months at −9.39 × 10⁻⁷, the arcsec-constant ratio.
+- **Options:** period: 2006–2007 (the TMT sites' months, inside both sites' comparison periods) or 2021–2025 as well (more months, no new information for a code-vs-code check); hours: the stored Night window or all 24 (impossible, the stores hold 13).
+- **Choices (agent, provisional):**
+  1. **Period 2006–2007, the stored Night window** (`HourGrid(utc_hours=(0, …, 11, 23))`), Table 1 coordinates, 825 hPa; the variant grid is D97's unchanged. Grid fixed in commit `5eb8d3d`, pushed before the first real-data run.
+  2. **The statistic's label** names a window across midnight ("UTC hours 23–11, across midnight"), with a test; the labels of the other sites are unchanged.
+  3. **The golden file grows** by 96 results (48 gating, 48 informational); the 157 already recorded are unchanged.
+- **Outcome:** passed, 48 of 48 months. Masked (informational): La Silla equals the gating run (825 hPa is never below its cell's 1661.9 m ground); Cerro Tololo is 0.39–1.24 % lower (825 hPa below its cell's 1782.0 m ground in 98.7 % of hours). D57 item 9's "not run, no data" now applies only to La Palma, Siding Spring and Sutherland.
+- **Numbering:** a letter on D103, as the roadmap prompt for K9g says ("add letters for more"), so the item's decisions stay together; the orchestrator's request also said "log a D103 letter".
+- **Who:** agent (provisional), at Riley's request, within ticket #115.
+
 ## 2026-12-11 — CT session: the model-level test request (roadmap K4, ticket #16)
 
 ### D137. The model-level request format works; the loop ran from a worktree; K11 re-sized at 1,350 bytes a field (ticket #16; follows D39, D59 item 2, D92 item 7, D128)
@@ -2269,14 +2281,3 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
   5. **Whether ERA5 complete shares the one-job slot was not tested:** it needs a second job queued at the same time, which the ticket doesn't allow. The gate keeps assuming it does (D128 item 8).
   6. **The raw files stay in `/staging/grib`** (35 KB and 6.2 MB), as for every measurement request (runbook §7).
 - **Who:** agent (provisional), within ticket #16. Item 3's size goes to Riley as K11's [ASK].
-
-### D103a. Haslebacher (a) at La Silla and Cerro Tololo, on the Chile stores (ticket #115; follows D57 item 9, D58, D97, D102, D103 item 4)
-- **Context:** D103 item 4 found La Silla's and Cerro Tololo's nearest grid points in our Chile stores, so the code-vs-code check could run there with no download. Riley (2026-12-11, through the orchestrator): "if its quick to run and costs nothing, you might as well do it. if its going to take time or be difficult or require downloads you can skip it". It needed no download, no new reader and no new start level (Table 4: 825 hPa at both), so it was run. Report: `reports/repro_haslebacher2022.md` §11.
-- **Evidence:** the Chile box's monthly stores (`cells` layout, 29 levels, UTC hours 00–11 and 23 of every day, D58) contain both points; their Table 1 and site-table coordinates give the `era5_point`s in `configs/sites.yaml`. Run on 2026-12-11: 48 of 48 months at −9.39 × 10⁻⁷, the arcsec-constant ratio.
-- **Options:** period: 2006–2007 (the TMT sites' months, inside both sites' comparison periods) or 2021–2025 as well (more months, no new information for a code-vs-code check); hours: the stored Night window or all 24 (impossible, the stores hold 13).
-- **Choices (agent, provisional):**
-  1. **Period 2006–2007, the stored Night window** (`HourGrid(utc_hours=(0, …, 11, 23))`), Table 1 coordinates, 825 hPa; the variant grid is D97's unchanged. Grid fixed in commit `5eb8d3d`, pushed before the first real-data run.
-  2. **The statistic's label** names a window across midnight ("UTC hours 23–11, across midnight"), with a test; the labels of the other sites are unchanged.
-  3. **The golden file grows** by 96 results (48 gating, 48 informational); the 157 already recorded are unchanged.
-- **Outcome:** passed, 48 of 48 months. Masked (informational): La Silla equals the gating run (825 hPa is never below its cell's 1661.9 m ground); Cerro Tololo is 0.39–1.24 % lower (825 hPa below its cell's 1782.0 m ground in 98.7 % of hours). D57 item 9's "not run, no data" now applies only to La Palma, Siding Spring and Sutherland.
-- **Who:** agent (provisional), at Riley's request, within ticket #115.

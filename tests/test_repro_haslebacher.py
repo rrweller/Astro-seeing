@@ -252,7 +252,9 @@ REPO = Path(__file__).resolve().parents[1]
         (CERRO_TOLOLO, "cerro_tololo", "chile", 825.0, (*range(12), 23)),
     ],
 )
-def test_the_tmt_and_chile_grids_are_the_ones_fixed(setup, key, region, start_level, utc_hours):
+def test_the_tmt_and_chile_grids_match_the_tickets_and_sites_yaml(
+    setup, key, region, start_level, utc_hours
+):
     import yaml
 
     from astroseeing.repro.rules import Nearest
@@ -293,6 +295,8 @@ def test_the_statistic_names_the_hours_including_a_window_across_midnight():
     )
     with pytest.raises(ValueError, match="no label"):
         _statistic_label(HourGrid(utc_hours=(1, 3)))
+    with pytest.raises(ValueError, match="no label"):
+        _statistic_label(HourGrid(utc_hours=(*range(12), 23), day_step=4))
 
 
 def test_their_code_must_be_unmodified(tmp_path):

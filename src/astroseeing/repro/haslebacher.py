@@ -404,7 +404,8 @@ def _statistic_label(hours: HourGrid) -> str:
     if hours.day_step == 1 and h == list(range(h[0], h[-1] + 1)):
         span = f"{h[0]:02d}–{h[-1]:02d}"
         return f"mean seeing over the stored UTC hours {span} of every day of the month"
-    # A window across midnight, e.g. 23–11: hours 0…b and a…23 with nothing between.
+    # A window across midnight, e.g. 23–11: hours 0…b (b < 12) and a…23 (a ≥ 12), with
+    # nothing between. Any other set (such as one starting before noon) gets no label.
     low = [x for x in h if x < 12]
     high = [x for x in h if x >= 12]
     if (hours.day_step == 1 and low and high and low == list(range(0, low[-1] + 1))

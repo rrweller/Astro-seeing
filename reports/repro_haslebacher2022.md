@@ -1,6 +1,6 @@
 # Haslebacher et al. 2022: (a) their code vs ours, month by month; (b) Table 4's start levels; (c) what can't be reproduced
 
-Roadmap items K9a (Paranal, ticket #109, D97) and K9f (Mauna Kea and San Pedro Mártir, ticket #114, D102); spec #107. Decisions: D19, D27, D28 (a), D57 item 9, D61.
+Roadmap items K9a (Paranal, ticket #109, D97), K9f (Mauna Kea and San Pedro Mártir, ticket #114, D102) and K9g (La Silla and Cerro Tololo, ticket #115, D103a); spec #107. Decisions: D19, D27, D28 (a), D57 item 9, D61.
 
 **Sites run (part (a)):** Paranal, Mauna Kea, San Pedro Mártir, La Silla and Cerro Tololo: 118 gating months, all within 0.1 %. **Not run, no data:** La Palma, Siding Spring and Sutherland (D57 item 9); a full download would be a separate request for Riley. §1–§7 are the Paranal run; §8 adds the two TMT sites; §11 adds La Silla and Cerro Tololo, whose grid points the account (§10.3) found in our Chile stores.
 
@@ -136,7 +136,7 @@ Over the 16,104 hours (22 months, all 24 UTC hours, 0 missing and 0 duplicate; t
 
 - `src/astroseeing/repro/haslebacher.py`: the paper module (`site_results`, `paper_results`, `VARIANT_GRID`, `PARANAL`). It can be pointed at another site's region, static store, start level and months (`SiteSetup`). Ticket #114 reuses it for Mauna Kea and San Pedro Mártir.
 - `notebooks/haslebacher2022.py`: runs the module for every site (three at first, five since §11), writes the golden file, prints the tables and draws one figure per site (`reports/figures/haslebacher2022_monthly_<site>.png`; ~5 min on the CT).
-- `tests/golden/haslebacher2022.json`: 140 results for part (a), 70 gating and 70 informational (Paranal 44, Mauna Kea 48, San Pedro Mártir 48; schema `astro-golden/1`).
+- `tests/golden/haslebacher2022.json`: 236 results for part (a), 118 gating and 118 informational (Paranal 44, Mauna Kea 48, San Pedro Mártir 48, La Silla 48, Cerro Tololo 48; schema `astro-golden/1`).
 - `tests/test_repro_haslebacher.py`:
   - the golden test (marked `data`, skips without `/data` or without their code). It recomputes every result from the NAS, and `check_golden` must report no differences;
   - synthetic-store tests: the arcsec constant as a known answer with their real code; the underground-hour count as a known answer (100 of 744 hours); a property test that masking never raises seeing and that higher ground hides no fewer hours; the target being their code's mean; the committed grids (Paranal, and the two TMT set-ups with their Table 1 coordinates and `era5_point`s); a store holding only a Night window, at an 800 hPa start, agreeing to the arcsec constant (#114); refusing modified code.
