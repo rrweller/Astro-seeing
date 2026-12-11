@@ -737,7 +737,7 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 
 ## 2026-11-16 — Cloud planning session: settings for the paper reproductions
 
-### D57. Shared settings for the four reproductions (map #6, ticket #7)
+### D57. Shared settings for the four reproductions (map #6, ticket #7) *(Amended by D103: item 9's "no data" doesn't hold for La Silla and Cerro Tololo, whose grid points are in the Chile stores.)*
 - **Evidence:** `docs/handoff_pivot.md` §2; D19 (tolerances), D27–D28 (Haslebacher), D35 (Bi PDF check); `docs/research/os2018-nights.md` (#8, branch `research/os2018-nights`) and `docs/research/bi2023-altitudes.md` (#9, branch `research/bi2023-altitudes`). Re-read for this ticket: the arXiv HTML of Priyatikanto et al. (arXiv:2604.19023). It feeds hourly data, all hours, 2002–2021, "from the surface (1000 hPa)", then cubic interpolation in lon, lat and pressure and linear interpolation to 5 hPa steps. It gives no lower limit and says only "e.g. 500 nm" for λ.
 - **Choices (Riley, 2026-11-16; each was the agent's recommendation):**
   1. **Underground levels:** a level is underground when its hourly geopotential height is at or below the site cell's static ERA5 orography (`level_validity(surface_height_m=…)`). No surface pressure is needed. Every reproduction also runs once with no mask, as a declared variant. Masked levels are counted and logged. On Paranal, which has both, the CT checks that this test and p > surface pressure agree; this is an acceptance test of the choice, not yet a measured fact.
@@ -2162,6 +2162,30 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 - **Also noted for K13 (not decided here):** Paranal MASS `MASS Turb Altitude` has 124 values above 30 km (up to 172.8 km), and its yearly median moves from 7.2–7.6 km (2021–2022) to 9.1 km (2023–2025); La Silla has 240 seeing values of exactly 0 (left out as `nonpositive` by D89 item 2's hour values). Nothing is clipped.
 - **Who:** agent (provisional), within roadmap K8.
 
+## 2026-12-10 — CT session: four surface variables at the Chile sites, 2021–2025 (roadmap K10a, ticket #136)
+
+### D120. K10a's point fetch: settings confirmed unchanged, the check month as four small settings, the checks module, four stores flagged dirty, and La Silla's two points (ticket #136; follows D62, D69 item 4, D113, D134)
+- **Context:** ticket #136 fetches surface pressure, 2 m temperature, total cloud and boundary-layer height from `reanalysis-era5-single-levels-timeseries` at the 20 grid points around the six Chile sites for 2021–2025 with #129's fetcher (D113), checks one month against our gridded data and checks total cloud against low, mid and high cloud. D113 left the NetCDF names and units strings of t2m, tcc and blh to this item's first requests.
+- **Evidence (2026-12-10, `reports/point_fetch_chile.md`, `reports/point_fetch_chile.json`):**
+  - The first requests were sent one at a time at W070.50_S24.75, and each file was opened by hand. They returned `t2m` in `K` (paramId 167), `tcc` in `(0 - 1)` (164) and `blh` in `m` (159): 43,824 hours each, no NaN, the requested point. K5 had already confirmed `sp` in `Pa` (D134).
+  - 84 requests (80 for the Chile points and 4 for the check month) took 37 min 41 s of wall time, 16–76 s each from submission to verified. There was no rejection, lost job, retry or failed check. The main slot's `requests` table gained no row.
+  - All 80 stores: every hour once, 0 NaN, total cloud never below 0 or above 1.
+  - Check month (2017-06, W070.50_S24.75, 720 hours) against `era5/sl/paranal`: largest differences sp 0.0625 Pa, t2m 1.2e-4 K, tcc 0, blh 2.4e-4 m.
+  - Consistency (23,738 store hours per point): total cloud never more than 0.01 below max(lcc, mcc, hcc), at any point or site. The largest shortfall is 0.0.
+- **Options and choices (agent, provisional):**
+  1. **Settings:** (a) change nothing; (b) correct a name or units string. **(a):** every name and units string equals D113's settings. Only the comment that called the units unconfirmed was changed, to record this check.
+  2. **The check month:** (a) four settings `check_month_*` on the `haslebacher2022` site group, run with `--sites paranal`; (b) a new point-group kind for "a site's nearest point"; (c) a one-off request outside the fetcher. **(a):** it needs no code change, and the four stores go through the same checks, manifest and write-once path as the rest. They are stored apart from K5's store as `haslebacher2022/paranal/<short>_20170601-20170630.zarr`. Run without `--sites`, the settings would fetch all 8 Haslebacher sites; their comment says so.
+  3. **The two checks are code with tests, not notebook arithmetic.** `experiments.pointchecks` holds three functions, each with known-answer tests and a property test (`tests/test_point_checks.py`; after review, `mattpocock-skills:code-review`):
+     - `compare_hourly` gives the largest difference and its hour, and counts hours missing from the point series and NaN pairs, never skipping them silently; it refuses a point series holding an hour twice;
+     - `grid_point_series` reads one grid point from either gridded layout and refuses a point the store lacks;
+     - `count_total_below_layers` counts hours with a shortfall strictly greater than the margin, and counts NaN hours separately.
+
+     `scripts/k10a_point_checks.py` reads the manifest (read-only connection) and the stores, and writes the JSON with its own provenance (git commit, inputs, `ts_requests` ids, software).
+  4. **Four stores record `dirty: true`** (`ts_stores` 17–20, surface pressure at W070.50_S29.25, W070.50_S24.75, W070.50_S24.50 and W070.25_S24.75). The session edited tracked files (a settings comment, the new settings, a new test) in the worktree the campaign ran from, then committed them at 21:57:00. The running process had already loaded its settings and code, and the values come from SHA-256-verified raw files like the rest. Options: (a) keep the stores and record the reason here; (b) rewrite them, which the write-once rule forbids without an [ASK]. **(a).** For future runs: edit in a second worktree while a fetch runs from the first.
+  5. **La Silla's points:** (a) fetch the configured 20 points now; (b) wait for Riley's answer on site positions (K10b, PR #185). **(a):** the ticket's points come from the listed positions, and the experiments need the data. La Silla's listed position lies on the −29.25° parallel, so it has 2 points. If its corrected position moves off that parallel, W070.75_S29.50 and W070.50_S29.50 are added: 8 more requests, 22 points in all, within the ticket's bound of 24. The fetcher then plans only the new points; nothing stored is rewritten.
+  6. **Raw files stay on `/staging/timeseries/`** (42 MB), as D134 item 3 has it.
+- **Who:** agent (provisional), within roadmap K10a (Riley's prompt) and D113.
+
 ## 2026-12-10 — CT session: the single-level cost check and the raw GRIB archive move (roadmap K6)
 
 ### D136. The CDS charges only the real dates of a months × days request; single levels default to 3-month requests (follows D63 item 7)
@@ -2170,6 +2194,81 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 - **Choice:** the check passed as D63 item 7 defines it, so `configs/era5.yaml` `request.default_months_per_request.sl` is now 3 (Riley's decision of 2026-11-27, applied). Planning keeps checking the limit against the whole product (D63 item 3): conservative by at most 3 days of fields per request, about 31 % of the limit used, so no change there. Pressure levels and static fields stay at 1. `--months 1` still plans monthly.
 - **Uncertain:** the CDS's costing could change; re-run the check before a large campaign. The estimator was checked, not a submitted multi-month request (the first real one will show whether the job is billed the same way).
 - **Who:** Riley (2026-11-27, the rule); agent (2026-12-10, ran the check and applied it).
+
+## 2026-12-10 — CT session: Haslebacher (a) at Mauna Kea and San Pedro Mártir (roadmap K9f, ticket #114)
+
+### D102. Haslebacher (a) at the TMT sites: which coordinates, hours and figures (ticket #114; follows D57 item 9, D58, D61, D97)
+- **Context:** ticket #114 reruns #109's code-vs-code check (D97) at Mauna Kea and San Pedro Mártir on K2's TMT boxes, 2006–2007, gating each month's mean within 0.1 % (D19). Report: `reports/repro_haslebacher2022.md` §8.
+- **Evidence:** the TMT boxes hold monthly stores with 13 hours a day (Mauna Kea 04–16, San Pedro Mártir 02–14 UTC, D58), 29 levels and a 5 × 5 grid that contains both nearest points; Haslebacher et al.'s Table 1 coordinates (`configs/sites.yaml`, `haslebacher2022`) and TMT's own site coordinates (`tmt2009`) give the same nearest grid points, (19.75, −155.50) and (31.00, −115.50). Run on 2026-12-10: 48 of 48 months at −9.39 × 10⁻⁷, the arcsec-constant ratio.
+- **Options:** coordinates: Table 1's or TMT's own (same grid point either way); hours: all 24 expected (impossible: the boxes hold 13) or the stored Night window; figures: one figure with all sites, or one per site.
+- **Choices (agent, provisional):**
+  1. **Site coordinates:** Table 1's (as their code and the Paranal set-up use), not TMT's; both give the same grid point, which a unit test checks against `era5_point`.
+  2. **Hours:** the `HourGrid` of the boxes' Night windows, so the reader insists on exactly those hours (no missing or duplicate hour) rather than all 24. Both codes see the same hours, so the hour set doesn't matter for the check; no hour-set variant is run (the ticket says so).
+  3. **Grid fixed in commit `e6a214a`** before the first real-data run; the variant grid is D97's unchanged. After the run, the golden file's `statistic` text was made to name the hours (code review): "mean seeing over the stored UTC hours 04–16 of every day of the month" at Mauna Kea, unchanged "all hours" at Paranal. No number changed.
+  4. **One figure per site,** `reports/figures/haslebacher2022_monthly_<site>.png`; Paranal's figure moves from `haslebacher2022_monthly.png` to `haslebacher2022_monthly_paranal.png` (same data; the title now names the period and start level). The notebook now runs all three sites (~5 min on the CT).
+- **Outcome:** passed, 48 of 48 months (D61's "passed").
+- **Who:** agent (provisional), within ticket #114 and D57 item 9.
+
+## 2026-12-10 — CT session: Haslebacher (b), Table 4's start levels (roadmap K9e, ticket #113)
+
+### D101. Haslebacher (b): their level rule read from the code, the grid, the La Palma site-table check, and where the results live (ticket #113; follows D19, D27, D28 (b), D57 item 4, D61, D134) *(Amended by D103: their evaluation and trend scripts do use the site table's 975 hPa for La Palma, so it isn't just a stale entry.)*
+- **Context:** ticket #113 recomputes the lowest integration level of Haslebacher et al.'s ERA5 seeing model (their Table 4) at their eight sites from the 1979–2020 surface pressure K5 fetched (D134), and gates each site on Table 4's level exactly (D19: their published precision). Report: `reports/repro_haslebacher2022.md` §9.
+- **Evidence:** their `calc_model_seeing_values.py` at commit 1da3712 (`external/haslebacher`, read, not run): it opens the site's ERA5 `surface_pressure` NetCDF files (downloaded per year, 1979–2020, by their `ERA5_download_scripts`), takes `sel(longitude=…, latitude=…, method='nearest')` at the site table's coordinates, `sp.mean(dim='time') / 100`, and `min(levels, key=|level − mean|)` over their 28-level list after `reverse()`, i.e. from 1000 hPa up to 50 hPa; `min` keeps the first of equal keys. The chosen level starts the seeing integral (`pr_levels_ERA5[my_seeing_indx:]`). Their site table (`sites_lon_lat_dataframe.py`, `ls_pr_level_seeing`) holds a level per site that this script does not use for the integral; it is 975 hPa at La Palma, where the paper's Table 4 (checked in `papers/haslebacher2022.pdf`, p. 11) says 1000. The paper itself doesn't say how the ERA5 seeing level was chosen (its Table 4 note covers only the PRIMAVERA column).
+- **Choices (agent, provisional):**
+  1. **The rule** is `repro.haslebacher.pick_level`: the closest of their 28 levels, with an exact tie going to the higher pressure (the lower level), as their scan order and `min` do. Written from the description above, not copied; known-answer tests include five exact ties, and a property test checks a higher mean never picks a higher level.
+  2. **The grid** (committed in 9f54e7b before the first real-data run): per site, `table4_level` (gating: every hour 1979–2020, target Table 4); `table4_level_code_period` (informational: their seeing comparison period, `time_slice_var_seeing`; Sutherland has none, its calibration uses a fixed 1.32″, so it has no such result); `site_table_level` (informational, only where their site table differs from Table 4, i.e. La Palma against 975 hPa). Tolerance `{"abs": 0, "on": ["level_hpa"]}`. Each result also holds both nearest levels, their distances and the margin between them, and the mean and level recomputed in float32 (their xarray mean may have kept the stored float32).
+  3. **Site value:** the stores' grid point is `configs/sites.yaml`'s `era5_point`; a test checks it is also the nearest grid point to their site table's own coordinates (which differ slightly from Table 1, e.g. La Palma −17.8851, 28.7572), so it is the point their code takes.
+  4. **Where it lives:** in the same paper module and golden file as (a) (spec #107: one module and one golden file per paper). `paper_results()` now returns (a) and (b); the (a) results are unchanged by this. A second `data` test checks (b) alone and doesn't need their code.
+  5. **Non-finite surface pressure is refused, not dropped** (none occurs: 0 of 368,184 hours at each site).
+  6. **One variant added after the fact** (spec #107 item 5: informational, labelled, logged here): `table4_level_their_sp_download_period`, the mean over the years their download script fetched surface pressure for where that isn't 1979–2020. Found while writing the report: `Full_Download_script_MaunaKea.py` fetches 1984–2020 (three chunks), the scripts for La Palma, Siding Spring, Sutherland and San Pedro Mártir fetch 1979–2020, the Chile script has no surface-pressure request. So it runs at Mauna Kea only, the closest call: 787.79 hPa over 1984–2020, still 800 hPa (margin 0.58). The committed grid is unchanged.
+  7. **Only the site's own 1979–2020 store is read** (`sp_19790101-20201231.zarr`, the name D62's fetch gives it), not every `sp_*.zarr` in the site's directory. On 2026-12-10 at 22:27 UTC, after this item's real-data run, K10a's check month (commit d193249) wrote June 2017 point stores (`sp`, `t2m`, `tcc`, `blh`) into `era5/sl_timeseries/haslebacher2022/paranal/`; the reader rightly refused the 720 doubled hours, which failed the golden tests in the full suite. Those stores are K10a's and were left alone. No recorded number changed.
+- **Outcome:** passed, 8 of 8 sites. The data support La Palma's 1000 hPa (mean 999.16 hPa, 0.84 hPa from 1000 and 24.16 from 975), not the site table's 975. The closest call is Mauna Kea: 787.74 hPa is 12.26 hPa from 800 and 12.74 from 775, a margin of 0.48 hPa; over their 2010–2019 comparison period it is 0.80 hPa.
+- **Who:** agent (provisional), within ticket #113.
+
+## 2026-12-11 — CT session: Haslebacher (c), the written account (roadmap K9g, ticket #115)
+
+### D103. Haslebacher (c): what of their paper is reproduced, what isn't and why, and three corrections to earlier notes (ticket #115; follows D27, D28 (c), D57 items 4 and 9, D61, D97, D101, D102)
+- **Context:** ticket #115 asks for the written account D28 (c) promised: what of Haslebacher et al. 2022 we reproduced, what we can't, and why. Every claim is checked against `papers/haslebacher2022.pdf` and their code in `external/haslebacher`. No new computation and no golden file. Report: `reports/repro_haslebacher2022.md` §10.
+- **Evidence:**
+  - The paper: the arXiv PDF dated 10 August 2022, text extracted on the CT on 2026-12-11.
+  - Their code: `code` branch at 1da3712 (still the remote head on 2026-12-11) and `data` branch at 5b7af25 (611 files: skill-score CSVs, trend posteriors, PRIMAVERA tracking IDs).
+  - Links loaded on 2026-12-11: arXiv 2208.04918, the GitHub repository, and the DOI (it redirects to aanda.org, which refuses automated requests).
+  - Our stores: `era5/pl/chile/2006-01.zarr`'s cell list holds La Silla's and Cerro Tololo's nearest grid points.
+- **Options:** for where the account lives, a new `reports/repro_haslebacher.md` (the ticket's name) or a section of the existing report; for La Silla and Cerro Tololo, run the code-vs-code check on the Chile stores now, or record them as not run and tell Riley.
+- **Choices (agent, provisional):**
+  1. **Where the account lives:** as §10 of the existing `reports/repro_haslebacher2022.md`. The ticket names `reports/repro_haslebacher.md`; the paper's report already has the year in its name (K9a), and one report per paper is the rule (D57 item 6).
+  2. **Outcome per item** (report §10.2):
+     - **Reproduced:** (a) at Paranal, Mauna Kea and San Pedro Mártir, and (b) at all eight sites.
+     - **Not reproducible:** skill scores and per-site calibration, because the in-situ series aren't published. The ERA5 trends, because they need 1979–2019 profiles we don't hold, and at seven sites the unknown calibration factor. Sutherland's factor follows from the published 1.32″, so for Sutherland only the download is missing (Siding Spring's might follow from Brookfield et al. 2020; not checked).
+     - **Not run:** the 200-hPa-wind-speed seeing, which is outside D28's scope and calibrated the same way. (a) at La Palma, Siding Spring and Sutherland (no data). (a) at La Silla and Cerro Tololo (outside scope; see item 4).
+  3. **Correction to D101 and report §9.3: La Palma's published level.** D101 says their site table's level "is not used for the integral" and calls the 975 "stale". That is true of the seeing loop, but their evaluation and trend scripts select La Palma's seeing file by the site table's 975 hPa. The `data` branch labels La Palma's ERA5 seeing-model skill "ERA5 975" (0.0172, Table A.7's 0.02) and its trend posterior `La_Palma_975_…`. So their published La Palma seeing-model numbers appear to be from 975 hPa, although Table 4 prints 1000. Part (b)'s gating target stays Table 4's 1000 hPa, and no golden number changes. The report's §9.3 and §9.5 now say so.
+  4. **Correction to D57 item 9's "no data" for La Silla and Cerro Tololo.** Our Chile stores (2006–2007 and 2021–2025, UTC hours 23–11, 29 levels) contain both sites' nearest grid points, so the code-vs-code check could run there with no download. It wasn't run: D57 item 9 limits (a) to Paranal and the TMT sites, this ticket adds no computation, and every site runs the same function (start levels 800–900 hPa already covered). The report calls them "not run, outside scope". If Riley wants the side-by-side check of their seeing code and ours at those two observatories, it can run on weather data we already hold; nothing waits on it.
+  5. **Corrections to `docs/RESEARCH.md` §3.4** (the PDF and code win, AGENTS.md):
+     - The best and worst ERA5 seeing skill scores quoted there (Mauna Kea 0.39, Paranal 0.06) are the 200-hPa-wind-speed seeing's. The seeing model's are Cerro Tololo 0.54 and La Palma 0.02 (Table A.7), and Paranal's seeing-model 0.26 rises to 0.49 against the DIMM-MASS of 2016–2019 (§6.1.6).
+     - The in-situ side of the calibration is the mean of the whole in-situ file, not the comparison period: Siding Spring's yearly values, Sutherland 1.32″.
+     - The ERA5 download span is 1979–2020 at the five sites outside Chile. The committed Chile script's ranges were edited between runs, so its span is unknown.
+     - Three code comparison periods differ from Table 2: Paranal, La Palma and San Pedro Mártir.
+     - The ERA5 trends are over 1979–2019 (Table A.8 caption) and scale with the calibration factor.
+     - La Palma's published 975 hPa (item 3).
+- **Outcome:** passed (the account is complete; every D28 and D57 item has an outcome).
+- **Who:** agent (provisional), within ticket #115. Riley to be told of items 3–5 (AGENTS.md: a correction to RESEARCH.md from the PDF).
+
+## 2026-12-11 — CT session: the model-level test request (roadmap K4, ticket #16)
+
+### D137. The model-level request format works; the loop ran from a worktree; K11 re-sized at 1,350 bytes a field (ticket #16; follows D39, D59 item 2, D92 item 7, D128)
+- **Context:** D128 wrote the ERA5 complete request format, provisional until K4's first submission. K4 runs one request of t, q, u, v on model levels 49–137 and one of z and lnsp on level 1, for 2023-06-21's 13 night hours over the 5 × 5 Paranal box, under the one-job gate (`docs/ct_runbook.md` §7.1).
+- **Evidence:** `reports/k4_model_level_test.md` (manifest ids 860 and 861, the loop's log, the GRIB files read with ecCodes).
+  - Request 1 (4,628 fields): submitted 2026-12-10 21:13:47 UTC, waited 5 h 12 min, ran 2 min 0 s (39 fields/s), 6,247,800 bytes; verified, 4,628 GRIB2 messages on level type `hybrid`, shortNames t, q, u, v, 5 × 5 regular grid.
+  - Request 2 (26 fields): waited 3 h 40 min, ran 14 s, 35,100 bytes; verified, z and lnsp on `hybrid` level 1.
+  - No rejection, retry or lost job. Every message is 1,350 bytes, whatever the variable.
+- **Choices (agent):**
+  1. **The loop ran from the session's worktree, not as `astro-boxes.service`.** The service runs `scripts/run_boxes.sh` from the live checkout, which is at 244ffc6 and lacks C26's model-level verify (PR #177): its verify would read the hybrid fields as unexpected and fail the request. The live checkout may not be pulled until F1's 28-night run ends (D92 item 7). So `bash scripts/run_boxes.sh` ran in tmux (`k4-boxes`) from `/root/wt-K4` at `dev`, against the same manifest, with the same downloader and the same gate (the gate lives in the downloader, D39). `astro-boxes.service` stayed stopped throughout; nothing else was planned, so no holds were needed (runbook §7 steps 2–4 had nothing to do). Until the live checkout has C26, any model-level request must run the same way. *Risk accepted (not put to Riley):* a reboot would have ended the tmux loop, and the enabled service would have started at boot from the live checkout. Its verify fails hybrid-level fields, and its own `retry-failed` resubmits a failed request up to 5 times, so each retry would have cost a queue wait of hours before the "failed 5 times" alert. No reboot happened.
+  2. **D128's format is confirmed** as written: MARS keys, `grid` and `area` as lists, `levelist` written out, no format key, GRIB2 back. u and v are served on model levels with `grid` set; ecCodes reads `hybrid`; the shortNames are t, q, u, v, z, lnsp. D128 is no longer provisional on these points.
+  3. **K11's size is restated:** 1,698,710 fields as D59 said, but **2.29 GB**, not 0.26 GB (D59 assumed ~153 bytes a box field; the GRIB2 header alone makes 1,350). Its CDS time depends on the unmeasured cost limit: about 3–6 days of the slot at month-sized requests, about 11 days at half-months, about 16 days at thirds of a month, about 5 months at day-sized ones (5.2 h of queue wait per request). It stays an [ASK] for Riley (over 24 h of the slot, D59).
+  4. **The cost limit for ERA5 complete stays unknown** (`request.max_fields.ml` stays `null`). Recommendation for K11: plan month-sized requests and let the first one test the limit; on a rejection, stop and re-plan smaller (half-months, or thirds if the limit is like pressure levels' 60,000), rather than trying sizes.
+  5. **Whether ERA5 complete shares the one-job slot was not tested:** it needs a second job queued at the same time, which the ticket doesn't allow. The gate keeps assuming it does (D128 item 8).
+  6. **The raw files stay in `/staging/grib`** (35 KB and 6.2 MB), as for every measurement request (runbook §7).
+- **Who:** agent (provisional), within ticket #16. Item 3's size goes to Riley as K11's [ASK].
 
 ## 2026-12-10 — CT session: Priyatikanto et al. at Timau (roadmap K9b, ticket #110)
 

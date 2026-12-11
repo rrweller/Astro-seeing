@@ -1,10 +1,16 @@
-# Haslebacher et al. 2022 (a): their code vs ours at Paranal, month by month
+# Haslebacher et al. 2022: (a) their code vs ours, month by month; (b) Table 4's start levels; (c) what can't be reproduced
 
-Roadmap item K9a, ticket #109, spec #107. Decisions: D19, D27, D28 (a), D57 item 9, D61, D97.
+Roadmap items K9a (Paranal, ticket #109, D97) and K9f (Mauna Kea and San Pedro Mártir, ticket #114, D102); spec #107. Decisions: D19, D27, D28 (a), D57 item 9, D61.
+
+**Sites run so far (part (a)):** Paranal, Mauna Kea and San Pedro Mártir: 70 gating months, all within 0.1 %. **Not run:** La Silla, Cerro Tololo, La Palma, Siding Spring and Sutherland. D57 item 9 calls all five "no data"; a full download for all eight sites would be a separate request for Riley. In fact La Silla's and Cerro Tololo's grid points are in our Chile stores (2006–2007, 2021–2025, night window), so for those two the reason is scope, not missing data (§10.3). §1–§7 are the Paranal run; §8 adds the two TMT sites.
+
+**Part (b), Table 4's start levels:** roadmap item K9e, ticket #113. Decisions: D19, D28 (b), D57 item 4, D61, D101, D134. §9. **Outcome: passed**, 8 of 8 sites.
+
+**Part (c), the written account:** roadmap item K9g, ticket #115, D103. §10 says what of the paper we reproduced, what we can't, and why. **Outcome: passed** (every D28 and D57 item has an outcome). Two findings correct earlier notes: their published La Palma seeing-model results appear to have been computed from 975 hPa, not Table 4's 1000 hPa (§10.4); and La Silla and Cerro Tololo are in stores we already hold (§10.3).
 
 **Outcome: passed.** In all 22 months, April 2016 to January 2018, our monthly mean seeing is within 0.1 % of their code's on the same input. Every month differs by −9.39 × 10⁻⁷ (relative), and no single hour differs by more. That number is exactly the ratio of the two codes' radian-to-arcsecond constants: they use 206265, we use the exact 206264.806. So the two codes agree to rounding, as the one-hour smoke test did (9.4 × 10⁻⁷, 2026-09-27), now over 16,104 hours.
 
-"Passed" means our implementation of their method matches their code. It doesn't reproduce any number printed in their paper: their per-site calibration needs in-situ seeing that isn't published (D27). That account belongs to part (c) (ticket #115).
+"Passed" means our implementation of their method matches their code. It doesn't reproduce any number printed in their paper: their per-site calibration needs in-situ seeing that isn't published (D27). That account is part (c), §10.
 
 ## 1. Settings, and the commit that fixed them
 
@@ -56,7 +62,7 @@ Monthly means (uncalibrated, k = 1, arcsec):
 - **Gating: 22 of 22 months within 0.1 %.** The largest hourly relative difference is 9.39 × 10⁻⁷ in every month.
 - **Masked (informational): 0 of 22 within 0.1 %.** It is 1.9–3.8 % lower every month, and up to 18 % lower in a single hour. This is expected, not a fault: the mask removes the 900→875 hPa slab in the hours when 900 hPa is underground (§4), and Cₙ² is never negative, so removing a slab can only lower J. Their method has no mask, so this variant isn't a test of their code.
 
-![Monthly means and relative differences](figures/haslebacher2022_monthly.png)
+![Monthly means and relative differences at Paranal](figures/haslebacher2022_monthly_paranal.png)
 
 ## 3. Differences and their causes
 
@@ -129,9 +135,405 @@ Over the 16,104 hours (22 months, all 24 UTC hours, 0 missing and 0 duplicate; t
 ## 7. Files
 
 - `src/astroseeing/repro/haslebacher.py`: the paper module (`site_results`, `paper_results`, `VARIANT_GRID`, `PARANAL`). It can be pointed at another site's region, static store, start level and months (`SiteSetup`). Ticket #114 reuses it for Mauna Kea and San Pedro Mártir.
-- `notebooks/haslebacher2022.py`: runs the module, writes the golden file, prints the table above and draws the figure (~90 s on the CT).
-- `tests/golden/haslebacher2022.json`: 44 results, 22 gating and 22 informational (schema `astro-golden/1`).
+- `notebooks/haslebacher2022.py`: runs the module for all three sites, writes the golden file, prints the tables and draws one figure per site (`reports/figures/haslebacher2022_monthly_<site>.png`; ~5 min on the CT).
+- `tests/golden/haslebacher2022.json`: 140 results for part (a), 70 gating and 70 informational (Paranal 44, Mauna Kea 48, San Pedro Mártir 48; schema `astro-golden/1`).
 - `tests/test_repro_haslebacher.py`:
-  - the golden test (marked `data`, skips without `/data` or without their code). It recomputes all 44 results from the NAS, and `check_golden` must report no differences;
-  - synthetic-store tests: the arcsec constant as a known answer with their real code; the underground-hour count as a known answer (100 of 744 hours); a property test that masking never raises seeing and that higher ground hides no fewer hours; the target being their code's mean; the committed grid; refusing modified code.
+  - the golden test (marked `data`, skips without `/data` or without their code). It recomputes every result from the NAS, and `check_golden` must report no differences;
+  - synthetic-store tests: the arcsec constant as a known answer with their real code; the underground-hour count as a known answer (100 of 744 hours); a property test that masking never raises seeing and that higher ground hides no fewer hours; the target being their code's mean; the committed grids (Paranal, and the two TMT set-ups with their Table 1 coordinates and `era5_point`s); a store holding only a Night window, at an 800 hPa start, agreeing to the arcsec constant (#114); refusing modified code.
 - The one-hour smoke-test notebook `notebooks/haslebacher2022_code_vs_code.py` is retired (one notebook per paper, AGENTS.md): this notebook replaces it, and it stays in git history. Its result, `reports/haslebacher2022_code_vs_code.json`, stays as the record of that first check.
+
+## 8. Mauna Kea and San Pedro Mártir (ticket #114, roadmap K9f)
+
+**Outcome: passed.** All 48 months (24 per site, January 2006 to December 2007) are within 0.1 %: every monthly mean differs by −9.39 × 10⁻⁷, and the largest hourly relative difference is 9.39 × 10⁻⁷ in every month, the same radian-to-arcsecond ratio as at Paranal (§3). Nothing else differs at that level. Over the 18,980 hours, 0 were dropped as non-finite.
+
+### 8.1 Settings, and the commit that fixed them
+
+- **Grid fixed in commit `e6a214a`** on branch `k9f-haslebacher`, pushed before the first real-data run (it stays readable from the pull request that closes #114 after the squash merge). It adds `MAUNA_KEA` and `SAN_PEDRO_MARTIR` to `SITES` in `src/astroseeing/repro/haslebacher.py`. The variant grid (`VARIANT_GRID`, §2) is unchanged, and so are the site reader, physics and constants. After that commit only the notebook, this report, D102, the figures and the golden file changed, plus one recording fix from the code review: each result's `statistic` text now names the hours it is taken over (it said "all hours" for the TMT sites too). The golden file was rewritten from `dev`'s copy after that fix; no number changed, and Paranal's 44 results are byte-identical.
+- **Their code:** as §1, commit `1da37124f6dd41b9e4d1b24f4b289c02b4aaa760`, unmodified.
+- **Sites:** Table 1 coordinates as in `configs/sites.yaml` (`haslebacher2022`): Mauna Kea 19.82, −155.47; San Pedro Mártir 31.04, −115.46. The nearest grid points are (19.75, −155.50) and (31.00, −115.50). Our `Nearest` rule picks them, which is the rule their code applies (`sel(…, method='nearest')`); a unit test checks that our pick equals the `era5_point`s in `configs/sites.yaml`. For Mauna Kea it is also the nearest point to TMT's 13N (19.833, −155.481).
+- **Start levels (Table 4):** Mauna Kea 800 hPa (20 of their levels, 19 slabs); San Pedro Mártir 850 hPa (22 levels, 21 slabs); up to 50 hPa, no 70 hPa.
+- **Input:** K2's TMT boxes, `era5/pl/tmt_mauna_kea/*.zarr` and `era5/pl/tmt_spm/*.zarr`, one store per month, 2006-01 … 2007-12; static stores `era5/static/tmt_mauna_kea/2023-01-01.zarr` and `era5/static/tmt_spm/2023-01-01.zarr` (ERA5's orography is time-invariant, so the static store's 2023 date doesn't matter for 2006–2007). Each month's ids and `content_sha256` are in the golden file; the full list is below.
+- **Hours:** the TMT boxes' Night windows (D58): Mauna Kea 04–16 UTC, San Pedro Mártir 02–14 UTC, 13 hours a day, every day. The reader refuses a missing or duplicate hour; none was found. The golden file's `statistic` names the hours ("mean seeing over the stored UTC hours 04–16 of every day of the month").
+- **Physics, k, statistic:** as §1 (k = 1 in both codes, their calibration divided out, monthly mean of hourly seeing).
+
+### 8.2 The variant grid against target and tolerance
+
+The grid is §2's: `code_vs_code` gating, `ours_masked` informational, both judged against their code's monthly mean on the same input, tolerance `{"rel": 0.001, "on": ["mean_seeing"]}`. `code_vs_code` is gating for the same reason as at Paranal.
+
+**Not run:** a check that the Night window changes anything. Both codes see identical input, so which hours they see doesn't matter to a code-vs-code check; the all-hours comparison at Paranal (§2) already covers day and night. The means below are therefore Night-window means and are not comparable with Paranal's all-hour means.
+
+**Mauna Kea** (UTC hours 4–16):
+
+| Month | Hours | Theirs | Ours (gating) | Rel. diff | Start level underground (h) | Ours, masked | Rel. diff, masked |
+|---|---|---|---|---|---|---|---|
+| 2006-01 | 403 | 0.158902 | 0.158902 | -9.39e-07 | 403 | 0.154306 | -2.89 % |
+| 2006-02 | 364 | 0.184335 | 0.184335 | -9.39e-07 | 364 | 0.182461 | -1.02 % |
+| 2006-03 | 403 | 0.154092 | 0.154092 | -9.39e-07 | 403 | 0.152013 | -1.35 % |
+| 2006-04 | 390 | 0.151218 | 0.151218 | -9.39e-07 | 390 | 0.147185 | -2.67 % |
+| 2006-05 | 403 | 0.152106 | 0.152106 | -9.39e-07 | 403 | 0.149005 | -2.04 % |
+| 2006-06 | 390 | 0.143790 | 0.143790 | -9.39e-07 | 390 | 0.138210 | -3.88 % |
+| 2006-07 | 403 | 0.144483 | 0.144483 | -9.39e-07 | 403 | 0.138906 | -3.86 % |
+| 2006-08 | 403 | 0.130164 | 0.130164 | -9.39e-07 | 403 | 0.125463 | -3.61 % |
+| 2006-09 | 390 | 0.126222 | 0.126222 | -9.39e-07 | 390 | 0.122558 | -2.90 % |
+| 2006-10 | 403 | 0.125373 | 0.125373 | -9.39e-07 | 403 | 0.123160 | -1.77 % |
+| 2006-11 | 390 | 0.137626 | 0.137626 | -9.39e-07 | 390 | 0.133960 | -2.66 % |
+| 2006-12 | 403 | 0.144723 | 0.144723 | -9.39e-07 | 403 | 0.138264 | -4.46 % |
+| 2007-01 | 403 | 0.174885 | 0.174885 | -9.39e-07 | 403 | 0.171135 | -2.14 % |
+| 2007-02 | 364 | 0.183151 | 0.183151 | -9.39e-07 | 364 | 0.179280 | -2.11 % |
+| 2007-03 | 403 | 0.159927 | 0.159927 | -9.39e-07 | 403 | 0.157128 | -1.75 % |
+| 2007-04 | 390 | 0.153732 | 0.153732 | -9.39e-07 | 390 | 0.149512 | -2.75 % |
+| 2007-05 | 403 | 0.138563 | 0.138563 | -9.39e-07 | 403 | 0.134839 | -2.69 % |
+| 2007-06 | 390 | 0.119269 | 0.119269 | -9.39e-07 | 390 | 0.114444 | -4.05 % |
+| 2007-07 | 403 | 0.143089 | 0.143088 | -9.39e-07 | 403 | 0.137204 | -4.11 % |
+| 2007-08 | 403 | 0.126074 | 0.126074 | -9.39e-07 | 403 | 0.121854 | -3.35 % |
+| 2007-09 | 390 | 0.129409 | 0.129409 | -9.39e-07 | 390 | 0.125848 | -2.75 % |
+| 2007-10 | 403 | 0.123923 | 0.123923 | -9.39e-07 | 403 | 0.119001 | -3.97 % |
+| 2007-11 | 390 | 0.130968 | 0.130968 | -9.39e-07 | 390 | 0.127869 | -2.37 % |
+| 2007-12 | 403 | 0.152793 | 0.152793 | -9.39e-07 | 403 | 0.147975 | -3.15 % |
+
+**San Pedro Mártir** (UTC hours 2–14):
+
+| Month | Hours | Theirs | Ours (gating) | Rel. diff | Start level underground (h) | Ours, masked | Rel. diff, masked |
+|---|---|---|---|---|---|---|---|
+| 2006-01 | 403 | 0.201200 | 0.201199 | -9.39e-07 | 301 | 0.194877 | -3.14 % |
+| 2006-02 | 364 | 0.207631 | 0.207631 | -9.39e-07 | 312 | 0.202303 | -2.57 % |
+| 2006-03 | 403 | 0.221601 | 0.221600 | -9.39e-07 | 392 | 0.214380 | -3.26 % |
+| 2006-04 | 390 | 0.210530 | 0.210530 | -9.39e-07 | 390 | 0.203460 | -3.36 % |
+| 2006-05 | 403 | 0.138011 | 0.138011 | -9.39e-07 | 402 | 0.129639 | -6.07 % |
+| 2006-06 | 390 | 0.117113 | 0.117113 | -9.39e-07 | 361 | 0.110571 | -5.59 % |
+| 2006-07 | 403 | 0.105057 | 0.105056 | -9.39e-07 | 337 | 0.100037 | -4.78 % |
+| 2006-08 | 403 | 0.104902 | 0.104902 | -9.39e-07 | 385 | 0.099852 | -4.81 % |
+| 2006-09 | 390 | 0.142139 | 0.142139 | -9.39e-07 | 343 | 0.137589 | -3.20 % |
+| 2006-10 | 403 | 0.173768 | 0.173768 | -9.39e-07 | 375 | 0.168421 | -3.08 % |
+| 2006-11 | 390 | 0.155008 | 0.155007 | -9.39e-07 | 309 | 0.148656 | -4.10 % |
+| 2006-12 | 403 | 0.211362 | 0.211362 | -9.39e-07 | 202 | 0.207790 | -1.69 % |
+| 2007-01 | 403 | 0.241596 | 0.241596 | -9.39e-07 | 338 | 0.235602 | -2.48 % |
+| 2007-02 | 364 | 0.221292 | 0.221292 | -9.39e-07 | 259 | 0.214951 | -2.87 % |
+| 2007-03 | 403 | 0.198427 | 0.198426 | -9.39e-07 | 344 | 0.192320 | -3.08 % |
+| 2007-04 | 390 | 0.192779 | 0.192779 | -9.39e-07 | 389 | 0.181525 | -5.84 % |
+| 2007-05 | 403 | 0.149918 | 0.149917 | -9.39e-07 | 403 | 0.141171 | -5.83 % |
+| 2007-06 | 390 | 0.128879 | 0.128879 | -9.39e-07 | 362 | 0.122059 | -5.29 % |
+| 2007-07 | 403 | 0.094985 | 0.094985 | -9.39e-07 | 383 | 0.088487 | -6.84 % |
+| 2007-08 | 403 | 0.090296 | 0.090296 | -9.39e-07 | 392 | 0.084456 | -6.47 % |
+| 2007-09 | 390 | 0.140261 | 0.140261 | -9.39e-07 | 390 | 0.134513 | -4.10 % |
+| 2007-10 | 403 | 0.164997 | 0.164997 | -9.39e-07 | 296 | 0.158750 | -3.79 % |
+| 2007-11 | 390 | 0.161241 | 0.161240 | -9.39e-07 | 373 | 0.155882 | -3.32 % |
+| 2007-12 | 403 | 0.233005 | 0.233004 | -9.39e-07 | 306 | 0.226090 | -2.97 % |
+
+- **Gating: 24 of 24 months within 0.1 % at each site** (48 of 48). The largest hourly relative difference is 9.39 × 10⁻⁷ in every month at both sites.
+- **Masked (informational): 0 of 48 within 0.1 %.** Mauna Kea is 1.0–4.5 % lower each month (up to 18 % in a single hour), San Pedro Mártir 1.7–6.8 % lower (up to 31 % in one hour). As at Paranal, the mask removes the start-level slab in the hours when that level is underground (§8.3), and removing a slab can only lower J. Their method has no mask, so this variant judges nothing.
+
+![Mauna Kea: monthly means and relative differences](figures/haslebacher2022_monthly_mauna_kea.png)
+
+![San Pedro Mártir: monthly means and relative differences](figures/haslebacher2022_monthly_san_pedro_martir.png)
+
+### 8.3 Counts
+
+The counts are from the golden file. The model-ground heights and level-height ranges in the notes below are not stored there: they come from one `read_site` call per site over the 24 months, at the start level and the next one up, with the same stores and rule (run on 2026-12-10).
+
+| Count | Mauna Kea, gating | Mauna Kea, masked | SPM, gating | SPM, masked |
+|---|---|---|---|---|
+| Hours used | 9,490 | 9,490 | 9,490 | 9,490 |
+| Non-finite hours dropped | 0 | 0 | 0 | 0 |
+| Hours with the start level at or below the cell's model ground | 9,490 (100 %) | 9,490 | 8,344 (87.9 %) | 8,344 |
+| Masked level values | 0 | 9,490 (only ever the start level) | 0 | 8,344 (only ever 850 hPa) |
+| Invalid slabs | 0 | 9,490 | 0 | 8,344 |
+| Unstable slabs (Δθ ≤ 0; both codes use \|Δθ\|) | 46 | 46 | 317 | 317 |
+| Non-finite level values (`level_nonfinite`) | 0 | 0 | 0 | 0 |
+
+- **Mauna Kea's model ground** in the nearest cell is 2185.2 m (static z/g₀); the summit is at 4200 m. 800 hPa lies at 1981–2112 m (median 2051 m), so it is below the model ground in every hour. 775 hPa (2245–2378 m) never is. Table 4's 800 hPa still follows from their rule: the cell's 1979–2020 mean surface pressure is 787.74 hPa (K5, `reports/k5_haslebacher_sp_fetch.md`; part (b), #113, judges the levels), 12.3 hPa from 800 and 12.7 hPa from 775 (San Pedro Mártir: 847.22 hPa, so 850). Both views agree: the cell's ground lies above the 800 hPa surface and almost halfway to 775 hPa (134 m above 800 hPa's median height, 131 m below 775 hPa's), so their rule's pick is close to a tie.
+- **San Pedro Mártir's model ground** is 1536.2 m; the observatory is at 2800 m. 850 hPa lies at 1392–1606 m (median 1507 m), below the ground in 87.9 % of hours; 825 hPa (1631–1859 m) never is.
+- **Unstable slabs** are rare at Mauna Kea (46 of 180,310 slab-hours) and more common at San Pedro Mártir (317 of 199,290); San Pedro Mártir's cluster in June–September of both years (22–58 a month). Both codes take |Δθ|, so they agree on them.
+- **D57 item 1's height-vs-pressure check** was run only at Paranal (§4), as D57 asks; it isn't repeated here.
+
+  <details><summary>Mauna Kea: stores read</summary>
+
+  | Store | content_sha256 |
+  |---|---|
+  | `era5/pl/tmt_mauna_kea/2006-01.zarr` | `aade47936dddeb643478eb1021c8b60954883b75c468b6c1b9c2063784941110` |
+  | `era5/pl/tmt_mauna_kea/2006-02.zarr` | `3b998dc60c1ff804f221f6febc65a887f3f6ffed07cdde62ba3c8dde458a39a5` |
+  | `era5/pl/tmt_mauna_kea/2006-03.zarr` | `0aa8992cc8a56aa6d9bbe0cc3eb190bf8ed338f668c88c51ee46591115c22d11` |
+  | `era5/pl/tmt_mauna_kea/2006-04.zarr` | `df8e1361acda2173a97eced2ed3ca841471d08a0cd413bc66631cca08ca0b388` |
+  | `era5/pl/tmt_mauna_kea/2006-05.zarr` | `7bea04cb1f3225ef6e0181893f5be047b3a162274927dc5604c4d5268eb59215` |
+  | `era5/pl/tmt_mauna_kea/2006-06.zarr` | `ef3f8cf908d4237eee23ee86f185d1a8e248f085f336d6f7c848b91aefa47cd7` |
+  | `era5/pl/tmt_mauna_kea/2006-07.zarr` | `d8e26f7fa105696014e325a45d3cc7811ce5ce2b1a2d979d6e0b224c385999e8` |
+  | `era5/pl/tmt_mauna_kea/2006-08.zarr` | `c02f79cbe2a6adb68d5b50a7462d682492b8caa88c1b4a0f02814c69f9360b20` |
+  | `era5/pl/tmt_mauna_kea/2006-09.zarr` | `a744ba5249ecb54e764b51acafda5d25344f6d21bde3546b6178d6d5b826bee8` |
+  | `era5/pl/tmt_mauna_kea/2006-10.zarr` | `0e6546e5311b3c910813090658f8f3cb2ef50c1117e92109fdf4d748fd52c432` |
+  | `era5/pl/tmt_mauna_kea/2006-11.zarr` | `594669a09ccaa1645de2538eb603d2399be0b8194e27d1734e92c451bbef1160` |
+  | `era5/pl/tmt_mauna_kea/2006-12.zarr` | `df4137a637ff49a974de9efaf799cfdcae207d9870d223a9b87016560228f05e` |
+  | `era5/pl/tmt_mauna_kea/2007-01.zarr` | `5b6d06b2d5e6f55dbc54ba267af155e97d503eb4def8b2598d4fda42891cc7f7` |
+  | `era5/pl/tmt_mauna_kea/2007-02.zarr` | `b8e72cec2ddab307a1ebf1dd8af91ba72fce9c041807073021f582a67711c3da` |
+  | `era5/pl/tmt_mauna_kea/2007-03.zarr` | `cafe6b2b60326c46c47c2eb74e9f394c0d4823f4646288faf8c5f1d51e1437eb` |
+  | `era5/pl/tmt_mauna_kea/2007-04.zarr` | `719b24f37ff2dd7a29e8e73e7d89e258b8c3e56475d2e02dfbe1917cbf3c08dd` |
+  | `era5/pl/tmt_mauna_kea/2007-05.zarr` | `c030ba45f1047b8b34568ab9b21b720223d33031e9a9cb37bc04827d7555d347` |
+  | `era5/pl/tmt_mauna_kea/2007-06.zarr` | `7ccfe9003e85ea7c83835838f47c566a40a7c70f4bc34504cfc7ee64c4bd7fdc` |
+  | `era5/pl/tmt_mauna_kea/2007-07.zarr` | `8ff60d537b6e0455b140b33f5fc8ff6833abbe7dc1c16c9337beff79286ddc05` |
+  | `era5/pl/tmt_mauna_kea/2007-08.zarr` | `ad86fa253e43af0a30817a3a03ea05cfc2682ff06ef475821c6be0269d7987b7` |
+  | `era5/pl/tmt_mauna_kea/2007-09.zarr` | `18e341594d904d9abb8712dfe64071f1aa7202740741f9d788dde2cc66b8adb2` |
+  | `era5/pl/tmt_mauna_kea/2007-10.zarr` | `fb0a075ce37ec8a8bc069f2be6d890f24cc31fd4ad4749c101c06dc85f0d6d51` |
+  | `era5/pl/tmt_mauna_kea/2007-11.zarr` | `75ed93925f397ee897cbdd066c42c4f1f03fb1766e84471cfc9cb652c1ae9e30` |
+  | `era5/pl/tmt_mauna_kea/2007-12.zarr` | `1e6dd482da24a5695efb3a4ef62e145a2fe54dab1cb9fab071e0bef6d4358c3a` |
+  | `era5/static/tmt_mauna_kea/2023-01-01.zarr` | `8e31f18a296f3b35f934475aa1bdb3192be8cffa979c545ea6baceab0796213f` |
+
+  </details>
+
+  <details><summary>San Pedro Mártir: stores read</summary>
+
+  | Store | content_sha256 |
+  |---|---|
+  | `era5/pl/tmt_spm/2006-01.zarr` | `6def02febd2b53b281702b398b83ab16846dcec72d31e4b67b7be7d19d077637` |
+  | `era5/pl/tmt_spm/2006-02.zarr` | `7b88c410da20e5f425d0e2733742e80af8b5195ce31e1a07e43aaa38477dd0bf` |
+  | `era5/pl/tmt_spm/2006-03.zarr` | `f3d87158593f5ab376141a6ba45592460f2db1908365149b2ba346743bd1f33b` |
+  | `era5/pl/tmt_spm/2006-04.zarr` | `c5ccb80e551ab1e41b1a9c04ce5fc685536d1429f2f0c611c4a529acefc0647e` |
+  | `era5/pl/tmt_spm/2006-05.zarr` | `c2b1052f81e6400dabc9584a399b46c1e8fd70eac0cec56889be4c33d436e96b` |
+  | `era5/pl/tmt_spm/2006-06.zarr` | `ccd45a25a76627b9cea5d3c2fbe8fb9a2317e1ab12d8e55d62f6a5a86518bf52` |
+  | `era5/pl/tmt_spm/2006-07.zarr` | `57ce323197de338c60f8932e94c7726e23b541d5d3e6709b42c37a86ebea01a2` |
+  | `era5/pl/tmt_spm/2006-08.zarr` | `df612fcbf6dd73fa722292c499ad8e5e057d4123c3a96f583172092c8d1af57b` |
+  | `era5/pl/tmt_spm/2006-09.zarr` | `3af79c75a90ec065e1addb256dfe61bea6499ab15744e8f13695f18c22232432` |
+  | `era5/pl/tmt_spm/2006-10.zarr` | `16b6774342683412ff6052cb84e620e1941742988b05465c73639cc74a73b414` |
+  | `era5/pl/tmt_spm/2006-11.zarr` | `e7e7dffe20ba2464414ac4eec7a61435ae86150930065bc93b8b5179e0684917` |
+  | `era5/pl/tmt_spm/2006-12.zarr` | `12367c2dc311e87ea76a5f28d95fd56cde920ebaab0dfb482ab678e37ff3832b` |
+  | `era5/pl/tmt_spm/2007-01.zarr` | `4c30faae4f14337bfbfb62dafd412828aad13e0887839eb1b9f6c40973bc10e7` |
+  | `era5/pl/tmt_spm/2007-02.zarr` | `4897d83bffa51d0dfd1c452520212d9129451558585f60032261df8d665a2bf4` |
+  | `era5/pl/tmt_spm/2007-03.zarr` | `222ba9dcc942433836a4312a01644ee3a1ef53da7df6ebdb837a89c8548c1174` |
+  | `era5/pl/tmt_spm/2007-04.zarr` | `afd09d1f83fec53229d1b8dde22b1ce8ec5ab13c7d75066fde0c8886841b2451` |
+  | `era5/pl/tmt_spm/2007-05.zarr` | `07fdc5b7c4d951102bfb5b100c16ae5d2566a720d77a85fc0146600046b8aac4` |
+  | `era5/pl/tmt_spm/2007-06.zarr` | `aa552779d9d0fbfd02b31357a72c287813030ff34e772a759411c55395ab996c` |
+  | `era5/pl/tmt_spm/2007-07.zarr` | `f4824dcbdc0d751e5f9fa59f27b77e12069a8c0381fc8a3bbb980512319a3121` |
+  | `era5/pl/tmt_spm/2007-08.zarr` | `9849023a6822d3306b2c4c7d0aa7493d7649e87692c2de1e12e07f8604e575b4` |
+  | `era5/pl/tmt_spm/2007-09.zarr` | `5bd3265ecca5e5db4da9d9d30f8d2b1e8848bb9016ff3779f9d8d78302829896` |
+  | `era5/pl/tmt_spm/2007-10.zarr` | `b990b346ea625f29b01b3392ec92e39a96ec10b712ef4c11fd26adcfc37bd3b5` |
+  | `era5/pl/tmt_spm/2007-11.zarr` | `05f10d0343d4b2bcc89a3aa4773e6d740ace78249ce5277996f745f8c97109e0` |
+  | `era5/pl/tmt_spm/2007-12.zarr` | `db102704d67aff770e7b8898328fd3ff4e1410ad7c0d90d7034ccfbdcebb8bdf` |
+  | `era5/static/tmt_spm/2023-01-01.zarr` | `b79d82c4f1e4493be59ddbc360f6b230ec839db0db3a1c1e099c9befec46c9b6` |
+
+  </details>
+
+
+### 8.4 What the paper doesn't state, and how we read it
+
+- **The period:** the paper compares ERA5 with in-situ seeing over each site's own period (their code: Mauna Kea 2010–2019, San Pedro Mártir 2005–2008). 2006–2007 is the period of our TMT stores (D57 item 9), not theirs. For a code-vs-code check the period only has to be the same for both codes.
+- **Everything else** (grid point, levels, k, integration) is read as in §5.
+
+### 8.5 What is uncertain
+
+- As §6: the check covers their seeing function, not their NetCDF reader or calibration.
+- **Night window only:** the TMT boxes hold a 13-hour Night window a day, so these monthly means aren't their code's monthly means over all hours. That doesn't affect the check (both codes see the same hours), but these numbers can't be set beside the paper's all-hour climatology.
+- **The start level is underground at both sites** (always at Mauna Kea), as at Paranal. Their method integrates from it regardless; our product's mask would drop it. The masked variant shows the size of that choice here (1–7 % of the monthly mean), which is a question for our product's design, not for this check.
+
+## 9. Part (b): Table 4's start levels from 1979–2020 ERA5 surface pressure
+
+**Outcome: passed.** At all eight sites, the time-mean ERA5 surface pressure for 1979–2020 at the nearest grid point, put through their code's level rule, gives exactly Table 4's level. At La Palma the data support the paper's 1000 hPa, not the 975 hPa in their code's site table.
+
+"Passed" means their published levels follow from ERA5 by the rule in their code. It says nothing about whether those levels are a good choice of ground layer: at Paranal, for example, 900 hPa lies below the model ground 9 hours in 10 (§4).
+
+### 9.1 Settings, and the commit that fixed them
+
+- **Grid, sites and rule fixed in commit `9f54e7b`** on branch `k9e-haslebacher`, before the first real-data run (`LEVEL_VARIANT_GRID`, `LEVEL_SITES`, `pick_level` in `src/astroseeing/repro/haslebacher.py`). Nothing in them changed afterwards.
+- **Input:** K5's point stores (D134), one per site, every hour from 1979-01-01 00:00 to 2020-12-31 23:00 UTC (368,184 hours), from the CDS time-series product, at each site's `era5_point` in `configs/sites.yaml`:
+
+  | Site | Grid point (lon, lat) | Store | content_sha256 |
+  |---|---|---|---|
+  | Mauna Kea | −155.50, 19.75 | `era5/sl_timeseries/haslebacher2022/mauna_kea/sp_19790101-20201231.zarr` | `562e41df2c2de0f47ee3aea3e013ab1d4bba777ecb7369d04ab4186b74f0b55d` |
+  | Paranal | −70.50, −24.75 | `era5/sl_timeseries/haslebacher2022/paranal/sp_19790101-20201231.zarr` | `37225fe1199e2fdc66f6cf4d0b78073c6f1901c2be20cac47ba67337428eb062` |
+  | La Silla | −70.75, −29.25 | `era5/sl_timeseries/haslebacher2022/la_silla/sp_19790101-20201231.zarr` | `65e80c2309d4831648b74777c6db5d117cbed2fcaccce697815cc11ac5585285` |
+  | Cerro Tololo | −70.75, −30.25 | `era5/sl_timeseries/haslebacher2022/cerro_tololo/sp_19790101-20201231.zarr` | `3805df0821c62ad779b0bf819a831ed5df9841380c9f3f8230f8a8105a0f6dfe` |
+  | La Palma | −18.00, 28.75 | `era5/sl_timeseries/haslebacher2022/la_palma/sp_19790101-20201231.zarr` | `280e8bbeb74ff8fc42269b81237cc02edbdef5373f1db74c4a89675b8b9cebff` |
+  | Siding Spring | 149.00, −31.25 | `era5/sl_timeseries/haslebacher2022/siding_spring/sp_19790101-20201231.zarr` | `09a32a7f363842a41e6d1b67ea3c50eac79debe762c78448044a38200ae3d8c5` |
+  | Sutherland | 20.75, −32.50 | `era5/sl_timeseries/haslebacher2022/sutherland/sp_19790101-20201231.zarr` | `5115e27a4a9d786b3d02dafc8f760a120775d311fd137332c6aac4df66bbf7bc` |
+  | San Pedro Mártir | −115.50, 31.00 | `era5/sl_timeseries/haslebacher2022/san_pedro_martir/sp_19790101-20201231.zarr` | `180da68d65c1304c56477cb61a4cfebfdbf11035faf3e7dd9d8bd733c965c27b` |
+
+  Only this one store per site is read, by name. Another fetch (K10a's check month, 2026-12-10) has since left shorter June 2017 stores in Paranal's directory; reading those too would count those hours twice, which the reader refuses (D101 item 7).
+
+  The same ids and hashes are in every result of `tests/golden/haslebacher2022.json` and in `reports/k5_haslebacher_sp_fetch.md`.
+- **The grid point is the one their code takes.** Their code selects `method='nearest'` at its own site-table coordinates, which differ slightly from Table 1 (for example La Palma −17.8851, 28.7572 against −17.89, 28.76). Both sets of coordinates give the same nearest 0.25° grid point at every site; a test checks this.
+- **Statistic:** the mean of every hourly value in hPa (float64), then the level rule below.
+
+### 9.2 Their level rule, and how it breaks a tie
+
+Read in their `calc_model_seeing_values.py` at commit `1da37124f6dd41b9e4d1b24f4b289c02b4aaa760` (`external/haslebacher`, the ERA5 seeing loop; read, not run, and not copied):
+
+1. It opens the site's ERA5 `surface_pressure` NetCDF files, all of them. Their download scripts fetch these over a box round the site, 1979–2020 at four sites and 1984–2020 at Mauna Kea (§9.3); the three Chilean sites read the Paranal box, and their Chile download script has no surface-pressure request at all, so the span of those files is unknown.
+2. It selects the nearest grid point to the site table's coordinates and takes the mean over all times, divided by 100 (Pa → hPa).
+3. It takes their 28-level list (`[50, 100, …, 975, 1000]`, no 70 hPa), reverses it so it runs from 1000 hPa up, and picks `min(list, key=|level − mean|)`.
+4. The seeing integral then runs from that level up to 50 hPa.
+
+**Ties:** Python's `min` returns the first of equally close items, and the list runs from 1000 hPa upwards. So an exact tie goes to **the higher pressure, the lower level**: a mean of 987.5 hPa picks 1000, not 975. `pick_level` does the same; five exact ties are known-answer tests, and a property test checks that a higher mean never picks a higher level. No site is anywhere near a tie (§9.3), so the tie rule doesn't decide any result here.
+
+The paper doesn't describe this rule: its Table 4 lists the levels, and its note "(a) Median of individual model surface pressure values" covers only the PRIMAVERA column.
+
+### 9.3 The variant grid against target and tolerance
+
+| Variant | Status | Mean over | Target |
+|---|---|---|---|
+| `table4_level` | **gating** | every hour, 1979–2020 | Table 4's level |
+| `table4_level_code_period` | informational | their seeing comparison period (`time_slice_var_seeing`); Sutherland has none | Table 4's level |
+| `site_table_level` | informational | every hour, 1979–2020 | their code's site table (`ls_pr_level_seeing`), only where it differs from Table 4: La Palma, 975 hPa |
+
+Tolerance `{"abs": 0, "on": ["level_hpa"]}`: the level, exactly (D19). `table4_level` is gating because the ticket gates one main run per site.
+
+**Added after the fact** (outside the committed grid, informational, D101 item 6): `table4_level_their_sp_download_period`, the mean over the years their download script fetched surface pressure for, where that isn't 1979–2020. Reading their download scripts while writing §9.4, I found that Mauna Kea's (`Full_Download_script_MaunaKea.py`) fetches surface pressure for 1984–1995, 1996–2007 and 2008–2020 only, while those for La Palma, Siding Spring, Sutherland and San Pedro Mártir fetch 1979–2020. The Chile script has no surface-pressure request, so the Chilean files' span is unknown. Mauna Kea is the closest call, so this variant tests it. The helper their script calls isn't in their repository, so whole calendar years 1984–2020 are assumed.
+
+| Site | Variant | Hours | Mean sp (hPa) | Picked (distance) | Runner-up (distance) | Margin (hPa) | Target | Match |
+|---|---|---|---|---|---|---|---|---|
+| Mauna Kea | **table4_level** | 368,184 | 787.74 | 800 (12.26) | 775 (12.74) | 0.48 | 800 | **yes** |
+| Mauna Kea | code period 2010–2019 | 87,648 | 787.90 | 800 (12.10) | 775 (12.90) | 0.80 | 800 | yes |
+| Mauna Kea | their download years 1984–2020, *added after the fact* | 324,360 | 787.79 | 800 (12.21) | 775 (12.79) | 0.58 | 800 | yes |
+| Paranal | **table4_level** | 368,184 | 897.58 | 900 (2.42) | 875 (22.58) | 20.16 | 900 | **yes** |
+| Paranal | code period 2000–2016 | 149,040 | 897.56 | 900 (2.44) | 875 (22.56) | 20.13 | 900 | yes |
+| La Silla | **table4_level** | 368,184 | 835.95 | 825 (10.95) | 850 (14.05) | 3.10 | 825 | **yes** |
+| La Silla | code period 2000–2019 | 175,320 | 835.96 | 825 (10.96) | 850 (14.04) | 3.08 | 825 | yes |
+| Cerro Tololo | **table4_level** | 368,184 | 823.70 | 825 (1.30) | 800 (23.70) | 22.41 | 825 | **yes** |
+| Cerro Tololo | code period 2004–2019 | 140,256 | 823.76 | 825 (1.24) | 800 (23.76) | 22.52 | 825 | yes |
+| La Palma | **table4_level** | 368,184 | 999.16 | 1000 (0.84) | 975 (24.16) | 23.32 | 1000 | **yes** |
+| La Palma | code period 2008–2019 | 105,192 | 999.19 | 1000 (0.81) | 975 (24.19) | 23.39 | 1000 | yes |
+| La Palma | site table | 368,184 | 999.16 | 1000 (0.84) | 975 (24.16) | 23.32 | 975 | no |
+| Siding Spring | **table4_level** | 368,184 | 959.49 | 950 (9.49) | 975 (15.51) | 6.02 | 950 | **yes** |
+| Siding Spring | code period 1993–2019 | 236,664 | 959.76 | 950 (9.76) | 975 (15.24) | 5.48 | 950 | yes |
+| Sutherland | **table4_level** | 368,184 | 854.86 | 850 (4.86) | 875 (20.14) | 15.28 | 850 | **yes** |
+| San Pedro Mártir | **table4_level** | 368,184 | 847.22 | 850 (2.78) | 825 (22.22) | 19.44 | 850 | **yes** |
+| San Pedro Mártir | code period 2005–2008 | 35,064 | 847.29 | 850 (2.71) | 825 (22.29) | 19.58 | 850 | yes |
+
+The margin is how much closer the picked level is than the runner-up; a margin of 0 would be an exact tie.
+
+- **Gating: 8 of 8 sites match Table 4.**
+- **Comparison periods (informational): 7 of 7 match.** The means move by at most 0.27 hPa from the 42-year means (Siding Spring), so the period doesn't matter at any site.
+- **La Palma:** the data support **1000 hPa** (the paper). 975 hPa is 24.16 hPa away, while 1000 is 0.84 hPa away. 975 would need a mean below 987.5 hPa; the 42-year mean is 999.16 and no single hour falls below 966.8. Their seeing loop computes the level from the data rather than reading it from the site table, so on our data that loop picks the paper's 1000 hPa. *Corrected in part (c), §10.4:* the site table's 975 is not just a stale entry. Their evaluation and trend scripts open La Palma's ERA5 seeing file by the site table's level (`…_975hPa.nc`), and their published La Palma outputs are labelled 975 hPa. So their published La Palma seeing-model numbers appear to come from a 975 hPa integration, although Table 4 says 1000. How that 975 hPa file was made can't be told from the repository. The result here doesn't change, because its target is the paper's Table 4.
+
+![Mean surface pressure and Table 4's level](figures/haslebacher2022_levels.png)
+
+### 9.4 Differences and their causes
+
+None at the level. The closest call is **Mauna Kea**, with a margin of 0.48 hPa: the mean would have to move 0.24 hPa (0.03 %) towards 775 hPa to flip the level. What could move their mean relative to ours:
+
+- **Arithmetic:** their xarray mean may have run in float32. Ours recomputed in float32 equals the float64 mean to better than 0.001 hPa at every site (`mean_sp_hpa_float32` in the golden file), and picks the same level.
+- **Their files vs ours:** they used gridded ERA5 NetCDF from the old CDS (2020–21), probably packed as 16-bit integers (the old CDS's usual NetCDF conversion; not checked on their files); we use the time-series product (converted from GRIB in 2024). Packing rounds each value by at most half a step, about 0.25 Pa for a box spanning 330 hPa, so it moves a mean by under 0.003 hPa. D29 found the time-series product equal to our gridded data at Paranal to 0.06 Pa. I haven't checked whether ERA5's 1979–2020 surface pressure changed between their download and ours.
+- **Period:** a different span moves the mean by about as much as the comparison periods move it here: up to 0.27 hPa (Siding Spring). That is the same size as Mauna Kea's 0.24 hPa, so it is the one difference that could in principle flip a level. Mauna Kea's own download script fetched 1984–2020, not 1979–2020; over those years the mean is 787.79 hPa, 0.05 hPa further from the midpoint, and still picks 800 (the variant added after the fact). Its 2010–2019 comparison period moves it +0.16 hPa, also away. The Chilean sites' span is unknown, but their margins are at least 3.1 hPa (La Silla), ten times the largest period effect seen.
+
+The arithmetic and packing differences are about a hundred times smaller than Mauna Kea's 0.24 hPa; a different period is the only one of the same size, and the periods their code and scripts name all give Table 4's level.
+
+### 9.5 What the paper doesn't state, and how we read it
+
+- **How the ERA5 seeing level was chosen:** not stated for ERA5. We follow their code (§9.2).
+- **Which grid point and period:** not stated. Their code takes the nearest grid point; their download scripts fetch 1979–2020 (the period we use) at four sites, 1984–2020 at Mauna Kea (tested after the fact, same level), and the Chile script has no surface-pressure request, so the Chilean span is unknown.
+- **La Palma:** the paper (1000 hPa) and their site table (975 hPa) disagree. The paper is the target, as the ticket says, and the data agree with it. Their published La Palma outputs, though, were made at 975 hPa (§10.4).
+
+### 9.6 What is uncertain
+
+- **Their surface-pressure files** aren't published, so the means are ours, not theirs. The level depends only on which side of a midpoint the mean falls, and every site is at least 0.24 hPa from one (§9.4).
+- **The rule was read, not run.** It is a few lines inside a script, not a function, so it can't be imported without running their whole loop (which needs their files). The tests pin the rule on known answers instead.
+- **The grid point is itself a near-tie at two sites.** Sutherland's latitude (−32.376 in their site table) is 0.124° from −32.50 and 0.126° from −32.25; Paranal's (−24.63) is 0.12° from −24.75 and 0.13° from −24.50. Both are clear of a tie in exact arithmetic, and their code and ours pick the same points, but Sutherland is only 0.001° from the midpoint (Paranal 0.005°), so a coordinate rounding error of that size in their NetCDF files could have made them read the neighbouring point. That can't be checked without fetching it, which isn't needed: the level matches as it is.
+- **The time-series product** is described by the CDS as experimental (D62); a later re-fetch could differ. The stores record which file was used (D134).
+
+### 9.7 Counts
+
+Per site, 368,184 hours read, 0 missing, 0 duplicate (the reader refuses either), 0 non-finite (refused if any). Part (b) reads no pressure levels, so there are no masked levels, unstable slabs or invalid slabs to count.
+
+### 9.8 Files
+
+- `src/astroseeing/repro/haslebacher.py`, section "(b)": `pick_level`, `LevelSite`, `LEVEL_SITES`, `LEVEL_VARIANT_GRID`, `level_results`. `paper_results()` returns (a) and (b) together.
+- `notebooks/haslebacher2022.py`: its last section prints the table above and draws the figure (the whole notebook ~2.5 min on the CT).
+- `tests/golden/haslebacher2022.json`: 17 results for part (b) (8 gating, 9 informational, one of them added after the fact), 157 in all; the 140 of part (a) are unchanged.
+- `tests/test_repro_haslebacher_levels.py`: known-answer, tie and property tests for the level pick; synthetic point-store tests for the results (three variants and when each appears; a missing hour and a non-finite value refused); the committed grid against `configs/sites.yaml`, the PDF's Table 4 and their site table's grid point; and a `data` golden test for (b) alone. The full golden file is checked by the golden test in `tests/test_repro_haslebacher.py`.
+
+## 10. Part (c): what we reproduced, what we can't, and why
+
+Roadmap item K9g, ticket #115; decisions D27, D28 (c), D57 items 4 and 9, D61, D103. No new computation and no golden file: this section is checked against their paper and their code, and against the stores we already hold.
+
+**Outcome: passed.** Every item that D28 and D57 name has an outcome below, with the reason where it isn't "reproduced". Two findings correct earlier notes, and neither changes a recorded number:
+
+- **La Palma:** their published ERA5 seeing-model results for La Palma appear to have been computed from **975 hPa**, not the 1000 hPa in their Table 4 (§10.4).
+- **La Silla and Cerro Tololo:** their grid points are in our Chile stores, so "no data" was too strong for those two. They are "not run, outside scope" (§10.3).
+
+### 10.1 Sources, and how each claim was checked
+
+| Source | What was read | Checked |
+|---|---|---|
+| Paper: Haslebacher, Demory, Demory, Sarazin & Vidale, "Impact of climate change on site characteristics of eight major astronomical observatories using high-resolution global climate projections until 2050", *A&A* 665, A149 (2022) | `papers/haslebacher2022.pdf`: the arXiv version, dated 10 August 2022, 53 pages. Read: §2.5, §4.1, §4.1.4, §4.2, §5.1, §5.2.3, §5.3, §6.1.6, §7.6; Tables 1, 2, 4, 5, A.6, A.7, A.8, A.13 and A.14 | Text extracted with `pypdf` on the CT on 2026-12-11; every number quoted below was found in that text. |
+| Their code | `external/haslebacher`, branch `code`, commit `1da37124f6dd41b9e4d1b24f4b289c02b4aaa760` (2022-08-11). Read: `calc_model_seeing_values.py`; `climxa.py` (`read_ERA5_seeing_data`, `Cn2_func`, `epsilon`, `ERA5_seeing_calc`, `ERA5_seeing_wind`, the seeing-file loader, `ds_monthly_ERA5_to_csv`); `sites_lon_lat_dataframe.py`; `xarray_all_sites_DSCT_Seeing.py`; `R_Bayesian_Trends_ERA5.R`; `ERA5_download_scripts/` | Clean checkout (no tracked file modified). On 2026-12-11, `git ls-remote` showed the remote `code` branch still at this commit. |
+| Their data branch | `origin/data`, commit `5b7af25d902a3ebc9bb516a86c3d37c4f9b23b0d` (2022-08-11) | Listed with `git ls-tree`: 611 files. |
+| Links | https://arxiv.org/abs/2208.04918 · https://github.com/CarolineHaslebacher/Astroclimate-future-project · https://doi.org/10.1051/0004-6361/202142493 | Loaded on 2026-12-11. arXiv shows the title, the journal reference "A&A 665, A149 (2022)" and the journal DOI. GitHub shows the repository, its GPL-3.0 licence, and a README naming the `code` and `data` branches. The DOI resolves (HTTP 302) to aanda.org, whose article page refuses automated requests (HTTP 403), so the journal's own page was not read; the arXiv page gives the same reference. |
+
+### 10.2 Each item and its outcome
+
+| Item (decision) | Outcome | Where |
+|---|---|---|
+| (a) Their code vs ours on the same ERA5, Paranal, Apr 2016 – Jan 2018 (D28 (a), D57 item 9) | **Reproduced:** 22 of 22 months within 0.1 %; every month −9.39 × 10⁻⁷ | §1–§7 |
+| (a) at Mauna Kea and San Pedro Mártir, 2006–2007 (D57 item 9) | **Reproduced:** 48 of 48 months within 0.1 %; every month −9.39 × 10⁻⁷ | §8 |
+| D57 item 1's check: underground by height vs by surface pressure (Paranal) | **Done:** the two tests agree in 16,004 of 16,104 hours; the other 100 are within about 1 m of the ground | §4 |
+| (b) Table 4's start levels from 1979–2020 surface pressure (D28 (b), D57 item 4) | **Reproduced:** 8 of 8 sites, La Palma 1000 hPa | §9 |
+| La Palma, 975 (their site table) vs 1000 hPa (Table 4) | **Data support 1000; their published results appear to use 975** | §9.3, §10.4 |
+| (a) at La Silla and Cerro Tololo | **Not run, outside scope:** the grid points are in our Chile stores (2006–2007, 2021–2025, night window), but D57 item 9 limits (a) to Paranal and the TMT sites | §10.3 |
+| (a) at La Palma, Siding Spring and Sutherland | **Not run, no data:** we hold no pressure-level store that contains these grid points | §10.3 |
+| Skill scores (Tables A.6–A.7) and per-site calibration | **Not reproducible:** their in-situ seeing series aren't published | §10.4 |
+| ERA5 seeing trends (Tables A.13–A.14) | **Not reproducible with what we hold:** they need 1979–2019 profiles we don't have (a download not requested, D27), and at 7 of 8 sites the unpublished calibration factor | §10.4 |
+| 200-hPa-wind-speed seeing (their eq. 12) | **Not run:** outside D28's scope; every published number for it is calibrated the same way | §10.4 |
+| Comparison periods in their code vs Table 2 | **Recorded:** three of seven sites differ | §10.4 |
+
+### 10.3 What was reproduced
+
+- **Their seeing function** (`climxa.ERA5_seeing_calc`, run unmodified) and ours agree at three sites, over 70 gating months and 35,084 hours. The only difference is the radian-to-arcsecond constant: 206265 in their code, 206264.806 in ours, a ratio of 9.39 × 10⁻⁷. The things this covers: the Osborn & Sarazin Cₙ² as their code writes it (paper eq. 13, with L from eq. 14 and θ from eq. 16 with P₀ = 1000 hPa and R/c_p = 0.286); T, P and θ taken at each slab's lower level; Δz = |z₀ − z₁|/g; |Δθ| in N²; J summed from the start level to 50 hPa over their 28 levels; and ε = 0.976 λ/r₀ at 500 nm (paper eqs. 5–6; `epsilon` in `climxa.py`).
+- **Their start-level rule** (`calc_model_seeing_values.py`: the time-mean surface pressure at the nearest grid point, then the closest of their 28 levels) gives Table 4's level at all eight sites from 42 years of ERA5 surface pressure.
+- **Sites** (grid points written as latitude, longitude): (a) ran where we hold pressure-level stores containing the site's grid point: Paranal (`era5/pl/paranal`), Mauna Kea (`era5/pl/tmt_mauna_kea`) and San Pedro Mártir (`era5/pl/tmt_spm`).
+  - Our Chile stores (`era5/pl/chile`, 2006–2007 and 2021–2025, UTC hours 23–11, 29 levels) also contain the nearest grid points of La Silla (−29.25, −70.75) and Cerro Tololo (−30.25, −70.75); checked on 2026-12-11 against the 2006-01 store's cell list. D57 item 9 calls these sites "not run, no data", which isn't right for these two: the 2006–2007 stores even fall inside their comparison periods (La Silla 2000–2019, Cerro Tololo 2004–2019), although only in the night window. They weren't run here, because D57 item 9 limits (a) to Paranal and the TMT sites and this ticket adds no computation.
+  - Running them would test nothing new in the code: every site runs the same function, and the start levels already covered (800, 850 and 900 hPa) take the same code path as their 825 hPa.
+  - La Palma (28.75, −18.00), Siding Spring (−31.25, 149.00) and Sutherland (−32.50, 20.75) lie in no pressure-level store we hold.
+
+### 10.4 What can't be reproduced, and why
+
+**Skill scores and per-site calibration.** Their skill score (eq. 17, from Taylor 2001) compares monthly means of ERA5 seeing with monthly means of in-situ seeing. It uses the correlation and the model's standard deviation normalised by the in-situ one, so it needs the in-situ series.
+
+- **The series aren't published.** The `data` branch holds 152 skill-score CSVs, 282 posterior-sample files from their trend fits, and 177 PRIMAVERA tracking-ID files: no in-situ series and no ERA5 time series.
+- **Where their data came from.** Table 2 says the data without a web page "via private communication with the indicated observatory". That covers the seeing at Paranal, La Silla and Cerro Tololo. Table 2 names a public source for the seeing at Mauna Kea (MKWC), La Palma (ING RoboDIMM), Siding Spring (Brookfield et al. 2020) and San Pedro Mártir (TMT site testing). Even there, their processed series (hourly means, the 0–10″ filter of §4.1, the periods) aren't published.
+- **How their code calibrates.** `ERA5_seeing_calc` multiplies seeing by `mean_insitu / mean(ε(J))`.
+  - The ERA5 mean runs over every hour in the files loaded, all 24 hours a day. Their download scripts fetch the seeing profiles (u, v, t, z) for 1979–2020 at the five sites outside Chile (surface pressure differs at Mauna Kea, §9.3). The Chile script, as committed, holds year ranges that were edited between runs (1979–1997 in its seeing cell, whose comment says 2000–2017), so the Chilean span can't be read from it.
+  - `mean_insitu` is the mean of the site's whole in-situ file, not of the comparison period. Exceptions: Siding Spring uses the mean of yearly values, and Sutherland a fixed 1.32″ (paper §5.2.3, citing Catala et al. 2013; `calc_model_seeing_values.py`).
+  - The paper describes this as a calibration of k. Scaling seeing by c is the same as k = c^(5/3), because ε ∝ k^(3/5).
+- **What the calibration changes.** Because the model's standard deviation scales with c, the skill score depends on the calibration as well as on the in-situ data. Only Sutherland's calibration target is published, and Sutherland has no in-situ seeing and so no skill score. Siding Spring has none either: its in-situ seeing is yearly, and Tables A.6 and A.7 print "..." for both sites.
+
+**The ERA5 trends of Tables A.13 (seeing model) and A.14 (200-hPa-wind-speed seeing).**
+
+- **How they're made.** They are Bayesian fits (`R_Bayesian_Trends_ERA5.R`: `map2stan`, μ = a + b·month + Amp·sin(2π/12·(month + x))) to monthly means of the *calibrated* hourly ERA5 seeing. Table A.8's caption gives the ERA5 trend period as 1979–2019. A calibrated trend is c times the uncalibrated one, so it is reproducible only up to c. Sutherland's c follows from the published 1.32″. Siding Spring's might follow from Brookfield et al. 2020, if that paper prints the yearly values their code averages; not checked. At the other six sites c is unknown.
+- **The data we'd need.** We hold no 1979–2019 profiles at any of the eight sites, only the short boxes above. D27 estimated the download at roughly 35–50 GB and days to weeks of CDS time. It hasn't been requested, and would be Riley's call.
+- **Precision.** The published values (−0.00 to +0.02″ per decade for the seeing model, −0.01 to +0.03″ for the 200-hPa-wind-speed seeing) are printed to 0.01″ per decade, with uncertainties of 0.00–0.02. So even with the data, a check would be coarse.
+- **A note for anyone who attempts it.** The posterior samples on the `data` branch include the intercept a. a is the calibrated level at the start of the series, so the ratio of their a to ours would estimate c at each site. Not attempted: it needs the same download.
+
+**Their 200-hPa-wind-speed seeing.** Their code puts u₂₀₀² + v₂₀₀² in place of J in the same `epsilon` function, then calibrates it the same way (`ERA5_seeing_wind`; the constant A of eq. 12 is absorbed into c). Not run: D28's scope is the seeing model. Uncalibrated, it is one line applied to the 200 hPa wind our stores already hold, so a code-vs-code check would test very little. Every number they publish for it (Table A.6 skill scores, Table A.14 trends) is calibrated, so it has the limits above.
+
+**La Palma's level in their published results.**
+
+- **Where the seeing loop writes.** The loop in `calc_model_seeing_values.py` picks the level from surface pressure and writes `ds_ERA5_seeing_hourly_nearest_<level>hPa.nc`. On our data that level is 1000 hPa (§9).
+- **What their later scripts read.** Their evaluation (`xarray_all_sites_DSCT_Seeing.py` → the seeing-file loader in `climxa.py`) opens the file named by the site table's `ls_pr_level_seeing`, which is 975 at La Palma. Their trend script lists La Palma's ERA5 seeing-model series as `_975` (`R_Bayesian_Trends_ERA5.R`, `cpressure`). The `data` branch labels La Palma's ERA5 seeing-model skill row "ERA5 975" (skill 0.0172, shown as "Poor (0.02)", which is Table A.7's 0.02) and holds its trend posterior as `La_Palma_975_seeing_osborn_samples_from_posterior.csv`.
+- **What follows.** Their published La Palma seeing-model skill score and ERA5 trend appear to come from a 975 hPa integration, while Table 4 prints 1000 hPa. The repository doesn't show how the 975 hPa file was produced: an earlier run, another grid point or other surface-pressure data are all guesses.
+- **What it changes here.** Part (b)'s target stays the paper's Table 4, and its result is unchanged. Anyone comparing with their La Palma seeing numbers should integrate from 975 hPa.
+
+**Comparison periods: their code vs their Table 2** (`time_slice_var_seeing` in `sites_lon_lat_dataframe.py`; Table 2's seeing rows):
+
+| Site | Code | Table 2 | Same? |
+|---|---|---|---|
+| Mauna Kea | 2010–2019 | 2010–2019 | yes |
+| Paranal | 2000–2016 | 2000–2019 | **no** |
+| La Silla | 2000–2019 | 2000–2019 | yes |
+| Cerro Tololo | 2004–2019 | 2004–2019 | yes |
+| La Palma | 2008–2019 | 2004–2019 | **no** |
+| Siding Spring | 1993–2019 (yearly values) | 1993–2019 (by semester) | years yes; the code reads yearly values |
+| Sutherland | none (`0`) | no seeing row | — |
+| San Pedro Mártir | 2005–2008, reading a file named `…_2005to2007.csv` | 10/2004 – 08/2008 | **no** |
+
+None of this affects (a) or (b): (a) compares the two codes on the same input over our own periods, and (b) uses 1979–2020 and, informationally, these code periods (§9.3).
+
+### 10.5 What the agreement means for our product
+
+- **What it shows.** Our physics module, given their settings (`HASLEBACHER2022_MODEL`, `HASLEBACHER2022` convention), computes exactly what their code computes, to rounding, on identical columns. So our implementation of the Osborn & Sarazin Cₙ² path and the seeing conversion has no bug that their code lacks.
+- **What it doesn't show.** It says nothing about how well ERA5 seeing matches measured seeing. Their own comparison found it poor: a mean skill of 0.28 for the seeing model and 0.20 for the 200-hPa-wind-speed seeing (§6.1.6, Tables A.6–A.7). Measuring that for our product is calibration's job, against ESO and TMT measurements on held-out data (D58).
+- **Two of their choices our product doesn't share:**
+  - Their start levels are often below the model ground: 89.9 % of hours at Paranal, 100 % at Mauna Kea, 87.9 % at San Pedro Mártir (§4, §8.3). Our product masks such levels (D57 item 1), which lowers the monthly means by 1–7 % at these sites.
+  - Their calibration scales seeing per site from in-situ means over all hours. Ours fits one global factor in J on held-out-checked data (D58).
+
+### 10.6 What is uncertain
+
+- **Their real data may differ from ours.** Their ERA5 NetCDF files came from the old CDS in 2020–21. We can't check whether they differ from today's ERA5; the code-vs-code check is immune to that, and the start levels have margins of at least 0.48 hPa (§9.4).
+- **The PDF is the arXiv version** (10 August 2022). The journal's own page couldn't be read here, so differences from the typeset *A&A* article aren't checked. The arXiv page gives the same journal reference.
+- **The La Palma finding rests on file names and labels** in their code and `data` branch, not on their files, which aren't published. It's consistent across four places (site table, evaluation loader, trend script, data-branch outputs).
+- **La Silla and Cerro Tololo** were not run; §10.3 explains why a run is not expected to show anything new. If Riley wants the side-by-side check of their seeing code and ours at those two observatories too, it can run on the Chile weather data we already hold, with no download.
