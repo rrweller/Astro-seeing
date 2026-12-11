@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from astroseeing.solar import darkness
-from astroseeing.solar.sun import sun_gha_dec, to_unix, unix_to_time
+from astroseeing.solar.sun import SunTable, sun_gha_dec, to_unix, unix_to_time
 
 UTC = dt.UTC
 
@@ -130,3 +130,16 @@ def test_night_mask_keeps_every_hour_touching_astronomical_darkness(sun_table_20
     keep = darkness.night_hours_to_keep(lat, lon, hours, sun_table_2021_2025)
     assert not np.any(dark_any & ~keep)
     assert keep.sum() > dark_any.sum()  # the −12° margin keeps extra hours
+
+
+def test_sun_table_built_in_chunks_equals_one_build(ephemeris):
+    # Long tables (the cadence experiment's 2002–2025) are built a year at a time to bound
+    # memory; every sample is computed independently, so chunking changes nothing.
+    eph, ts = ephemeris
+    start = dt.datetime(2023, 1, 1, tzinfo=dt.UTC)
+    end = dt.datetime(2023, 1, 3, tzinfo=dt.UTC)
+    whole = SunTable.build(start, end, eph, ts, chunk_samples=10**9)
+    chunked = SunTable.build(start, end, eph, ts, chunk_samples=7)
+    assert chunked.t0 == whole.t0 and chunked.step == whole.step
+    np.testing.assert_array_equal(chunked.dec, whole.dec)
+    np.testing.assert_array_equal(chunked.gha_unwrapped, whole.gha_unwrapped)
