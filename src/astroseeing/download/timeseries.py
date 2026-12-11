@@ -103,7 +103,7 @@ class PointSite:
     site: str  # the site's name, or the point's (``point_name``)
     lon: float  # the ERA5 grid point requested
     lat: float
-    site_lon: float  # the (first) site's own coordinates (configs/sites.yaml)
+    site_lon: float  # the (first) site's coordinates, at the group's positions (D120b)
     site_lat: float
     #: The sites this point serves, as ``group/site`` (configs/sites.yaml), in order.
     serves: tuple[str, ...] = ()
@@ -183,13 +183,18 @@ def points_for_group(name: str, spec: dict[str, Any]) -> list[PointSite]:
     cell, D113) or ``nearest`` (each site's nearest point, D120a). Stores and chunk keys go
     under ``store_group`` when the group gives one, else under the group's own name.
     ``positions: observatory`` places a surrounding group's sites at their observatory
-    positions (D120b); ``nearest`` always uses ``era5_point``, the papers' choice."""
+    positions (D120b); ``nearest`` always uses ``era5_point``, the papers' choice, and
+    refuses ``positions``."""
     group = spec.get("store_group", name)
     kind = spec.get("points")
     positions = spec.get("positions", "paper")
+    if positions not in POSITIONS:
+        raise ValueError(f"point group {name}: unknown positions {positions!r}")
     if kind == "surrounding":
         return surrounding_points(group, _site_refs(spec), positions)
     if kind == "nearest":
+        if "positions" in spec:
+            raise ValueError(f"point group {name}: positions applies to surrounding groups only")
         return nearest_points(group, _site_refs(spec))
     raise ValueError(f"point group {name}: unknown points {kind!r}")
 

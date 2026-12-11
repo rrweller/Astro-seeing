@@ -489,3 +489,16 @@ def test_a_nearest_group_uses_era5_point_else_the_nearest_and_names_both_sites_o
         ("g", "W070.25_S24.50", ("tmt2009/cerro_armazones",)),
     ]
     assert points_for_group("g", {**spec, "store_group": "chile"})[0].group == "chile"
+
+
+def test_positions_is_refused_where_it_would_be_ignored_or_unknown():
+    """No silent fixes: ``positions`` on a ``nearest`` group would do nothing, so it is
+    refused, and an unknown value is refused even for a group with no sites."""
+    from astroseeing.download.timeseries import points_for_group
+
+    nearest = {"sites": ["haslebacher2022/paranal"], "points": "nearest"}
+    with pytest.raises(ValueError, match="surrounding groups only"):
+        points_for_group("g", {**nearest, "positions": "paper"})
+    with pytest.raises(ValueError, match="unknown positions 'gps'"):
+        points_for_group("g", {"sites": [], "points": "surrounding", "positions": "gps"})
+    assert len(points_for_group("g", nearest)) == 1

@@ -202,7 +202,7 @@ K10b (D121) gave the Chile sites the observatories' own positions. La Silla's po
 - The store attribute `sites` still gives the papers' coordinates (`configs/sites.yaml` `lon`/`lat`) for every point store, old and new. The observatory position used to choose the points is the one in `configs/sites.yaml` (D121).
 
 **Fetch** (2026-12-11, 14:50:43–14:54:44 UTC, run from a separate worktree at commit `b75caad`):
-- 8 requests, one at a time in the time-series slot, each 22–41 s from submission to verified.
+- 8 requests, one at a time in the time-series slot, each 22–45 s from submission to stored (the JSON's `submitted_at` and `updated_at`).
 - No rejection, lost job or retry.
 - The main CDS slot (K7's) gained no request.
 
