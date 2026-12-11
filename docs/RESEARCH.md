@@ -74,7 +74,7 @@
   3. Eq. 4 writes 10^(a₁ + a₂S − a₃ dT/dh) with a₃ = −192.347 (troposphere), −57.784 (stratosphere), which gives **+**192.347·dT/dh, the opposite sign to §4.4. Probably a typo (a double negative).
 - **Radiosonde check:** at Eltari Airport (123.6679°E, 10.1686°S), 2017–2018, 295 soundings around 12 UT. **ERA5 seeing came out at about 76% of the radiosonde-derived value** (R² = 0.51).
 - **Results:**
-  - Timau ERA5 median **0.79″**, best in March and December, more variable in the dry season (May–September).
+  - Timau ERA5 median **0.79″** (Q1 0.77″, Q3 0.82″, 95th percentile 0.92″), more variable in the dry season (May–September). The best months are inconsistent within the paper: "March and December" (abstract, conclusion), "March and November" (§III.4); Table 2's lowest monthly medians are November 0.76″, then October and December 0.77″, then March 0.78″ (checked against the PDF 2026-12-10, D98).
   - They recommend multiplying ERA5 by **1.3**, giving **1.03″**.
   - A DIMM measured a median of **0.93″** in July–August 2019 (Akbar et al. 2019), with similar values in 2021.
 - **Use:** a reproduction target, and evidence that ERA5 can underestimate seeing.
