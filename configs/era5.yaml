@@ -103,9 +103,12 @@ request:
     pl: 60000
     sl: 121000
     static: 121000
-    # Unknown: the CDS cost estimator answers HTTP 500 for ERA5 complete (D29, #149), so
-    # no limit is checked when planning; K4's first real request measures it (D128).
-    ml: null
+    # ERA5 complete: the CDS's limit is still unknown (its cost estimator answers HTTP 500,
+    # D29, #149), but a month of the Paranal box (143,468 fields) was refused at submission
+    # on 2026-12-11 ("cost limits exceeded"). 75,000 is a planning cap, not a measured
+    # limit: it makes half-months (at most 16 days x 4,628 = 74,048 fields), Riley's
+    # fallback on #16 (K11, D139). The first half-month's answer tests it.
+    ml: 75000
   # Most consecutive months one request may span (D55 item 5, D63). Pressure levels stay
   # one month at most (half-monthly requests, D55 item 4). Single levels may merge up to
   # 3 months in calendar blocks (Jan-Mar, Apr-Jun, ...): ~71 GB of global hourly GRIB, the
