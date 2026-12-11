@@ -435,3 +435,29 @@ def test_golden_results_round_trip_and_carry_the_label(tmp_path):
     assert b.statistics["delta_per_year_e1_c0.1_n2"] == pytest.approx(-1.0)
     assert by["all/verdict/headline"].statistics["failing"] == 0
     assert experiment_settings()["switch_rule"]["limit_nights"] == 3.0
+
+
+# --- the golden file (CT only) ----------------------------------------------------------
+
+from pathlib import Path  # noqa: E402
+
+GOLDEN = Path(__file__).parent / "golden" / "exp_cadence.json"
+
+
+@pytest.mark.data
+@pytest.mark.slow
+def test_the_golden_file_recomputes_from_the_nas_stores():
+    from astroseeing.experiments.cadence import run_experiment
+    from astroseeing.paths import Paths
+
+    paper, recorded = load_golden(GOLDEN)
+    assert paper == "exp_cadence"
+    assert all(r.status == "informational" for r in recorded)
+    assert {r.site for r in recorded} == {s.key for _, s in experiment_sites()} | {"all"}
+    for r in recorded:
+        if r.site in ("bi2023/ali", "bi2023/daocheng", "bi2023/muztagh_ata", "bi2023/lenghu",
+                      "priyatikanto2026/timau"):  # fmt: skip
+            assert r.settings["label"] == "dark and good seeing"
+    out = run_experiment(Paths.from_env().data_root)
+    got = golden_results(out["sites"], out["summary"], experiment_settings())
+    assert check_golden(GOLDEN, got) == []
