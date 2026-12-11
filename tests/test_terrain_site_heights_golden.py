@@ -6,9 +6,8 @@ same tiles with the same reader and nearest posting, and must get identical heig
 (D69 item 8). This golden test re-reads every committed entry from its stored tile, so
 a change to the reader, the posting rule or a stored tile shows up here first.
 
-The test pins what the reader gives at each listed position, not that every height is
-right for its telescope: five Chile heights are flagged and stopped until Riley chooses
-how to fix their positions (reports/terrain_tiles.md, D121).
+Each height is read at the site's position as `configs/sites.yaml` resolves it: the
+observatory's own position where one is given, else the paper's (Riley, D121).
 """
 
 from __future__ import annotations

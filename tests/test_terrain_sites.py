@@ -357,8 +357,12 @@ def test_the_committed_site_list_holds_the_experiment_sites():
         "bi2023/ali", "bi2023/daocheng", "bi2023/muztagh_ata", "bi2023/lenghu",
         "priyatikanto2026/timau",
     ]  # fmt: skip
-    paranal = s.sites[0]
-    assert (paranal.lat, paranal.lon, paranal.published_m) == (-24.63, -70.40, 2635)
+    paranal = s.sites[0]  # at ESO's VLTI array centre, not the paper's -24.63, -70.40
+    assert (paranal.lat, paranal.lon, paranal.published_m) == (-24.6279483, -70.40479659,
+                                                               2635.43)  # fmt: skip
+    assert "vltistations" in paranal.position_source
+    # Timau has no observatory position: the paper's stands
+    assert (s.sites[-1].lat, s.sites[-1].position_source) == (-9.5971, None)
     assert s.dem_url == "https://copernicus-dem-30m.s3.amazonaws.com"
     assert s.tile_list_url == "https://copernicus-dem-30m.s3.amazonaws.com/tileList.txt"
     assert s.store_dir == "terrain/glo30"
@@ -531,14 +535,15 @@ def test_the_commands_fetch_the_tiles_and_write_the_heights(world, ct, settings_
 
     assert _astro("terrain", "site-heights", "--settings", str(settings_file)) == 0
     heights = _read(settings_file.parent / "site_heights.yaml")["sites"]
-    # Paranal (-24.63, -70.40): row (-24 + 24.63) * 36 = 22.68 -> 23;
-    # col (-70.40 + 71) * 36 = 21.6 -> 22. Ali (32.31, 80.06): row (33 - 32.31) * 36
-    # = 24.84 -> 25; col 0.06 * 36 = 2.16 -> 2
-    assert heights["haslebacher2022/paranal"]["metres"] == 23022.0
-    assert heights["haslebacher2022/paranal"]["published_m"] == 2635
-    assert heights["bi2023/ali"]["metres"] == 25002.0
+    # Both at their observatory positions (D121). Paranal, ESO's VLTI centre
+    # (-24.6279483, -70.40479659): row (-24 + 24.6279483) * 36 = 22.61 -> 23;
+    # col (-70.40479659 + 71) * 36 = 21.43 -> 21. Ali, Hickson et al.'s Site A1
+    # (32.32635, 80.02595): row (33 - 32.32635) * 36 = 24.25 -> 24; col 0.934 -> 1
+    assert heights["haslebacher2022/paranal"]["metres"] == 23021.0
+    assert heights["haslebacher2022/paranal"]["published_m"] == 2635.43
+    assert heights["bi2023/ali"]["metres"] == 24001.0
     out = capsys.readouterr().out
-    assert "haslebacher2022/paranal: 23022.0 m" in out and "FLAG" in out
+    assert "haslebacher2022/paranal: 23021.0 m" in out and "FLAG" in out
 
 
 def test_fetch_tiles_fails_naming_a_missing_tile(world, ct, settings_file, capsys):
