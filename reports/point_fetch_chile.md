@@ -187,3 +187,36 @@ The four check-month stores were first written to K5's folder `haslebacher2022/p
 - A test runs the setting against the fake backend and checks that the store lands in `chile/W070.50_S24.75/` and that nothing is written under `haslebacher2022/`.
 - `astro fetch-points check_month_* --plan-only` now plans nothing: each finds its moved store already recorded.
 - The fetcher no longer confuses two periods of the same point and variable (the check month and 2021–2025 now share `chile/W070.50_S24.75/<short>`). Planning one doesn't conflict with, or with `--replan` cancel, the other's unfinished chunks, and each period is stored as its own store. Test: `test_two_periods_of_one_point_and_variable_are_planned_and_stored_apart`.
+
+## Addendum (2026-12-11): La Silla's two more points at its observatory position (D120b)
+
+K10b (D121) gave the Chile sites the observatories' own positions. La Silla's position is now (−70.7317, −29.2610), taken from ESO's 3.6 m telescope page (WGS84). That lies 1.2 km south of the −29.25° parallel, inside a cell, so its four surrounding points include **W070.75_S29.50** and **W070.50_S29.50**, which the first fetch didn't hold.
+
+**The other five sites, checked at their observatory positions:**
+- Their surrounding points are unchanged. Tolar has no observatory position and keeps its listed one.
+- The distances from each position to the nearest grid line are Paranal 9.6 km, Tololo 5.4 km, Armazones 5.9 km, Tolar 4.0 km and Tolonchar 2.4 km.
+- La Silla, at 1.2 km from the −29.25° parallel, is the only site that changes.
+
+**The Chile point group now places its sites at their observatory positions.** A new option, `positions: observatory` in `configs/timeseries.yaml`, does this. It is 22 points now, all within the ticket's bound of 24.
+- The 20 stored points are unchanged and were planned as already stored.
+- The store attribute `sites` still gives the papers' coordinates (`configs/sites.yaml` `lon`/`lat`) for every point store, old and new. The observatory position used to choose the points is the one in `configs/sites.yaml` (D121).
+
+**Fetch** (2026-12-11, 14:50:43–14:54:44 UTC, run from a separate worktree at commit `b75caad`):
+- 8 requests, one at a time in the time-series slot, each 22–41 s from submission to verified.
+- No rejection, lost job or retry.
+- The main CDS slot (K7's) gained no request.
+
+**Stores** (`ts_stores` and `ts_requests` ids 93–100), each 43,824 hours, every hour once, 0 NaN; content hash equal to the manifest's; `dirty: false`:
+
+| Point | sp | t2m | tcc | blh |
+|---|---|---|---|---|
+| W070.75_S29.50 | 93 `5846bc2918bf` | 95 `3e18ce76164c` | 97 `d1647fdd762d` | 99 `da5c776cceb7` |
+| W070.50_S29.50 | 94 `4f322e24b1ab` | 96 `88a5e7e6838c` | 98 `c7079a64d8a0` | 100 `1f47e2787f64` |
+
+Point means:
+- surface pressure 817.1 and 717.6 hPa;
+- 2 m temperature 285.3 and 279.3 K;
+- total cloud 0.180 and 0.199, with 0 values below 0 and 0 above 1;
+- boundary-layer height 364.7 and 523.7 m.
+
+**Consistency check, rerun on all 22 points:** 0 hours anywhere with total cloud more than 0.01 below the largest of low, mid and high cloud. La Silla now has 4 points and 94,952 hours judged, and every point's largest shortfall is 0.0. The check month is unchanged. The full results are in `reports/point_fetch_chile.json` (regenerated, 88 Chile stores).

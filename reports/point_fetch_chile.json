@@ -1,8 +1,8 @@
 {
  "provenance": {
-  "created_utc": "2026-12-11T09:26:40+00:00",
+  "created_utc": "2026-12-11T14:54:52+00:00",
   "git": {
-   "commit": "4e1b7211784c2ae03f623a81a92b324b1123d997",
+   "commit": "b75caadf7e4b2cb6a2f4d37d4ed34a9419bac8f4",
    "dirty": false
   },
   "config_hash": "252eb615ac296f3ffcd743bb0c42899ad5052bc521ac20d88027b20133a3ebcc",
@@ -117,7 +117,15 @@
     89,
     90,
     91,
-    92
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100
    ]
   },
   "software": {
@@ -228,6 +236,28 @@
    "mean": 84708.86259223685
   },
   {
+   "store_id": 93,
+   "point": "W070.75_S29.50",
+   "short_name": "sp",
+   "serves": [
+    "haslebacher2022/la_silla"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.75_S29.50/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "5846bc2918bf75bcadd765dee2c7a5577564026a98d45013b493cebcaa87a41f",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "b75caadf7e4b2cb6a2f4d37d4ed34a9419bac8f4",
+    "dirty": false
+   },
+   "min": 80981.09375,
+   "max": 82285.3984375,
+   "mean": 81709.86685930511
+  },
+  {
    "store_id": 16,
    "point": "W070.75_S29.25",
    "short_name": "sp",
@@ -248,6 +278,28 @@
    "min": 82987.09375,
    "max": 84274.3984375,
    "mean": 83650.72778026167
+  },
+  {
+   "store_id": 94,
+   "point": "W070.50_S29.50",
+   "short_name": "sp",
+   "serves": [
+    "haslebacher2022/la_silla"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.50_S29.50/sp_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "Pa",
+   "content_sha256": "4f322e24b1abed9f8f68eba6a5dd4cb36e703b7d746e4bc80d79464c9977ec5d",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "b75caadf7e4b2cb6a2f4d37d4ed34a9419bac8f4",
+    "dirty": false
+   },
+   "min": 70600.671875,
+   "max": 72291.84375,
+   "mean": 71757.16384269322
   },
   {
    "store_id": 17,
@@ -670,6 +722,28 @@
    "mean": 286.46589180429993
   },
   {
+   "store_id": 95,
+   "point": "W070.75_S29.50",
+   "short_name": "t2m",
+   "serves": [
+    "haslebacher2022/la_silla"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.75_S29.50/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "3e18ce76164c40c1a5bf5d764e54d60e07ef2c15cdcfb63b64d3bdb24b8a9d37",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "b75caadf7e4b2cb6a2f4d37d4ed34a9419bac8f4",
+    "dirty": false
+   },
+   "min": 264.5377197265625,
+   "max": 299.1246032714844,
+   "mean": 285.2622693421502
+  },
+  {
    "store_id": 36,
    "point": "W070.75_S29.25",
    "short_name": "t2m",
@@ -690,6 +764,28 @@
    "min": 266.52313232421875,
    "max": 300.7554626464844,
    "mean": 286.6622429047244
+  },
+  {
+   "store_id": 96,
+   "point": "W070.50_S29.50",
+   "short_name": "t2m",
+   "serves": [
+    "haslebacher2022/la_silla"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.50_S29.50/t2m_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "K",
+   "content_sha256": "88a5e7e6838cf42d22515682849c189a7939f3657631ef83094140fab7982503",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "b75caadf7e4b2cb6a2f4d37d4ed34a9419bac8f4",
+    "dirty": false
+   },
+   "min": 255.31700134277344,
+   "max": 295.2230529785156,
+   "mean": 279.33304021827666
   },
   {
    "store_id": 37,
@@ -1120,6 +1216,30 @@
    "above_1": 0
   },
   {
+   "store_id": 97,
+   "point": "W070.75_S29.50",
+   "short_name": "tcc",
+   "serves": [
+    "haslebacher2022/la_silla"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.75_S29.50/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "d1647fdd762d001432b75b265d4082b28384895eb7d990f6c114b0e28cf91eeb",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "b75caadf7e4b2cb6a2f4d37d4ed34a9419bac8f4",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.17969329864624514,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
    "store_id": 55,
    "point": "W070.75_S29.25",
    "short_name": "tcc",
@@ -1140,6 +1260,30 @@
    "min": 0.0,
    "max": 1.0,
    "mean": 0.16552502763406252,
+   "below_0": 0,
+   "above_1": 0
+  },
+  {
+   "store_id": 98,
+   "point": "W070.50_S29.50",
+   "short_name": "tcc",
+   "serves": [
+    "haslebacher2022/la_silla"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.50_S29.50/tcc_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "(0 - 1)",
+   "content_sha256": "c7079a64d8a0d62a7835d5b2b4695749c5e7c7df4a5ba7630c8b2383ec907136",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "b75caadf7e4b2cb6a2f4d37d4ed34a9419bac8f4",
+    "dirty": false
+   },
+   "min": 0.0,
+   "max": 1.0,
+   "mean": 0.19923039046723115,
    "below_0": 0,
    "above_1": 0
   },
@@ -1594,6 +1738,28 @@
    "mean": 312.61809533096744
   },
   {
+   "store_id": 99,
+   "point": "W070.75_S29.50",
+   "short_name": "blh",
+   "serves": [
+    "haslebacher2022/la_silla"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.75_S29.50/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "da5c776cceb7931ba4a96ac99a87f39924a5d7fbbc90874f277360ac84bfb616",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "b75caadf7e4b2cb6a2f4d37d4ed34a9419bac8f4",
+    "dirty": false
+   },
+   "min": 11.162487030029297,
+   "max": 2597.679931640625,
+   "mean": 364.73021569668526
+  },
+  {
    "store_id": 74,
    "point": "W070.75_S29.25",
    "short_name": "blh",
@@ -1614,6 +1780,28 @@
    "min": 11.782098770141602,
    "max": 2315.804931640625,
    "mean": 396.4193700217513
+  },
+  {
+   "store_id": 100,
+   "point": "W070.50_S29.50",
+   "short_name": "blh",
+   "serves": [
+    "haslebacher2022/la_silla"
+   ],
+   "path": "/data/astro/era5/sl_timeseries/chile/W070.50_S29.50/blh_20210101-20251231.zarr",
+   "hours": 43824,
+   "every_hour_once": true,
+   "nan": 0,
+   "units": "m",
+   "content_sha256": "1f47e2787f649ffb55f5f1015ce32e224ca0597a3bffc760e68a53757b209003",
+   "manifest_sha256_equal": true,
+   "git": {
+    "commit": "b75caadf7e4b2cb6a2f4d37d4ed34a9419bac8f4",
+    "dirty": false
+   },
+   "min": 11.393627166748047,
+   "max": 2895.39794921875,
+   "mean": 523.6946401272041
   },
   {
    "store_id": 75,
@@ -2118,8 +2306,32 @@
     "largest_shortfall": 0.0,
     "first_below": null
    },
+   "W070.75_S29.50": {
+    "store_id": 97,
+    "serves": [
+     "haslebacher2022/la_silla"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
    "W070.75_S29.25": {
     "store_id": 55,
+    "serves": [
+     "haslebacher2022/la_silla"
+    ],
+    "missing_in_point": 0,
+    "hours": 23738,
+    "below": 0,
+    "nan_hours": 0,
+    "largest_shortfall": 0.0,
+    "first_below": null
+   },
+   "W070.50_S29.50": {
+    "store_id": 98,
     "serves": [
      "haslebacher2022/la_silla"
     ],
@@ -2327,10 +2539,12 @@
    },
    "haslebacher2022/la_silla": {
     "points": [
+     "W070.75_S29.50",
      "W070.75_S29.25",
+     "W070.50_S29.50",
      "W070.50_S29.25"
     ],
-    "hours": 47476,
+    "hours": 94952,
     "below": 0,
     "nan_hours": 0
    },
@@ -3220,6 +3434,86 @@
    "created_at": "2026-12-10T22:29:14+00:00",
    "submitted_at": "2026-12-10T22:29:15+00:00",
    "updated_at": "2026-12-11T09:26:03+00:00"
+  },
+  {
+   "id": 93,
+   "key": "chile/W070.75_S29.50/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "27f5cb09-b285-4db1-b19e-148eea81d904",
+   "created_at": "2026-12-11T14:50:37+00:00",
+   "submitted_at": "2026-12-11T14:50:43+00:00",
+   "updated_at": "2026-12-11T14:51:28+00:00"
+  },
+  {
+   "id": 94,
+   "key": "chile/W070.50_S29.50/sp/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "eb7ccb98-ec03-4840-a7b2-6314b1ed7c86",
+   "created_at": "2026-12-11T14:50:37+00:00",
+   "submitted_at": "2026-12-11T14:51:20+00:00",
+   "updated_at": "2026-12-11T14:51:52+00:00"
+  },
+  {
+   "id": 95,
+   "key": "chile/W070.75_S29.50/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "2f529c71-dfcb-4499-a556-c16d67e47410",
+   "created_at": "2026-12-11T14:51:54+00:00",
+   "submitted_at": "2026-12-11T14:51:54+00:00",
+   "updated_at": "2026-12-11T14:52:28+00:00"
+  },
+  {
+   "id": 96,
+   "key": "chile/W070.50_S29.50/t2m/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "5d020903-7d4c-435d-bf52-bd0ed2d10efe",
+   "created_at": "2026-12-11T14:51:54+00:00",
+   "submitted_at": "2026-12-11T14:52:23+00:00",
+   "updated_at": "2026-12-11T14:52:46+00:00"
+  },
+  {
+   "id": 97,
+   "key": "chile/W070.75_S29.50/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "abb03c59-5543-4c7c-98a3-a49e36b65f68",
+   "created_at": "2026-12-11T14:52:48+00:00",
+   "submitted_at": "2026-12-11T14:52:48+00:00",
+   "updated_at": "2026-12-11T14:53:23+00:00"
+  },
+  {
+   "id": 98,
+   "key": "chile/W070.50_S29.50/tcc/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "5145a544-8452-4c66-b450-a60987899126",
+   "created_at": "2026-12-11T14:52:48+00:00",
+   "submitted_at": "2026-12-11T14:53:20+00:00",
+   "updated_at": "2026-12-11T14:53:42+00:00"
+  },
+  {
+   "id": 99,
+   "key": "chile/W070.75_S29.50/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "cd7e1d49-b59d-4007-adbb-308b796c8422",
+   "created_at": "2026-12-11T14:53:44+00:00",
+   "submitted_at": "2026-12-11T14:53:45+00:00",
+   "updated_at": "2026-12-11T14:54:24+00:00"
+  },
+  {
+   "id": 100,
+   "key": "chile/W070.50_S29.50/blh/20210101-20251231",
+   "state": "stored",
+   "attempts": 0,
+   "cds_request_id": "1e325778-5882-49de-a3ab-4c3af073d4f9",
+   "created_at": "2026-12-11T14:53:44+00:00",
+   "submitted_at": "2026-12-11T14:54:18+00:00",
+   "updated_at": "2026-12-11T14:54:44+00:00"
   }
  ]
 }
