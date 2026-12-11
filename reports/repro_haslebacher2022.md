@@ -6,7 +6,7 @@ Roadmap items K9a (Paranal, ticket #109, D97) and K9f (Mauna Kea and San Pedro M
 
 **Part (b), Table 4's start levels:** roadmap item K9e, ticket #113. Decisions: D19, D28 (b), D57 item 4, D61, D101, D134. §9. **Outcome: passed**, 8 of 8 sites.
 
-**Part (c), the written account:** roadmap item K9g, ticket #115, D103. §10 says what of the paper we reproduced, what we can't, and why. **Outcome: passed** (every D28 and D57 item has an outcome). Two findings correct earlier notes: their published La Palma seeing-model results were computed from 975 hPa, not Table 4's 1000 hPa (§10.4); and La Silla and Cerro Tololo are in stores we already hold (§10.3).
+**Part (c), the written account:** roadmap item K9g, ticket #115, D103. §10 says what of the paper we reproduced, what we can't, and why. **Outcome: passed** (every D28 and D57 item has an outcome). Two findings correct earlier notes: their published La Palma seeing-model results appear to have been computed from 975 hPa, not Table 4's 1000 hPa (§10.4); and La Silla and Cerro Tololo are in stores we already hold (§10.3).
 
 **Outcome: passed.** In all 22 months, April 2016 to January 2018, our monthly mean seeing is within 0.1 % of their code's on the same input. Every month differs by −9.39 × 10⁻⁷ (relative), and no single hour differs by more. That number is exactly the ratio of the two codes' radian-to-arcsecond constants: they use 206265, we use the exact 206264.806. So the two codes agree to rounding, as the one-hour smoke test did (9.4 × 10⁻⁷, 2026-09-27), now over 16,104 hours.
 
@@ -443,7 +443,7 @@ Roadmap item K9g, ticket #115; decisions D27, D28 (c), D57 items 4 and 9, D61, D
 
 **Outcome: passed.** Every item that D28 and D57 name has an outcome below, with the reason where it isn't "reproduced". Two findings correct earlier notes, and neither changes a recorded number:
 
-- **La Palma:** their published ERA5 seeing-model results for La Palma were computed from **975 hPa**, not the 1000 hPa in their Table 4 (§10.4).
+- **La Palma:** their published ERA5 seeing-model results for La Palma appear to have been computed from **975 hPa**, not the 1000 hPa in their Table 4 (§10.4).
 - **La Silla and Cerro Tololo:** their grid points are in our Chile stores, so "no data" was too strong for those two. They are "not run, outside scope" (§10.3).
 
 ### 10.1 Sources, and how each claim was checked
@@ -463,7 +463,7 @@ Roadmap item K9g, ticket #115; decisions D27, D28 (c), D57 items 4 and 9, D61, D
 | (a) at Mauna Kea and San Pedro Mártir, 2006–2007 (D57 item 9) | **Reproduced:** 48 of 48 months within 0.1 %; every month −9.39 × 10⁻⁷ | §8 |
 | D57 item 1's check: underground by height vs by surface pressure (Paranal) | **Done:** the two tests agree in 16,004 of 16,104 hours; the other 100 are within about 1 m of the ground | §4 |
 | (b) Table 4's start levels from 1979–2020 surface pressure (D28 (b), D57 item 4) | **Reproduced:** 8 of 8 sites, La Palma 1000 hPa | §9 |
-| La Palma, 975 (their site table) vs 1000 hPa (Table 4) | **Data support 1000; their published results used 975** | §9.3, §10.4 |
+| La Palma, 975 (their site table) vs 1000 hPa (Table 4) | **Data support 1000; their published results appear to use 975** | §9.3, §10.4 |
 | (a) at La Silla and Cerro Tololo | **Not run, outside scope:** the grid points are in our Chile stores (2006–2007, 2021–2025, night window), but D57 item 9 limits (a) to Paranal and the TMT sites | §10.3 |
 | (a) at La Palma, Siding Spring and Sutherland | **Not run, no data:** we hold no pressure-level store that contains these grid points | §10.3 |
 | Skill scores (Tables A.6–A.7) and per-site calibration | **Not reproducible:** their in-situ seeing series aren't published | §10.4 |
@@ -475,10 +475,10 @@ Roadmap item K9g, ticket #115; decisions D27, D28 (c), D57 items 4 and 9, D61, D
 
 - **Their seeing function** (`climxa.ERA5_seeing_calc`, run unmodified) and ours agree at three sites, over 70 gating months and 35,084 hours. The only difference is the radian-to-arcsecond constant: 206265 in their code, 206264.806 in ours, a ratio of 9.39 × 10⁻⁷. The things this covers: the Osborn & Sarazin Cₙ² as their code writes it (paper eq. 13, with L from eq. 14 and θ from eq. 16 with P₀ = 1000 hPa and R/c_p = 0.286); T, P and θ taken at each slab's lower level; Δz = |z₀ − z₁|/g; |Δθ| in N²; J summed from the start level to 50 hPa over their 28 levels; and ε = 0.976 λ/r₀ at 500 nm (paper eqs. 5–6; `epsilon` in `climxa.py`).
 - **Their start-level rule** (`calc_model_seeing_values.py`: the time-mean surface pressure at the nearest grid point, then the closest of their 28 levels) gives Table 4's level at all eight sites from 42 years of ERA5 surface pressure.
-- **Sites:** (a) ran where we hold pressure-level stores containing the site's grid point: Paranal (`era5/pl/paranal`), Mauna Kea (`era5/pl/tmt_mauna_kea`) and San Pedro Mártir (`era5/pl/tmt_spm`).
+- **Sites** (grid points written as latitude, longitude): (a) ran where we hold pressure-level stores containing the site's grid point: Paranal (`era5/pl/paranal`), Mauna Kea (`era5/pl/tmt_mauna_kea`) and San Pedro Mártir (`era5/pl/tmt_spm`).
   - Our Chile stores (`era5/pl/chile`, 2006–2007 and 2021–2025, UTC hours 23–11, 29 levels) also contain the nearest grid points of La Silla (−29.25, −70.75) and Cerro Tololo (−30.25, −70.75); checked on 2026-12-11 against the 2006-01 store's cell list. D57 item 9 calls these sites "not run, no data", which isn't right for these two: the 2006–2007 stores even fall inside their comparison periods (La Silla 2000–2019, Cerro Tololo 2004–2019), although only in the night window. They weren't run here, because D57 item 9 limits (a) to Paranal and the TMT sites and this ticket adds no computation.
   - Running them would test nothing new in the code: every site runs the same function, and the start levels already covered (800, 850 and 900 hPa) take the same code path as their 825 hPa.
-  - La Palma (−18.00, 28.75), Siding Spring (149.00, −31.25) and Sutherland (20.75, −32.50) lie in no pressure-level store we hold.
+  - La Palma (28.75, −18.00), Siding Spring (−31.25, 149.00) and Sutherland (−32.50, 20.75) lie in no pressure-level store we hold.
 
 ### 10.4 What can't be reproduced, and why
 
@@ -487,14 +487,14 @@ Roadmap item K9g, ticket #115; decisions D27, D28 (c), D57 items 4 and 9, D61, D
 - **The series aren't published.** The `data` branch holds 152 skill-score CSVs, 282 posterior-sample files from their trend fits, and 177 PRIMAVERA tracking-ID files: no in-situ series and no ERA5 time series.
 - **Where their data came from.** Table 2 says the data without a web page "via private communication with the indicated observatory". That covers the seeing at Paranal, La Silla and Cerro Tololo. Table 2 names a public source for the seeing at Mauna Kea (MKWC), La Palma (ING RoboDIMM), Siding Spring (Brookfield et al. 2020) and San Pedro Mártir (TMT site testing). Even there, their processed series (hourly means, the 0–10″ filter of §4.1, the periods) aren't published.
 - **How their code calibrates.** `ERA5_seeing_calc` multiplies seeing by `mean_insitu / mean(ε(J))`.
-  - The ERA5 mean runs over every hour in the files loaded, all 24 hours a day. Their download scripts fetch 1979–2020 at the five sites outside Chile. The Chile script, as committed, holds year ranges that were edited between runs (1979–1997 in its seeing cell, whose comment says 2000–2017), so the Chilean span can't be read from it.
+  - The ERA5 mean runs over every hour in the files loaded, all 24 hours a day. Their download scripts fetch the seeing profiles (u, v, t, z) for 1979–2020 at the five sites outside Chile (surface pressure differs at Mauna Kea, §9.3). The Chile script, as committed, holds year ranges that were edited between runs (1979–1997 in its seeing cell, whose comment says 2000–2017), so the Chilean span can't be read from it.
   - `mean_insitu` is the mean of the site's whole in-situ file, not of the comparison period. Exceptions: Siding Spring uses the mean of yearly values, and Sutherland a fixed 1.32″ (paper §5.2.3, citing Catala et al. 2013; `calc_model_seeing_values.py`).
   - The paper describes this as a calibration of k. Scaling seeing by c is the same as k = c^(5/3), because ε ∝ k^(3/5).
-- **What the calibration changes.** Because the model's standard deviation scales with c, the skill score depends on the calibration as well as on the in-situ data. Only Sutherland's calibration target is published, and Sutherland has no in-situ seeing and so no skill score (Table A.7 "...").
+- **What the calibration changes.** Because the model's standard deviation scales with c, the skill score depends on the calibration as well as on the in-situ data. Only Sutherland's calibration target is published, and Sutherland has no in-situ seeing and so no skill score. Siding Spring has none either: its in-situ seeing is yearly, and Tables A.6 and A.7 print "..." for both sites.
 
 **The ERA5 trends of Tables A.13 (seeing model) and A.14 (200-hPa-wind-speed seeing).**
 
-- **How they're made.** They are Bayesian fits (`R_Bayesian_Trends_ERA5.R`: `map2stan`, μ = a + b·month + Amp·sin(2π/12·(month + x))) to monthly means of the *calibrated* hourly ERA5 seeing. Table A.8's caption gives the ERA5 trend period as 1979–2019. A calibrated trend is c times the uncalibrated one, so at seven sites it is reproducible only up to the unknown c. Sutherland's c follows from the published 1.32″.
+- **How they're made.** They are Bayesian fits (`R_Bayesian_Trends_ERA5.R`: `map2stan`, μ = a + b·month + Amp·sin(2π/12·(month + x))) to monthly means of the *calibrated* hourly ERA5 seeing. Table A.8's caption gives the ERA5 trend period as 1979–2019. A calibrated trend is c times the uncalibrated one, so it is reproducible only up to c. Sutherland's c follows from the published 1.32″. Siding Spring's might follow from Brookfield et al. 2020, if that paper prints the yearly values their code averages; not checked. At the other six sites c is unknown.
 - **The data we'd need.** We hold no 1979–2019 profiles at any of the eight sites, only the short boxes above. D27 estimated the download at roughly 35–50 GB and days to weeks of CDS time. It hasn't been requested, and would be Riley's call.
 - **Precision.** The published values (−0.00 to +0.02″ per decade for the seeing model, −0.01 to +0.03″ for the 200-hPa-wind-speed seeing) are printed to 0.01″ per decade, with uncertainties of 0.00–0.02. So even with the data, a check would be coarse.
 - **A note for anyone who attempts it.** The posterior samples on the `data` branch include the intercept a. a is the calibrated level at the start of the series, so the ratio of their a to ours would estimate c at each site. Not attempted: it needs the same download.
@@ -536,4 +536,4 @@ None of this affects (a) or (b): (a) compares the two codes on the same input ov
 - **Their real data may differ from ours.** Their ERA5 NetCDF files came from the old CDS in 2020–21. We can't check whether they differ from today's ERA5; the code-vs-code check is immune to that, and the start levels have margins of at least 0.48 hPa (§9.4).
 - **The PDF is the arXiv version** (10 August 2022). The journal's own page couldn't be read here, so differences from the typeset *A&A* article aren't checked. The arXiv page gives the same journal reference.
 - **The La Palma finding rests on file names and labels** in their code and `data` branch, not on their files, which aren't published. It's consistent across four places (site table, evaluation loader, trend script, data-branch outputs).
-- **La Silla and Cerro Tololo** were not run; §10.3 explains why a run is not expected to show anything new. Riley can ask for it; it needs no download.
+- **La Silla and Cerro Tololo** were not run; §10.3 explains why a run is not expected to show anything new. If Riley wants the side-by-side check of their seeing code and ours at those two observatories too, it can run on the Chile weather data we already hold, with no download.
