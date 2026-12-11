@@ -628,7 +628,7 @@ def test_an_observatory_position_without_a_source_is_refused(sites_config):
         "lat": -24.63, "lon": -70.40, "elevation": 2635,
         "observatory_position": {"lat": -24.6279483, "lon": -70.40479659, "elevation": None},
     }}})  # fmt: skip
-    with pytest.raises(TerrainError, match="paper/summit.*source"):
+    with pytest.raises(TerrainError, match=r"paper/summit.*source"):
         load_terrain_settings(path)
 
 
