@@ -11,6 +11,12 @@
   update, the next run checks the store against its recorded content hash and
   completes the transition.
 
+Global requests (region ``global``, the whole grid) take their own path,
+:mod:`astroseeing.ingest.globalstore` (D138): land + 1 km buffer cells and night hours,
+read, written and checked one time slice of one variable at a time, so a 104 GB request
+never has to fit in memory. Their ``global-cells`` stores are checked the same way
+before cleanup deletes the raw GRIB.
+
 Without a land/night mask function, only validation boxes (at most
 :data:`MAX_UNMASKED_POINTS` grid points) are ingested; AGENTS.md: "only land cells
 (with the 1 km buffer) and night hours … Validation boxes keep all hours".
@@ -33,6 +39,15 @@ import numpy as np
 
 from astroseeing.download.downloader import sha256_file
 from astroseeing.ingest.decode import decode_grib
+from astroseeing.ingest.globalstore import LAYOUT as GLOBAL_LAYOUT
+from astroseeing.ingest.globalstore import (
+    NIGHT_SUN_BELOW_DEG,
+    compare_global_store,
+    is_global,
+    load_land_cells,
+    self_check_global_store,
+    write_global_store,
+)
 from astroseeing.ingest.store import compare_store, prepare, self_check_store, write_store_atomic
 from astroseeing.manifest import Manifest, Request
 from astroseeing.paths import probe_responsive
@@ -109,6 +124,11 @@ def ingest_pending(
         out["refused_unmasked"] += 1
 
     for req in todo:
+        if is_global(req):
+            # Land + buffer cells and night hours, in time slices (D138): never refused,
+            # never decoded whole.
+            _ingest_global(m, req, data_root, config, out)
+            continue
         if mask_fn is None:
             g = req.expected["grid"]
             npts = g["nlat"] * g["nlon"]
@@ -133,17 +153,7 @@ def ingest_pending(
                 refuse(req, str(e))
                 continue
             prep = prepare(dec, cell_mask, keep)
-            prov = provenance(
-                config,
-                manifest_ids={
-                    "request_id": req.id,
-                    "request_key": req.key,
-                    "request_hash": req.request_hash,
-                    "cds_request_id": req.cds_request_id,
-                    "file_id": f["id"],
-                    "file_sha256": f["sha256"],
-                },
-            )
+            prov = provenance(config, manifest_ids=_manifest_ids(req, f))
             attrs = {
                 "provenance": prov,
                 **era5_attribution(req.dataset, dt.datetime.now(dt.UTC).year),
@@ -173,6 +183,47 @@ def ingest_pending(
     return out
 
 
+def _ingest_global(m: Manifest, req: Request, data_root: Path, config: dict, out) -> None:
+    f = m.current_file(req.id)
+    try:
+        cells = load_land_cells(data_root, req.expected)
+        prov = provenance(config, manifest_ids=_manifest_ids(req, f))
+        attrs = {
+            "provenance": prov,
+            **era5_attribution(req.dataset, dt.datetime.now(dt.UTC).year),
+            "source_dataset": req.dataset,
+            "land_mask": cells.source,
+            "night_mask": {
+                "sun_below_deg": NIGHT_SUN_BELOW_DEG,
+                "rule": "kept when the Sun is below this at any minute of [t-30 min, t+30 min)",
+            },
+        }
+        res = write_global_store(store_path(data_root, req), Path(f["path"]), req.expected,
+                                 cells, attrs)  # fmt: skip
+    except Exception as e:
+        log.exception("ingest %s failed", req.key)
+        m.fail(req.id, ["verified"], f"ingest: {e}")
+        out["failed"] += 1
+        return
+    res.qc.log(log, context=f"{req.key} ")
+    report = {"already_present": res.already_present, "layout": GLOBAL_LAYOUT,
+              "qc": res.qc.as_dict()}  # fmt: skip
+    m.add_ingest(f["id"], res.path, True, report, res.provenance or prov, res.content_sha256)
+    m.transition(req.id, ["verified"], "ingested", detail=str(res.path))
+    out["already_present" if res.already_present else "ingested"] += 1
+
+
+def _manifest_ids(req: Request, f) -> dict:
+    return {
+        "request_id": req.id,
+        "request_key": req.key,
+        "request_hash": req.request_hash,
+        "cds_request_id": req.cds_request_id,
+        "file_id": f["id"],
+        "file_sha256": f["sha256"],
+    }
+
+
 def _read_now(_what: str, fn):
     return fn()
 
@@ -199,9 +250,16 @@ def store_problems(
     if ing is None:
         return ["no verified ingest recorded for this file"]
     store = Path(ing["store_path"])
+    layout = json.loads(ing["report_json"]).get("layout", "grid")
+    if layout == GLOBAL_LAYOUT:  # checked slice by slice, never loaded whole (D138)
+        req = m.get(request_id)
+        if raw_path is None:
+            return read(f"self-check {store}",
+                        lambda: self_check_global_store(store, ing["content_sha256"]))  # fmt: skip
+        return read(f"compare {store}",
+                    lambda: compare_global_store(store, Path(raw_path), req.expected))  # fmt: skip
     if raw_path is None:
         return read(f"self-check {store}", lambda: self_check_store(store, ing["content_sha256"]))
-    layout = json.loads(ing["report_json"]).get("layout", "grid")
     if layout != "grid" and mask_fn is None:
         return [f"{layout}-layout store {store} can only be checked with the ingest's mask_fn"]
     req = m.get(request_id)
@@ -247,7 +305,7 @@ def _cleanup_one(m: Manifest, req: Request, staging_root: Path, mask_fn: MaskFn 
         log.warning("not deleting %s (no verified ingest, or outside staging)", path)
         return "skipped"
     layout = json.loads(ing["report_json"]).get("layout", "grid")
-    if layout != "grid" and mask_fn is None:
+    if layout not in ("grid", GLOBAL_LAYOUT) and mask_fn is None:
         log.warning("not deleting %s: %s-layout store needs the ingest's mask_fn", path, layout)
         return "skipped"
     store = Path(ing["store_path"])
