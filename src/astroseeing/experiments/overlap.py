@@ -432,7 +432,7 @@ def summarise_box(run: BoxRun, cases: Sequence[OverlapCase] = CASES) -> dict[str
         },
         "cell_hours": run.cell_hours,
         "tcc_hours_by_bin": {
-            k: int(v) for k, v in zip(*np.unique(tbin, return_counts=True), strict=True)
+            str(k): int(v) for k, v in zip(*np.unique(tbin, return_counts=True), strict=True)
         },
         "tcc_nonfinite": int((~np.isfinite(tcc)).sum()),
         "tcc_outside_0_1": int(tcc_out.sum()),
