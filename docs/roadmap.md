@@ -22,7 +22,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K3` · **needs-you** · CT · TMT login (needs you: TMT's sign-up page fails; waiting for their reply to your email) · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
-- `K7` · **in-progress** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · ticket: none yet
+- `K7` · **review** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · PR [#201](https://github.com/rrweller/Astro-seeing/pull/201)
 
 - `K9c` · **needs-you** · CT · Bi at 7 sites: one variant judged across all sites · needs you: answer the Bi miss question on [#111](https://github.com/rrweller/Astro-seeing/issues/111) · PR [#198](https://github.com/rrweller/Astro-seeing/pull/198)
 
