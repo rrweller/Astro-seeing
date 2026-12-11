@@ -77,6 +77,18 @@ def test_thinning_a_site_series_fills_every_j_and_c_linearly_and_never_seeing():
     assert s.settings["thinned"] == {"offset": 0, "fill": "linear", "step_hours": 3}
     assert out.counts["kept"] == 3 and out.counts["interpolated"] == 4
     assert out.kinds.tolist()[:2] == ["kept", "interpolated"]
+    assert set(out.field_counts) == {
+        "j_above_observer", "j_above_observer_0_5km", "j_above_observer_1km",
+        "relocation_base", "unit_relocation", "cloud_above_observer",
+    }  # fmt: skip
+
+
+def test_a_nan_in_c_alone_is_counted_in_cs_own_fill_counts():
+    # C is NaN at kept 03 UTC: 01, 02, 04, 05 are filled from it and stay NaN; J is whole.
+    c = np.array([0.0, 0.1, 0.2, np.nan, 0.4, 0.5, 0.6])
+    out = thin_site_series(_series(np.arange(7.0), c), offset=0)
+    assert out.counts["nan_from_kept"] == 0
+    assert out.field_counts["cloud_above_observer"]["nan_from_kept"] == 4
 
 
 def test_thinning_a_site_series_without_cloud_keeps_c_none():
@@ -434,6 +446,7 @@ def test_golden_results_round_trip_and_carry_the_label(tmp_path):
     assert b.statistics["good_per_year_hourly_e1_c0.1_n2"] == pytest.approx(100.0)
     assert b.statistics["delta_per_year_e1_c0.1_n2"] == pytest.approx(-1.0)
     assert by["all/verdict/headline"].statistics["failing"] == 0
+    assert by["all/verdict/headline"].statistics["deciding_delta_per_year"] == pytest.approx(1.0)
     assert experiment_settings()["switch_rule"]["limit_nights"] == 3.0
 
 
@@ -461,3 +474,50 @@ def test_the_golden_file_recomputes_from_the_nas_stores():
     out = run_experiment(Paths.from_env().data_root)
     got = golden_results(out["sites"], out["summary"], experiment_settings())
     assert check_golden(GOLDEN, got) == []
+
+
+# --- properties --------------------------------------------------------------------------
+
+from hypothesis import given  # noqa: E402
+from hypothesis import strategies as st  # noqa: E402
+
+from astroseeing.experiments.cadence import LIMIT_NIGHTS, LIMIT_PERCENT  # noqa: E402
+from astroseeing.experiments.thinning import COUNT_KEYS, thin  # noqa: E402
+
+FINITE = st.floats(0.0, 400.0, allow_nan=False)
+
+
+@given(hourly=FINITE, delta=st.floats(-400.0, 400.0, allow_nan=False))
+def test_a_case_meets_the_rule_exactly_when_both_limits_hold(hourly, delta):
+    v = switch_rule([_row("x", hourly, delta)])
+    both = abs(delta) <= LIMIT_NIGHTS and abs(delta) <= LIMIT_PERCENT / 100 * hourly
+    assert v["met"] == both or abs(abs(delta) - LIMIT_PERCENT / 100 * hourly) < 1e-9
+
+
+@given(count=st.integers(0, 10_000), extra=st.integers(0, 10_000), nights=st.integers(1, 10_000))
+def test_nights_a_year_is_linear_in_the_count(count, extra, nights):
+    total = nights_a_year(count + extra, nights)
+    assert total == pytest.approx(nights_a_year(count, nights) + nights_a_year(extra, nights))
+    assert nights_a_year(nights, nights) == pytest.approx(365.25)
+
+
+@given(
+    start=st.integers(0, 23),
+    n=st.integers(1, 60),
+    offset=st.sampled_from((0, 1, 2)),
+    fill=st.sampled_from(("linear", "nearest")),
+    gaps=st.lists(st.integers(1, 58), max_size=3),
+    nan_at=st.lists(st.integers(0, 59), max_size=3),
+)
+def test_the_fill_kinds_tally_to_the_counts_and_cover_every_hour(start, n, offset, fill, gaps,
+                                                                  nan_at):  # fmt: skip
+    t = _hours(f"2023-06-15T{start:02d}:00", n)
+    keep = np.ones(n, bool)
+    keep[[g for g in gaps if g < n]] = False  # gaps split the hours into night windows
+    t = t[keep]
+    v = np.arange(t.size, dtype=float)
+    v[[i for i in nan_at if i < t.size]] = np.nan
+    out = thin(JSeries(t, v), offset=offset, fill=fill)
+    assert out.kinds.size == t.size
+    assert set(out.kinds.tolist()) <= set(COUNT_KEYS)
+    assert {k: int((out.kinds == k).sum()) for k in COUNT_KEYS} == out.counts

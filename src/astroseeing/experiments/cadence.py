@@ -44,7 +44,7 @@ from astroseeing.experiments.goodnights import (
     NightOutcome,
     count_good_nights,
 )
-from astroseeing.experiments.thinning import CloudSeries, Fill, JSeries, thin
+from astroseeing.experiments.thinning import CloudSeries, Fill, JSeries, Thinned, thin
 from astroseeing.physics.cloud import DEFAULT_OVERLAP_RULE
 from astroseeing.physics.optics import seeing_arcsec
 from astroseeing.repro.reader import HourGrid, StoreRef
@@ -66,12 +66,18 @@ J_FIELDS = (
 
 @dataclass(frozen=True)
 class ThinnedSiteSeries:
-    """A site model series thinned and filled back, with the fill's counts and kinds
-    (one per hour, ``experiments.thinning.COUNT_KEYS``)."""
+    """A site model series thinned and filled back.
+
+    ``counts`` and ``kinds`` (one label per hour, ``experiments.thinning.COUNT_KEYS``)
+    are J above the observer's; ``field_counts`` holds every thinned field's counts
+    (``cloud_above_observer`` included), so a NaN that reached one field only is still
+    counted.
+    """
 
     series: SiteModelSeries
     counts: dict[str, int]
     kinds: np.ndarray
+    field_counts: dict[str, dict[str, int]]
 
 
 def thin_site_series(
@@ -84,23 +90,23 @@ def thin_site_series(
     input": K multiplies J, so thinning before or after K is the same. Seeing is never
     thinned: compute it from the filled J. ``settings["thinned"]`` records the fill.
     """
-    changes: dict[str, Any] = {}
-    first = None
+    fields: dict[str, Thinned] = {}
     for name in J_FIELDS:
         values = getattr(series, name)
-        if values is None:
-            continue
-        out = thin(JSeries(series.times, values), offset=offset, fill=fill)
-        first = first or out
-        changes[name] = out.series.values
+        if values is not None:
+            fields[name] = thin(JSeries(series.times, values), offset=offset, fill=fill)
     if series.cloud_above_observer is not None:
-        changes["cloud_above_observer"] = thin(
+        fields["cloud_above_observer"] = thin(
             CloudSeries(series.times, series.cloud_above_observer), offset=offset, fill=fill
-        ).series.values
-    assert first is not None  # j_above_observer is never None
-    changes["settings"] = {**series.settings, "thinned": first.settings}
+        )
+    j = fields["j_above_observer"]
+    changes: dict[str, Any] = {name: t.series.values for name, t in fields.items()}
+    changes["settings"] = {**series.settings, "thinned": j.settings}
     return ThinnedSiteSeries(
-        series=dataclasses.replace(series, **changes), counts=first.counts, kinds=first.kinds
+        series=dataclasses.replace(series, **changes),
+        counts=j.counts,
+        kinds=j.kinds,
+        field_counts={name: t.counts for name, t in fields.items()},
     )
 
 
@@ -133,6 +139,8 @@ def stored_nights(
         else:
             dropped += 1
         day += dt.timedelta(days=1)
+    if dropped:
+        log.info("%s: %d evening(s) dropped: a dark hour is not stored", site.name, dropped)
     return nights, dropped
 
 
@@ -152,6 +160,8 @@ def nights_a_year(count: int, nights: int) -> float:
 #: D59 item 3's limits on the change in good Nights a year.
 LIMIT_PERCENT = 5.0
 LIMIT_NIGHTS = 3.0
+#: A ratio this close above 1 still meets the rule (float rounding at a limit).
+RATIO_TOLERANCE = 1e-12
 
 
 def _percent(delta: float, base: float) -> float | None:
@@ -234,7 +244,8 @@ def _ratio(hourly: float, delta: float) -> float:
     d = abs(delta)
     if d == 0:
         return 0.0
-    pct = np.inf if hourly == 0 else d / (LIMIT_PERCENT / 100.0 * hourly)
+    limit = LIMIT_PERCENT / 100.0 * hourly
+    pct = np.inf if limit == 0 else d / limit
     return float(max(d / LIMIT_NIGHTS, pct))
 
 
@@ -263,7 +274,7 @@ def switch_rule(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             "ratio": ratio if np.isfinite(ratio) else None,
         }
         cases.append((ratio, case))
-    failing = sum(ratio > 1.0 + 1e-12 for ratio, _ in cases)
+    failing = sum(ratio > 1.0 + RATIO_TOLERANCE for ratio, _ in cases)
     deciding = max(cases, key=lambda x: x[0])[1]  # max keeps the first of equals
     worst_nights = max(cases, key=lambda x: abs(x[1]["delta_per_year"]))[1]
     defined = [c for _, c in cases if c["delta_percent"] is not None]
@@ -439,6 +450,7 @@ def run_site(
                 entry["comparisons"][comp.label] = {
                     **compare_counts(hourly, thinned),
                     "fill_counts": th.counts,
+                    "cloud_fill_counts": th.field_counts.get("cloud_above_observer"),
                     "edge_dark_hours": {k: int((dark & (th.kinds == k)).sum()) for k in EDGE_KINDS},
                     "dark_hours": int(dark.sum()),
                 }
@@ -503,7 +515,7 @@ def _years(first: int, last: int) -> tuple[dt.datetime, dt.datetime]:
 def experiment_areas(data_root: Path) -> dict[str, AreaSpec]:
     """The five stored areas (D59 item 3): Chile 2021–2025 (23–11 UTC, with cloud
     fraction), Tibet 2017-03 to 2020-12 (all hours, none), Timau 2002–2021 (every 4th day,
-    all hours, none), San Pedro Mártir and Mauna Kea 2006–07 (night hours, with)."""
+    all hours, none), San Pedro Mártir and Mauna Kea 2006–07 (their night windows, with)."""
     era5 = Path(data_root) / "era5"
 
     def pl(region: str, years: range | None = None) -> tuple[Path, ...]:
@@ -550,14 +562,22 @@ def experiment_settings() -> dict[str, Any]:
     }
 
 
+COMPARISON_BY_LABEL = {c.label: c for c in COMPARISONS}
+
+
+def comparison_result(site: Mapping[str, Any], cn2_model: str, label: str) -> dict[str, Any]:
+    """One comparison's numbers from a :func:`run_site` result, by Cₙ² model and label."""
+    estimator = COMPARISON_BY_LABEL[label].estimator
+    return site["models"][cn2_model][estimator]["comparisons"][label]
+
+
 def _cases(sites: Sequence[Mapping[str, Any]], label: str) -> list[dict[str, Any]]:
-    rows = []
-    for s in sites:
-        for model, per in s["models"].items():
-            comp = next(c for c in COMPARISONS if c.label == label)
-            for r in per[comp.estimator]["comparisons"][label]["threshold_sets"]:
-                rows.append({"site": s["site"], "cn2_model": model, **r})
-    return rows
+    return [
+        {"site": s["site"], "cn2_model": model, **r}
+        for s in sites
+        for model in s["models"]
+        for r in comparison_result(s, model, label)["threshold_sets"]
+    ]
 
 
 def _worst(rows: list[dict[str, Any]], key: str) -> dict[str, Any] | None:
@@ -578,13 +598,12 @@ def _judge(sites: Sequence[Mapping[str, Any]], label: str) -> dict[str, Any]:
         "threshold_set": clear["threshold_set"],
         "delta_clear_fraction": clear["delta_clear_fraction"],
     }  # fmt: skip
-    seeing = []
-    for s in sites:
-        for model, per in s["models"].items():
-            comp = next(c for c in COMPARISONS if c.label == label)
-            m = per[comp.estimator]["comparisons"][label]["median_seeing"]
-            if m["delta"] is not None:
-                seeing.append({"site": s["site"], "label": s["label"], "cn2_model": model, **m})
+    seeing = [
+        {"site": s["site"], "label": s["label"], "cn2_model": model,
+         **comparison_result(s, model, label)["median_seeing"]}
+        for s in sites
+        for model in s["models"]
+    ]  # fmt: skip
     v["worst_median_seeing"] = _worst(seeing, "delta")
     return v
 
@@ -596,8 +615,7 @@ def summarise(sites: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     summed over the area's sites, first Cₙ² model: the fill does not depend on it)."""
     edge: dict[str, dict[str, int]] = {}
     for s in sites:
-        model = next(iter(s["models"].values()))
-        e = model[HEADLINE.estimator]["comparisons"][HEADLINE.label]["edge_dark_hours"]
+        e = comparison_result(s, next(iter(s["models"])), HEADLINE.label)["edge_dark_hours"]
         tot = edge.setdefault(s["area"], dict.fromkeys(EDGE_KINDS, 0))
         for k in EDGE_KINDS:
             tot[k] += int(e[k])
@@ -620,8 +638,9 @@ def golden_results(
 ) -> list:
     """Headline numbers as informational golden results (``repro.golden``): per site,
     Cₙ² model and comparison, good Nights a year hourly and thinned and their difference
-    per threshold set, and the median seeing; per comparison (site ``all``), the switch
-    rule's failing cases and largest changes. Each carries the site's label."""
+    per threshold set, the clear-night fraction (sites with cloud fraction) and the
+    median seeing; per comparison (site ``all``), the switch rule's failing cases, its
+    deciding case and largest changes. Each carries the site's label."""
     from astroseeing.repro.golden import GoldenResult
 
     results = []
@@ -637,6 +656,9 @@ def golden_results(
                     stats[f"good_per_year_hourly_{k}"] = r["good_per_year_hourly"]
                     stats[f"good_per_year_thinned_{k}"] = r["good_per_year_thinned"]
                     stats[f"delta_per_year_{k}"] = r["delta_per_year"]
+                    if r["clear_fraction_hourly"] is not None:
+                        stats[f"clear_fraction_hourly_{k}"] = r["clear_fraction_hourly"]
+                        stats[f"clear_fraction_thinned_{k}"] = r["clear_fraction_thinned"]
                 for k in ("hourly", "thinned"):
                     if c["median_seeing"][k] is not None:
                         stats[f"median_seeing_{k}"] = c["median_seeing"][k]
@@ -652,7 +674,9 @@ def golden_results(
                 )
     for label, v in (("headline", summary["verdict"]), *summary["sensitivities"].items()):
         stats = {"cases": int(v["cases"]), "failing": int(v["failing"]),
-                 "worst_abs_delta_per_year": abs(v["worst_nights"]["delta_per_year"])}  # fmt: skip
+                 "worst_abs_delta_per_year": abs(v["worst_nights"]["delta_per_year"]),
+                 "deciding_good_per_year_hourly": v["deciding"]["good_per_year_hourly"],
+                 "deciding_delta_per_year": v["deciding"]["delta_per_year"]}  # fmt: skip
         if v["worst_percent"] is not None:
             stats["worst_abs_delta_percent"] = abs(v["worst_percent"]["delta_percent"])
         results.append(
