@@ -91,11 +91,16 @@ class CloudSeries(_Hourly):
 
 @dataclass(frozen=True)
 class Thinned:
-    """The filled series (same times as the input), its counts and settings."""
+    """The filled series (same times as the input), its counts and settings.
+
+    ``kinds`` says, per hour, how it was filled: one of :data:`COUNT_KEYS`, so the
+    counts are its tallies (a NaN kept sample is still ``kept``).
+    """
 
     series: JSeries | CloudSeries
     counts: dict[str, int]
     settings: dict[str, Any]
+    kinds: np.ndarray
 
 
 def thin(series: JSeries | CloudSeries, *, offset: int, fill: Fill = "linear") -> Thinned:
@@ -114,10 +119,11 @@ def thin(series: JSeries | CloudSeries, *, offset: int, fill: Fill = "linear") -
     hours = series.times.astype(np.int64) // 3600
     kept = (hours % 24) % STEP_HOURS == offset
     out = np.full_like(series.values, np.nan)
-    counts = dict.fromkeys(COUNT_KEYS, 0)
+    kinds = np.full(hours.size, "", dtype=object)
     breaks = np.flatnonzero(np.diff(hours) != 1) + 1
     for idx in np.split(np.arange(hours.size), breaks):
-        _fill_window(idx, hours, kept, series.values, out, fill, counts)
+        _fill_window(idx, hours, kept, series.values, out, fill, kinds)
+    counts = {k: int((kinds == k).sum()) for k in COUNT_KEYS}
 
     if counts["nan_from_kept"]:
         log.warning(
@@ -132,7 +138,7 @@ def thin(series: JSeries | CloudSeries, *, offset: int, fill: Fill = "linear") -
         log.info("thinning: %d hour(s) outside the kept samples took the nearest sample", edge)
     filled = type(series)(series.times, out)  # same type: J stays J, C stays C
     settings = {"offset": offset, "fill": fill, "step_hours": STEP_HOURS}
-    return Thinned(series=filled, counts=counts, settings=settings)
+    return Thinned(series=filled, counts=counts, settings=settings, kinds=kinds.astype(str))
 
 
 def _fill_window(
@@ -142,13 +148,13 @@ def _fill_window(
     values: np.ndarray,
     out: np.ndarray,
     fill: Fill,
-    counts: dict[str, int],
+    kinds: np.ndarray,
 ) -> None:
     k = idx[kept[idx]]
     if k.size == 0:
-        counts["no_kept_sample"] += idx.size
+        kinds[idx] = "no_kept_sample"
         return
-    counts["kept"] += k.size
+    kinds[k] = "kept"
     out[k] = values[k]
     for i in idx[~kept[idx]]:
         h = hours[i]
@@ -164,4 +170,4 @@ def _fill_window(
                 out[i], how = (1.0 - w) * values[lo] + w * values[hi], "interpolated"
             else:
                 out[i], how = (values[lo] if w < 0.5 else values[hi]), "nearest_between"
-        counts["nan_from_kept" if np.isnan(out[i]).any() else how] += 1
+        kinds[i] = "nan_from_kept" if np.isnan(out[i]).any() else how
