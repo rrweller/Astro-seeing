@@ -469,7 +469,9 @@ The wizard writes `/root/.config/astro/tmt.env` (mode 600, both lines in one ren
 raw `TMT_USER=` and `TMT_PASSWORD=` lines: everything after the first `=` is the value,
 with no shell quoting, so read it with `read_env` in `scripts/tmt_login_check.py`, never
 `source` it. The check makes one HTTP Basic-auth request to TMT's data page and prints
-only the result and the HTTP status (exit 0 OK, 1 refused, 2 file or network problem).
-Nothing prints, logs or commits the values. Usage terms (D36, re-read 2026-12-11 on
+only the result and the HTTP status (exit 0 login accepted, 1 refused, 2 no usable file,
+a network problem or an unexpected answer). It never follows a redirect, so the login is
+only ever sent to that page. Nothing prints, logs or commits the values. Both run with the
+system `python3` on purpose (standard library only, no pixi environment needed). Usage terms (D36, re-read 2026-12-11 on
 sitedata.tmt.org/usage.html): cite Schöck et al. 2009, PASP 121, 384; emailing TMT about
 publications is voluntary.

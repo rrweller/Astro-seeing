@@ -195,38 +195,69 @@ finish() {
 # which prints only whether the login works and the HTTP status. Re-run it any time, e.g.
 # after a password change: Enter at a prompt keeps the stored value.
 #
-# The library's write_env writes one key at a time through a temp file in $TMPDIR (another
-# filesystem here), so this wizard writes both lines with its own same-directory
-# temp-file-then-rename instead (write_tmt_env below).
+# Two library helpers are bypassed here, without editing the library:
+# - write_env writes one key at a time through a temp file in $TMPDIR (another filesystem
+#   here, so its mv is a copy, not a rename): write_tmt_env writes both lines through one
+#   temp file beside the target, reads them back, then renames.
+# - ask_secret reads with the default IFS, which drops spaces at either end of what is
+#   typed: ask_required reads with IFS= so the value is stored exactly as typed.
 
 TOTAL_STAGES=3
 ENV_FILE="${TMT_ENV_FILE:-/root/.config/astro/tmt.env}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 umask 077
+_TMP_ENV=""
+trap '[[ -n "$_TMP_ENV" ]] && rm -f "$_TMP_ENV"' EXIT
 
-# write_tmt_env USER PASSWORD: both lines into a temp file beside ENV_FILE, mode 600,
-# flushed, then renamed over ENV_FILE in one step (readers see the old file or the new
-# one, never half of it).
+# write_tmt_env USER PASSWORD: both lines into a temp file beside ENV_FILE (mode 600),
+# read back and compared, flushed, then renamed over ENV_FILE in one step (readers see the
+# old file or the new one, never half of it). Values only pass through bash builtins.
 write_tmt_env() {
-  local dir tmp
+  local dir line got_user="" got_pass="" n=0
   dir="$(dirname "$ENV_FILE")"
-  mkdir -p "$dir" && chmod 700 "$dir"
-  tmp="$(mktemp "$dir/.tmt.env.XXXXXX")"
-  chmod 600 "$tmp"
-  printf 'TMT_USER=%s\nTMT_PASSWORD=%s\n' "$1" "$2" > "$tmp"
-  sync "$tmp" 2>/dev/null || sync
-  mv -f "$tmp" "$ENV_FILE"
+  [[ -d "$dir" ]] || mkdir -m 700 -p "$dir"
+  _TMP_ENV="$(mktemp "$dir/.tmt.env.XXXXXX")"
+  chmod 600 "$_TMP_ENV"
+  printf 'TMT_USER=%s\nTMT_PASSWORD=%s\n' "$1" "$2" > "$_TMP_ENV"
+  while IFS= read -r line; do
+    n=$((n + 1))
+    case "$line" in
+      TMT_USER=*) got_user="${line#TMT_USER=}" ;;
+      TMT_PASSWORD=*) got_pass="${line#TMT_PASSWORD=}" ;;
+    esac
+  done < "$_TMP_ENV"
+  if (( n != 2 )) || [[ "$got_user" != "$1" || "$got_pass" != "$2" ]]; then
+    warn "the temp file didn't read back as written; nothing was changed"
+    exit 1
+  fi
+  sync "$_TMP_ENV" 2>/dev/null || sync
+  mv -f "$_TMP_ENV" "$ENV_FILE"
+  _TMP_ENV=""
+  sync "$dir" 2>/dev/null || sync
   WRITTEN_ENV+=(TMT_USER TMT_PASSWORD)
   printf '  %s✓ wrote%s TMT_USER and TMT_PASSWORD → %s (mode 600)\n' "$GREEN" "$RESET" "$ENV_FILE"
 }
 
-# ask_required KEY "Prompt": hidden entry, repeated until something is typed (or a stored
-# value is kept with Enter). Stops the wizard, writing nothing, if input ends (Ctrl-D).
+# ask_required KEY "Prompt": hidden entry, kept exactly as typed (spaces included), repeated
+# until something is typed; Enter alone keeps a stored value. Stops the wizard, writing
+# nothing, after three empty tries or when input ends (Ctrl-D).
 ask_required() {
-  local tries=0
+  local key="$1" prompt="$2" current input tries=0
+  current=$(_existing "$key" || true)
   while true; do
-    ask_secret "$1" "$2"
-    [[ -n "${!1}" ]] && return 0
+    if [[ -n "$current" ]]; then
+      printf '  %s%s%s %s[Enter keeps current]%s ' "$BOLD" "$prompt" "$RESET" "$DIM" "$RESET"
+    else
+      printf '  %s%s%s ' "$BOLD" "$prompt" "$RESET"
+    fi
+    input=""
+    IFS= read -rs input || true
+    printf '\n'
+    [[ -z "$input" && -n "$current" ]] && input="$current"
+    if [[ -n "$input" ]]; then
+      printf -v "$key" '%s' "$input"
+      return 0
+    fi
     tries=$((tries + 1))
     if (( tries >= 3 )) || ! [[ -t 0 ]]; then
       warn "nothing entered; stopping without writing anything. Re-run when ready."
@@ -286,9 +317,9 @@ printf '  %s\n' "$check_output"
 printf '\n'
 case "$check_status" in
   0) say "${GREEN}Login works.${RESET} Tell Claude \"TMT login stored\" (nothing more)." ;;
-  1) warn "TMT refused the login. Re-run the wizard and retype both values"
+  1) warn "TMT refused the login. Re-run the wizard and retype both values."
      SKIPPED+=("re-run: bash scripts/tmt_login_wizard.sh (TMT refused the login)") ;;
-  *) warn "The check couldn't finish (file or network problem; see the line above)."
+  *) warn "The check couldn't finish (see the line above)."
      SKIPPED+=("re-run the check: python3 scripts/tmt_login_check.py") ;;
 esac
 pause "Press Enter to finish."
