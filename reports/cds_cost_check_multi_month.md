@@ -41,7 +41,7 @@ change its costing, so re-run the check before a large campaign.
 
 ## 2. Raw GRIB archive move: done
 
-`astro archive-raw` (C7, D64, runbook §10). Run from the worktree `/root/wt-K6` in tmux
+`astro archive-raw`, the archive command built in roadmap C7 (decision D64, runbook §10). Run from the worktree `/root/wt-K6` in tmux
 `k6-archive`, 2026-12-10 21:15:46 to 2026-12-11 06:42:01 UTC (**9 h 26 min**), one
 process. Log: `/home/astro-seeing/logs/archive_raw.log`. **Exit code 0.**
 
@@ -67,13 +67,23 @@ Result (the run's summary line):
 
 After:
 
-- `astro archive-raw --dry-run`: part 1 shows **0 files**. Part 2 now lists 3
-  measurement files: the global-hour GRIB plus K4's two model-level test files
+- `astro archive-raw --dry-run` (2026-12-11 ~07:00 UTC, exit 0):
+
+  | part | files | GB |
+  |---|---:|---:|
+  | 1. ingested | **0** | 0.00 |
+  | 2. measured | 3 | 0.28 |
+  | 3. other states | 0 | 0.00 |
+  | 4. not in the manifest | 0 | 0.00 |
+
+  Part 2's 3 measurement files are the global-hour GRIB plus the two model-level test
+  files of the model-level test request (roadmap K4)
   (`ml/measure-paranal`, 6.2 MB, and `ml/measure-paranal-zlnsp`, 35 kB, written to
   `/staging` during the run, after its plan was made). They weren't touched; archiving
   them is for a later run.
-- `/staging`: 45 GB used before, **1.9 GB** after (of 147 GB); `/staging/grib` holds only
-  the 3 measurement files.
+- `/staging` (`df -h`, GiB): 45G used before, **1.9G** at ~07:00 UTC after the run (of
+  147G); `/staging/grib` holds only the 3 measurement files. Other sessions write there
+  too, so later readings differ.
 - `/data/astro/raw-archive`: 42 GiB (44.23 GB) in `era5/<kind>/<region>/<period>.grib`.
   Nothing on `/data` was overwritten or deleted (the directory was new).
 
@@ -86,14 +96,18 @@ lines covers one file's copy plus the previous file's store check, so these are 
 | pl/chile (months, 67 MB) | 84 | 2.17 h | 107 s |
 | pl/tibet (half-months, 390 MB) | 92 | 1.83 h | 80 s |
 | pl/paranal (half-months, 8 MB) | 44 | 1.12 h | 93 s |
-| pl TMT boxes | 48 | 0.72 h | 53 s |
-| sl, static, smoke and the rest | 171 | 0.45 h | ≤ 25 s |
+| pl TMT boxes (Mauna Kea, San Pedro Mártir) | 48 | 0.72 h | 53 s |
+| everything else: all sl and static files, pl Haikou and Rongcheng, smoke tests, the measurement | 171 | 0.45 h | ≤ 41 s |
 
 Re-decoding the GRIB for the store check dominates, and its cost follows the number of
 GRIB messages, not the file size: an 8 MB Paranal half-month (52,200 messages) took
 101 s to decode and 0.9 s to compare with its store (timed separately), and a 390 MB
-Tibet half-month (44,544 messages) about 80 s. The copy itself (~110 MB/s to the NAS)
+Tibet half-month (44,544 messages) about 80 s (message counts from eccodes'
+`codes_count_in_file` on the archived copies). The copy itself (~110 MB/s to the NAS)
 is minor. As a planning figure: about **2 ms per GRIB message** checked.
 
-**Uncertain:** the timings above are per-interval, not per-file instrumentation; the
-CT was shared with other sessions (K4, K8, K10b, the forecast) during the run.
+**Uncertain:** the timings above are per-interval, not per-file instrumentation, and the
+2 ms per message figure rests on one separately timed decode plus those intervals, so
+treat it as ±30 %. The CT was shared during the run with other sessions (the model-level
+test request K4, the ESO download K8, the Timau terrain work K10b) and the live
+forecast.
