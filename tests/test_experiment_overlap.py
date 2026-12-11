@@ -25,6 +25,7 @@ from astroseeing.experiments.overlap import (
     cell_cover,
     experiment_settings,
     golden_results,
+    high_ground,
     manifest_records,
     run_box,
     run_experiment,
@@ -385,6 +386,26 @@ def test_golden_results_round_trip_through_the_reproductions_writer(stores, tmp_
     assert all(r.status == "informational" for r in results)
     path = write_golden(tmp_path / "g.json", "exp_overlap", results)
     assert check_golden(path, results) == []
+
+
+def test_high_ground_pools_the_cells_at_or_above_a_height():
+    # Cells at 2000 m (n 2, bias +0.1, RMSE 0.1) and 1500 m (n 6, bias −0.1, RMSE 0.2);
+    # the 100 m cell is left out. Pooled: bias (0.2 − 0.6) / 8 = −0.05;
+    # RMSE sqrt((2·0.01 + 6·0.04) / 8) = sqrt(0.0325) = 0.180278.
+    summary = {
+        "cells": {"a": {"orography_m": 2000.0}, "b": {"orography_m": 1500.0},
+                  "c": {"orography_m": 100.0}},
+        "cases": {"random": {"by_cell": {
+            "a": {"n": 2, "mean_bias": 0.1, "rmse": 0.1, "nan_hours": 0},
+            "b": {"n": 6, "mean_bias": -0.1, "rmse": 0.2, "nan_hours": 0},
+            "c": {"n": 9, "mean_bias": 0.5, "rmse": 0.5, "nan_hours": 0},
+        }}},
+    }  # fmt: skip
+    got = high_ground(summary, 1500.0)
+    assert got["cells"] == 2
+    assert got["cases"]["random"]["n"] == 8
+    assert got["cases"]["random"]["mean_bias"] == pytest.approx(-0.05)
+    assert got["cases"]["random"]["rmse"] == pytest.approx(0.180278, abs=1e-6)
 
 
 # --- the manifest's ids for the stores read ---------------------------------------------

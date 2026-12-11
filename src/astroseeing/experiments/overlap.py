@@ -442,6 +442,24 @@ def summarise_box(run: BoxRun, cases: Sequence[OverlapCase] = CASES) -> dict[str
     }
 
 
+def high_ground(summary: Mapping, min_orography_m: float) -> dict[str, object]:
+    """Bias and RMSE of C − total cloud per case, pooled over the box's cells whose model
+    ground is at or above ``min_orography_m`` (observatories sit on high ground), from
+    the per-cell numbers: bias weighted by hours, RMSE as the root of the weighted mean
+    square."""
+    keys = [k for k, c in summary["cells"].items() if c["orography_m"] >= min_orography_m]
+    cases = {}
+    for label, d in summary["cases"].items():
+        cells = [d["by_cell"][k] for k in keys if d["by_cell"][k]["n"]]
+        n = sum(c["n"] for c in cells)
+        cases[label] = {
+            "n": n,
+            "mean_bias": sum(c["n"] * c["mean_bias"] for c in cells) / n if n else None,
+            "rmse": float(np.sqrt(sum(c["n"] * c["rmse"] ** 2 for c in cells) / n)) if n else None,
+        }
+    return {"min_orography_m": min_orography_m, "cells": len(keys), "cases": cases}
+
+
 def box_agreement(summaries: Mapping[str, Mapping]) -> dict[str, dict[str, dict[float, float]]]:
     """``agreement[case][box][c0]`` from box summaries, the verdict's input."""
     out: dict[str, dict[str, dict[float, float]]] = {}
