@@ -33,7 +33,8 @@ _HEADER = """\
 # (ticket #130, D69 item 8, D114); don't edit by hand. Each entry: the height at the
 # posting nearest the site (metres above the EGM2008 geoid; GLO-30 is a surface model,
 # so it includes buildings and domes), the tile and its SHA-256 as stored on the NAS,
-# the posting read, the site position used (configs/sites.yaml), the published
+# the posting read, the site position used and its source (configs/sites.yaml: the
+# observatory's own position where given, else the paper's), the published
 # elevation and the difference, the Copernicus DEM attribution (RESEARCH §7), the
 # tile's manifest row, and the checkout, settings hash and software that wrote it.
 """
@@ -76,7 +77,7 @@ def load_terrain_settings(path: Path | None = None) -> TerrainSettings:
         entry = known.get(group, {}).get(name)
         if entry is None:
             raise TerrainError(f"site {key!r} is not in configs/sites.yaml")
-        sites.append(Site(key, float(entry["lat"]), float(entry["lon"]), entry.get("elevation")))
+        sites.append(_site(key, entry))
     url = raw["dem"]["url"].rstrip("/")
     return TerrainSettings(
         dem_url=url,
@@ -86,6 +87,21 @@ def load_terrain_settings(path: Path | None = None) -> TerrainSettings:
         flag_published_difference_m=float(raw["flag_published_difference_m"]),
         sites=tuple(sites),
     )
+
+
+def _site(key: str, entry: dict) -> Site:
+    """A site at its observatory's own position and elevation where ``configs/sites.yaml``
+    gives one (``observatory_position``, D121), else at the paper's. The paper's position
+    stays in the entry for reproducing the paper."""
+    obs = entry.get("observatory_position")
+    if obs is None:
+        return Site(key, float(entry["lat"]), float(entry["lon"]), entry.get("elevation"))
+    if not obs.get("source"):
+        raise TerrainError(f"site {key!r}: observatory_position has no source")
+    if obs.get("elevation") is None:  # the paper's would compare unlike with unlike
+        raise TerrainError(f"site {key!r}: observatory_position has no elevation")
+    return Site(key, float(obs["lat"]), float(obs["lon"]), float(obs["elevation"]),
+                position_source=str(obs["source"]))  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -153,7 +169,7 @@ def _entry(site: Site, w: HeightWritten, written_by: dict) -> dict:
         "tile": h.tile,
         "sha256": h.sha256,
         "posting": {"row": h.row, "col": h.col, "lat": h.lat, "lon": h.lon},
-        "site_position": {"lat": site.lat, "lon": site.lon},
+        "site_position": {"lat": site.lat, "lon": site.lon, "source": site.position_source},
         "published_m": w.published_m,
         "difference_m": None if w.difference_m is None else round(w.difference_m, 2),
         "attribution": DEM_ATTRIBUTION,

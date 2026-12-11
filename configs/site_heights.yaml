@@ -1,0 +1,394 @@
+# Site heights from Copernicus DEM GLO-30, written by `astro terrain site-heights`
+# (ticket #130, D69 item 8, D114); don't edit by hand. Each entry: the height at the
+# posting nearest the site (metres above the EGM2008 geoid; GLO-30 is a surface model,
+# so it includes buildings and domes), the tile and its SHA-256 as stored on the NAS,
+# the posting read, the site position used and its source (configs/sites.yaml: the
+# observatory's own position where given, else the paper's), the published
+# elevation and the difference, the Copernicus DEM attribution (RESEARCH §7), the
+# tile's manifest row, and the checkout, settings hash and software that wrote it.
+sites:
+  haslebacher2022/paranal:
+    metres: 2636.0247
+    source: glo30
+    tile: Copernicus_DSM_COG_10_S25_00_W071_00_DEM
+    sha256: fbe8f6d1b2c68aeb8ce7032dc0b003e6f3fc0717136cb1d426f7d86465086a0f
+    posting:
+      row: 2261
+      col: 2143
+      lat: -24.628055555555555
+      lon: -70.40472222222222
+    site_position:
+      lat: -24.6279483
+      lon: -70.40479659
+      source: ESO, VLTI array centre (https://www.eso.org/observing/etc/doc/viscalc/vltistations.html);
+        altitude from https://www.eso.org/sci/facilities/paranal/astroclimate/site.html (read 2026-12-11);
+        the forecast's Paranal place (D75)
+    published_m: 2635.43
+    difference_m: 0.59
+    attribution: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space
+      GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+    manifest:
+      terrain_tiles_id: 1
+    written_by:
+      git:
+        commit: 3ac7b76b0fcf789f86ca6b02b3321536bc057407
+        dirty: false
+      config_hash: 75890c7d3000628a5ce549f58229d0c6c82ea911b98c230d7b46e77eb7673e25
+      software:
+        python: 3.13.15
+        astroseeing: 0.1.0
+        numpy: 2.5.3
+  haslebacher2022/la_silla:
+    metres: 2403.079
+    source: glo30
+    tile: Copernicus_DSM_COG_10_S30_00_W071_00_DEM
+    sha256: ef0a6d0e85c43ff51f6ae876c3fab98ff2d8f121163929aa6d50f4ab0252b4aa
+    posting:
+      row: 939
+      col: 966
+      lat: -29.260833333333334
+      lon: -70.73166666666667
+    site_position:
+      lat: -29.2609722
+      lon: -70.7316944
+      source: 'ESO 3.6m telescope overview: 70°43''54.1"W -29°15''39.5"S (WGS84), 2400 m (https://www.eso.org/sci/facilities/lasilla/telescopes/3p6/overview.html,
+        read 2026-12-11)'
+    published_m: 2400.0
+    difference_m: 3.08
+    attribution: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space
+      GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+    manifest:
+      terrain_tiles_id: 2
+    written_by:
+      git:
+        commit: 3ac7b76b0fcf789f86ca6b02b3321536bc057407
+        dirty: false
+      config_hash: bcf98f55c1dfe07d9d6037670f2de76aec3b706cb4f4ca3374da30c88d9ba79a
+      software:
+        python: 3.13.15
+        astroseeing: 0.1.0
+        numpy: 2.5.3
+  haslebacher2022/cerro_tololo:
+    metres: 2208.832
+    source: glo30
+    tile: Copernicus_DSM_COG_10_S31_00_W071_00_DEM
+    sha256: 09b8393e48c97b81401357cdd53f46f40bf62ec0ea0a286408bf2e5774b722dc
+    posting:
+      row: 611
+      col: 697
+      lat: -30.169722222222223
+      lon: -70.80638888888889
+    site_position:
+      lat: -30.1697222
+      lon: -70.8063889
+      source: 'NOIRLab, Cerro Tololo travel page: 30°10''11"S 70°48''23"W, 2,207 m (https://noirlab.edu/public/about/contacts/cerro-tololo/,
+        read 2026-12-11); geodetic, cf. Mamajek 2012 arXiv:1210.1616 Table 3'
+    published_m: 2207.0
+    difference_m: 1.83
+    attribution: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space
+      GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+    manifest:
+      terrain_tiles_id: 3
+    written_by:
+      git:
+        commit: 3ac7b76b0fcf789f86ca6b02b3321536bc057407
+        dirty: false
+      config_hash: 7ce7664394fab37ea3b8ca403d5fab05e46327a2d2f8b26304deff981d589a70
+      software:
+        python: 3.13.15
+        astroseeing: 0.1.0
+        numpy: 2.5.3
+  tmt2009/cerro_armazones:
+    metres: 3062.967
+    source: glo30
+    tile: Copernicus_DSM_COG_10_S25_00_W071_00_DEM
+    sha256: fbe8f6d1b2c68aeb8ce7032dc0b003e6f3fc0717136cb1d426f7d86465086a0f
+    posting:
+      row: 2121
+      col: 2910
+      lat: -24.589166666666667
+      lon: -70.19166666666666
+    site_position:
+      lat: -24.5893
+      lon: -70.1917
+      source: TMT site-testing data, candidate sites table (https://sitedata.tmt.org/Available_data/sites.html,
+        read 2026-12-11)
+    published_m: 3064.0
+    difference_m: -1.03
+    attribution: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space
+      GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+    manifest:
+      terrain_tiles_id: 1
+    written_by:
+      git:
+        commit: 3ac7b76b0fcf789f86ca6b02b3321536bc057407
+        dirty: false
+      config_hash: cd475d6918296799c7a58dbd2f29bfc1dea7c5e62a03c44b3ace1952a0484fe8
+      software:
+        python: 3.13.15
+        astroseeing: 0.1.0
+        numpy: 2.5.3
+  tmt2009/cerro_tolar:
+    metres: 2287.9907
+    source: glo30
+    tile: Copernicus_DSM_COG_10_S22_00_W071_00_DEM
+    sha256: 0d7c6ea75cdb186a05691eae6c827f0d9ca142ed3507144fb52598940a21f36c
+    posting:
+      row: 3470
+      col: 3241
+      lat: -21.96388888888889
+      lon: -70.09972222222223
+    site_position:
+      lat: -21.9639
+      lon: -70.0997
+      source: null
+    published_m: 2290
+    difference_m: -2.01
+    attribution: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space
+      GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+    manifest:
+      terrain_tiles_id: 4
+    written_by:
+      git:
+        commit: 3ac7b76b0fcf789f86ca6b02b3321536bc057407
+        dirty: false
+      config_hash: 66566eb36805215a7772dbbdf5e33323ce32e7146f2dd294f5fa1e6a977b2a73
+      software:
+        python: 3.13.15
+        astroseeing: 0.1.0
+        numpy: 2.5.3
+  tmt2009/cerro_tolonchar:
+    metres: 4474.595
+    source: glo30
+    tile: Copernicus_DSM_COG_10_S24_00_W068_00_DEM
+    sha256: 9a99455affc9cea8c4ab54c80823a345d060799e5dfc2d7d8687f3ab3886af39
+    posting:
+      row: 3370
+      col: 84
+      lat: -23.93611111111111
+      lon: -67.97666666666667
+    site_position:
+      lat: -23.9361
+      lon: -67.9766
+      source: TMT site-testing data, candidate sites table (https://sitedata.tmt.org/Available_data/sites.html,
+        read 2026-12-11)
+    published_m: 4480.0
+    difference_m: -5.4
+    attribution: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space
+      GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+    manifest:
+      terrain_tiles_id: 5
+    written_by:
+      git:
+        commit: 3ac7b76b0fcf789f86ca6b02b3321536bc057407
+        dirty: false
+      config_hash: ce2974ecd0caadafbc522e032efe967f22f45c8a243c09a678169d2df03eb0de
+      software:
+        python: 3.13.15
+        astroseeing: 0.1.0
+        numpy: 2.5.3
+  tmt2009/san_pedro_martir:
+    metres: 2789.1697
+    source: glo30
+    tile: Copernicus_DSM_COG_10_N31_00_W116_00_DEM
+    sha256: 334d4963f74d90a4ea7965c230580b9c9095081203722e6a0adff5697ddd7989
+    posting:
+      row: 3436
+      col: 1911
+      lat: 31.045555555555556
+      lon: -115.46916666666667
+    site_position:
+      lat: 31.0456
+      lon: -115.4691
+      source: null
+    published_m: 2830
+    difference_m: -40.83
+    attribution: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space
+      GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+    manifest:
+      terrain_tiles_id: 6
+    written_by:
+      git:
+        commit: 3ac7b76b0fcf789f86ca6b02b3321536bc057407
+        dirty: false
+      config_hash: 98b76a3367e044c6ea18607c6523d0153b4d0a3cdcd4aee759e1b561a7b2dfd8
+      software:
+        python: 3.13.15
+        astroseeing: 0.1.0
+        numpy: 2.5.3
+  tmt2009/mauna_kea_13n:
+    metres: 4006.676
+    source: glo30
+    tile: Copernicus_DSM_COG_10_N19_00_W156_00_DEM
+    sha256: a1881be4ef3710ebf3d0e59a7a22e77ca79e2a6a3f51cdbadb74209e0698e00d
+    posting:
+      row: 601
+      col: 1868
+      lat: 19.833055555555557
+      lon: -155.48111111111112
+    site_position:
+      lat: 19.833
+      lon: -155.481
+      source: null
+    published_m: 4050
+    difference_m: -43.32
+    attribution: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space
+      GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+    manifest:
+      terrain_tiles_id: 7
+    written_by:
+      git:
+        commit: 3ac7b76b0fcf789f86ca6b02b3321536bc057407
+        dirty: false
+      config_hash: dc941f86464eba46cdd68325da3c84f8e5d53207d97dd17bb80c49c90af86c66
+      software:
+        python: 3.13.15
+        astroseeing: 0.1.0
+        numpy: 2.5.3
+  bi2023/ali:
+    metres: 5046.5513
+    source: glo30
+    tile: Copernicus_DSM_COG_10_N32_00_E080_00_DEM
+    sha256: 7c34f27fc25829d90b74931aa392449c8858cedff6796fcaa7e44d29b36c265b
+    posting:
+      row: 2425
+      col: 93
+      lat: 32.326388888888886
+      lon: 80.02583333333334
+    site_position:
+      lat: 32.32635
+      lon: 80.02595
+      source: 'Hickson et al. 2020, MNRAS, doi:10.1093/mnras/staa1101, §2: Site A1 (80.02595 E, +32.32635
+        N), 5100 m (arXiv:1910.02128 pp. 1-2, read 2026-12-11)'
+    published_m: 5100.0
+    difference_m: -53.45
+    attribution: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space
+      GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+    manifest:
+      terrain_tiles_id: 8
+    written_by:
+      git:
+        commit: 3ac7b76b0fcf789f86ca6b02b3321536bc057407
+        dirty: false
+      config_hash: 88db894d0cffbd664ff903f9c49bf50366b81046dea7051c383f70a5fe191d11
+      software:
+        python: 3.13.15
+        astroseeing: 0.1.0
+        numpy: 2.5.3
+  bi2023/daocheng:
+    metres: 4743.1846
+    source: glo30
+    tile: Copernicus_DSM_COG_10_N29_00_E100_00_DEM
+    sha256: 800fc61955fe5feda1e7f8a99d3875f612d05cb02e211f3445619b048ef88d7b
+    posting:
+      row: 3215
+      col: 392
+      lat: 29.106944444444444
+      lon: 100.10888888888888
+    site_position:
+      lat: 29.107
+      lon: 100.109
+      source: Feng et al. 2020, RAA 20, 080, Table 2 (arXiv:2001.11378 p. 4, read 2026-12-11)
+    published_m: 4750.0
+    difference_m: -6.82
+    attribution: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space
+      GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+    manifest:
+      terrain_tiles_id: 9
+    written_by:
+      git:
+        commit: 3ac7b76b0fcf789f86ca6b02b3321536bc057407
+        dirty: false
+      config_hash: fe66cf3ee8ed0247635355ec3c44abfc9d350343b4715ae6ae66c9b17667d644
+      software:
+        python: 3.13.15
+        astroseeing: 0.1.0
+        numpy: 2.5.3
+  bi2023/muztagh_ata:
+    metres: 4527.628
+    source: glo30
+    tile: Copernicus_DSM_COG_10_N38_00_E074_00_DEM
+    sha256: e1732e45ed5f2b8777a73cd06fe31ae8ae969ff628cb97c1056d9c588f258bae
+    posting:
+      row: 2412
+      col: 3229
+      lat: 38.33
+      lon: 74.89694444444444
+    site_position:
+      lat: 38.33
+      lon: 74.897
+      source: Feng et al. 2020, RAA 20, 080, Table 2 (arXiv:2001.11378 p. 4, read 2026-12-11)
+    published_m: 4526.0
+    difference_m: 1.63
+    attribution: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space
+      GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+    manifest:
+      terrain_tiles_id: 10
+    written_by:
+      git:
+        commit: 3ac7b76b0fcf789f86ca6b02b3321536bc057407
+        dirty: false
+      config_hash: ad8f25aae63f8e078bdd3c788962c70bda59b923904f14e89554b5befbcd3657
+      software:
+        python: 3.13.15
+        astroseeing: 0.1.0
+        numpy: 2.5.3
+  bi2023/lenghu:
+    metres: 4211.8975
+    source: glo30
+    tile: Copernicus_DSM_COG_10_N38_00_E093_00_DEM
+    sha256: 87ee086a3aa794ddcb135336571ae1a20cdfd446395fecdf43c83d78c1a53398
+    posting:
+      row: 1416
+      col: 3226
+      lat: 38.60666666666667
+      lon: 93.89611111111111
+    site_position:
+      lat: 38.6068
+      lon: 93.8961
+      source: Deng et al. 2021, Nature 596, 353, Methods, Geographic information (https://www.nature.com/articles/s41586-021-03711-z
+        and https://pmc.ncbi.nlm.nih.gov/articles/PMC8373612, read 2026-12-11)
+    published_m: 4200.0
+    difference_m: 11.9
+    attribution: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space
+      GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+    manifest:
+      terrain_tiles_id: 11
+    written_by:
+      git:
+        commit: 3ac7b76b0fcf789f86ca6b02b3321536bc057407
+        dirty: false
+      config_hash: c61f3919b102018e57afc0d7f72e659f8df6c121ecb77f21b347a9fd2027c4c2
+      software:
+        python: 3.13.15
+        astroseeing: 0.1.0
+        numpy: 2.5.3
+  priyatikanto2026/timau:
+    metres: 1316.9056
+    source: glo30
+    tile: Copernicus_DSM_COG_10_S10_00_E123_00_DEM
+    sha256: d4a880fe52a40f0016b3b4deb95f8af5ebb25f52b99046bf49353e23847c2a90
+    posting:
+      row: 2150
+      col: 3410
+      lat: -9.597222222222221
+      lon: 123.94722222222222
+    site_position:
+      lat: -9.5971
+      lon: 123.9472
+      source: null
+    published_m: 1300
+    difference_m: 16.91
+    attribution: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space
+      GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+    manifest:
+      terrain_tiles_id: 12
+    written_by:
+      git:
+        commit: 3ac7b76b0fcf789f86ca6b02b3321536bc057407
+        dirty: false
+      config_hash: 3ec443ea9bacd49c9159655fd8d6f0a99836fb580d4a0bc8c3708a0dba48060d
+      software:
+        python: 3.13.15
+        astroseeing: 0.1.0
+        numpy: 2.5.3
