@@ -193,7 +193,40 @@ SAN_PEDRO_MARTIR = SiteSetup(
     hours=HourGrid(utc_hours=tuple(range(2, 15))),
 )
 
-SITES: tuple[SiteSetup, ...] = (PARANAL, MAUNA_KEA, SAN_PEDRO_MARTIR)
+#: La Silla (Table 1: −29.25, −70.73; nearest grid point (−29.25, −70.75)) and Cerro
+#: Tololo (Table 1: −30.17, −70.80; nearest grid point (−30.25, −70.75)), Table 4 start
+#: level 825 hPa at both. On the Chile box's stores (D31, D58), January 2006 to December
+#: 2007, the period the TMT sites use, on that box's Night window: UTC 23–11, i.e. hours
+#: 0–11 and 23 of every calendar day. Both codes get the same hours (ticket #115, D103a).
+CHILE_HOURS = HourGrid(utc_hours=(*range(12), 23))
+
+LA_SILLA = SiteSetup(
+    site="la_silla",
+    lat=-29.25,
+    lon=-70.73,
+    region="chile",
+    static_region="chile",
+    start_level_hpa=825.0,
+    first_month="2006-01",
+    last_month="2007-12",
+    hours=CHILE_HOURS,
+)
+
+CERRO_TOLOLO = SiteSetup(
+    site="cerro_tololo",
+    lat=-30.17,
+    lon=-70.80,
+    region="chile",
+    static_region="chile",
+    start_level_hpa=825.0,
+    first_month="2006-01",
+    last_month="2007-12",
+    hours=CHILE_HOURS,
+)
+
+SITES: tuple[SiteSetup, ...] = (
+    PARANAL, MAUNA_KEA, SAN_PEDRO_MARTIR, LA_SILLA, CERRO_TOLOLO,
+)  # fmt: skip
 
 
 def month_list(first: str, last: str) -> list[str]:
@@ -368,9 +401,20 @@ def _statistic_label(hours: HourGrid) -> str:
     if hours == HourGrid():
         return "mean seeing over all hours of the month"
     h = sorted(hours.utc_hours)
-    if h != list(range(h[0], h[-1] + 1)) or hours.day_step != 1:
-        raise ValueError(f"no label for the hour grid {hours.settings()}")
-    return f"mean seeing over the stored UTC hours {h[0]:02d}–{h[-1]:02d} of every day of the month"
+    if hours.day_step == 1 and h == list(range(h[0], h[-1] + 1)):
+        span = f"{h[0]:02d}–{h[-1]:02d}"
+        return f"mean seeing over the stored UTC hours {span} of every day of the month"
+    # A window across midnight, e.g. 23–11: hours 0…b (b < 12) and a…23 (a ≥ 12), with
+    # nothing between. Any other set (such as one starting before noon) gets no label.
+    low = [x for x in h if x < 12]
+    high = [x for x in h if x >= 12]
+    if (hours.day_step == 1 and low and high and low == list(range(0, low[-1] + 1))
+            and high == list(range(high[0], 24))):  # fmt: skip
+        return (
+            f"mean seeing over the stored UTC hours {high[0]:02d}–{low[-1]:02d}, across "
+            "midnight, of every day of the month"
+        )
+    raise ValueError(f"no label for the hour grid {hours.settings()}")
 
 
 def _count(qc: dict[str, dict[str, int]], name: str) -> int:
@@ -786,6 +830,9 @@ def level_results(
 
 
 __all__ = [
+    "CERRO_TOLOLO",
+    "CHILE_HOURS",
+    "LA_SILLA",
     "LEVEL_SITES",
     "LEVEL_TOLERANCE",
     "LEVEL_VARIANTS_ADDED",
