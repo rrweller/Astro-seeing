@@ -101,10 +101,16 @@ TEST_SITE = LevelSite(
 )
 
 
-def _store(root: Path, site: LevelSite, hpa_per_hour) -> Path:
+def _store(root: Path, site: LevelSite, hpa_per_hour, name: str | None = None) -> Path:
     times = hourly(f"{site.period[0]}T00:00", len(hpa_per_hour))
+    first, last = (d.replace("-", "") for d in site.period)
     return write_point_store(
-        root / "era5" / "sl_timeseries" / SP_GROUP / site.site / "sp_test.zarr",
+        root
+        / "era5"
+        / "sl_timeseries"
+        / SP_GROUP
+        / site.site
+        / (name or f"sp_{first}-{last}.zarr"),
         times=times,
         values=np.asarray(hpa_per_hour, float) * 100.0,
         point=site.era5_point,
@@ -131,7 +137,7 @@ def test_each_site_gets_a_gating_level_and_the_informational_checks(tmp_path):
     assert meets_target(gate) is True
     assert gate.settings["era5_point"] == {"lon": -155.5, "lat": 19.75}
     assert [i["store"] for i in gate.inputs] == [
-        "era5/sl_timeseries/haslebacher2022/testsite/sp_test.zarr"
+        "era5/sl_timeseries/haslebacher2022/testsite/sp_20010101-20010102.zarr"
     ]
 
     code = by["table4_level_code_period"]
@@ -161,6 +167,26 @@ def test_a_site_whose_tables_agree_and_with_no_code_period_gets_only_the_gating_
     results = level_results([site], data_root=tmp_path)
 
     assert [(r.variant, r.status) for r in results] == [("table4_level", "gating")]
+
+
+def test_only_the_store_for_the_sites_period_is_read(tmp_path):
+    # Another fetch may leave a shorter store for some of the same hours in the site's
+    # directory (K10a's check month did at Paranal); it must not be read twice.
+    _store(tmp_path, TEST_SITE, [790.0] * 24 + [786.0] * 24)
+    _store(tmp_path, TEST_SITE, [500.0] * 24, name="sp_20010101-20010101.zarr")
+
+    gate = next(r for r in level_results([TEST_SITE], data_root=tmp_path) if r.status == "gating")
+
+    assert gate.statistics["mean_sp_hpa"] == pytest.approx(788.0)
+    assert [i["store"] for i in gate.inputs] == [
+        "era5/sl_timeseries/haslebacher2022/testsite/sp_20010101-20010102.zarr"
+    ]
+
+
+def test_a_site_without_its_store_is_refused(tmp_path):
+    _store(tmp_path, TEST_SITE, [790.0] * 24, name="sp_20010101-20010101.zarr")
+    with pytest.raises(FileNotFoundError, match=r"sp_20010101-20010102\.zarr"):
+        level_results([TEST_SITE], data_root=tmp_path)
 
 
 def test_a_missing_hour_is_refused_by_the_reader(tmp_path):

@@ -619,11 +619,14 @@ SP_GROUP = "haslebacher2022"  # era5/sl_timeseries/<group>/<site>/sp_*.zarr (D62
 
 
 def sp_stores(site: LevelSite, data_root: Path) -> list[Path]:
-    """The site's surface-pressure point stores."""
-    stores = sorted((data_root / "era5" / "sl_timeseries" / SP_GROUP / site.site).glob("sp_*.zarr"))
-    if not stores:
-        raise FileNotFoundError(f"no surface-pressure store for {site.site!r}")
-    return stores
+    """The site's one surface-pressure store for its whole period, named as the point
+    fetch names it (``sp_<first>-<last>.zarr``, D62). Only that store is read: another
+    fetch may leave shorter stores for some of the same hours in the directory."""
+    first, last = (d.replace("-", "") for d in site.period)
+    path = data_root / "era5" / "sl_timeseries" / SP_GROUP / site.site / f"sp_{first}-{last}.zarr"
+    if not path.is_dir():
+        raise FileNotFoundError(f"no surface-pressure store {path}")
+    return [path]
 
 
 def _days(first: str, last: str) -> tuple[np.datetime64, np.datetime64]:
