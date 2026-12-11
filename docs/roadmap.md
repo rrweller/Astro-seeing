@@ -35,7 +35,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 - `K9d` · **blocked** · CT · Osborn & Sarazin at Paranal: the agreed emulation · [#112](https://github.com/rrweller/Astro-seeing/issues/112)
 
 
-- `K9g` · **ready** · CT · Haslebacher (c): the written account · [#115](https://github.com/rrweller/Astro-seeing/issues/115)
+- `K9g` · **in-progress** · CT · Haslebacher (c): the written account · [#115](https://github.com/rrweller/Astro-seeing/issues/115)
 
 - `K10b` · **needs-you** · CT · GLO-30 tiles and site heights for the experiment sites · needs you: choose how to fix five Chile site positions (heights 90–370 m low), PR [#185](https://github.com/rrweller/Astro-seeing/pull/185) · [#137](https://github.com/rrweller/Astro-seeing/issues/137)
 
@@ -149,7 +149,7 @@ flowchart LR
   %% ---
   class K9d blocked
   %% ---
-  class K9g ready
+  class K9g in-progress
   %% ---
   class K10b needs-you
   %% ---
