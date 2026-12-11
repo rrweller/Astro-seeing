@@ -24,7 +24,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K7` · **in-progress** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · ticket: none yet
 
-- `K9c` · **ready** · CT · Bi at 7 sites: one variant judged across all sites · [#111](https://github.com/rrweller/Astro-seeing/issues/111)
+- `K9c` · **in-progress** · CT · Bi at 7 sites: one variant judged across all sites · [#111](https://github.com/rrweller/Astro-seeing/issues/111)
 
 - `K9d` · **blocked** · CT · Osborn & Sarazin at Paranal: the agreed emulation · [#112](https://github.com/rrweller/Astro-seeing/issues/112)
 
@@ -119,7 +119,7 @@ flowchart LR
   %% ---
   class K7 in-progress
   %% ---
-  class K9c ready
+  class K9c in-progress
   %% ---
   class K9d blocked
   %% ---
