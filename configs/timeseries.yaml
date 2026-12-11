@@ -16,9 +16,9 @@ surface_pressure_points:
   sites: haslebacher2022  # a group in configs/sites.yaml; points from its era5_point
   start: 1979-01-01  # Haslebacher et al.'s ERA5 period (D27)
   end: 2020-12-31
-  # Calendar years per request. 42 = one request per site; whether the CDS takes 42
-  # hourly years in one request is untested (D57 item 4). If it refuses or truncates
-  # it, replan with `astro fetch-sp --replan --chunk-years 1`.
+  # Calendar years per request. 42 = one request per site (D57 item 4); the CDS takes
+  # it (D134). If it ever refuses or truncates one, replan with
+  # `astro fetch-sp --replan --chunk-years 1`.
   chunk_years: 42
   # Under $ASTRO_DATA_ROOT: <store_dir>/<group>/<site>/<short_name>_<start>-<end>.zarr
   store_dir: era5/sl_timeseries
@@ -37,10 +37,10 @@ point_groups:
 
 # The Chile validation area's surface fields for 2021–2025 (D59 item 5, D69 item 4;
 # fetched on the CT by K10a, #136). One variable per setting and per request. CDS names
-# checked on the live request form (2026-12-10). The NetCDF names (`short_name`) follow
-# the CT's 2026-09 test (RESEARCH §7); the units strings are ERA5's usual ones and are
-# NOT yet confirmed for this product: K10a's first request checks both, and a mismatch is
-# refused before anything is stored (fix the setting, then `--retry-failed`).
+# checked on the live request form (2026-12-10). The NetCDF names (`short_name`) and units
+# strings were confirmed by K10a's first request of each variable on 2026-12-10 (D120):
+# sp `Pa`, t2m `K`, tcc `(0 - 1)`, blh `m`. A mismatch is still refused before anything is
+# stored (fix the setting, then `--retry-failed`).
 # chunk_years 5 = one request per point (43,824 hours); `--replan --chunk-years 1` if the
 # CDS refuses it.
 chile_surface_pressure:
@@ -92,4 +92,58 @@ chile_boundary_layer_height:
   start: 2021-01-01
   end: 2025-12-31
   chunk_years: 5
+  store_dir: era5/sl_timeseries
+
+# --- K10a's check month (ticket #136 step 3, D120) --------------------------------------
+# The four variables above for 2017-06 at Paranal's nearest grid point (its era5_point,
+# W070.50_S24.75), to compare hour by hour with the gridded Paranal single-level store
+# (era5/sl/paranal, 2016-04 to 2018-01). Run with `--sites paranal`: the group has 8 sites.
+# Stores: era5/sl_timeseries/haslebacher2022/paranal/<short>_20170601-20170630.zarr.
+check_month_surface_pressure:
+  dataset: reanalysis-era5-single-levels-timeseries
+  variable: surface_pressure
+  short_name: sp
+  units: Pa
+  data_format: netcdf
+  sites: haslebacher2022
+  start: 2017-06-01
+  end: 2017-06-30
+  chunk_years: 1
+  store_dir: era5/sl_timeseries
+
+check_month_2m_temperature:
+  dataset: reanalysis-era5-single-levels-timeseries
+  variable: 2m_temperature
+  short_name: t2m
+  units: K
+  data_format: netcdf
+  sites: haslebacher2022
+  start: 2017-06-01
+  end: 2017-06-30
+  chunk_years: 1
+  store_dir: era5/sl_timeseries
+
+check_month_total_cloud:
+  dataset: reanalysis-era5-single-levels-timeseries
+  variable: total_cloud_cover
+  short_name: tcc
+  units: (0 - 1)
+  data_format: netcdf
+  sites: haslebacher2022
+  start: 2017-06-01
+  end: 2017-06-30
+  chunk_years: 1
+  store_dir: era5/sl_timeseries
+  valid_range: [0.0, 1.0]
+
+check_month_boundary_layer_height:
+  dataset: reanalysis-era5-single-levels-timeseries
+  variable: boundary_layer_height
+  short_name: blh
+  units: m
+  data_format: netcdf
+  sites: haslebacher2022
+  start: 2017-06-01
+  end: 2017-06-30
+  chunk_years: 1
   store_dir: era5/sl_timeseries

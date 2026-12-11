@@ -279,6 +279,13 @@ whether the job waited behind, or alongside, a pressure- or single-level job (wh
 ERA5 complete shares the one-job slot is one of #16's questions; the gate assumes it
 does).
 
+**Ran on 2026-12-10/11 (D137, `reports/k4_model_level_test.md`):** both requests were
+accepted and verified (waits 5 h 12 min and 3 h 40 min, runs 2 min (request 1a) and 14 s (1b),
+1,350 bytes a field). Until the live checkout has C26's model-level verify (it can't be
+pulled before F1's run ends, D92 item 7), run step 5's loop from a worktree of `dev`
+instead of starting `astro-boxes` (a template; K4 used session `k4-boxes` and `logs/run_boxes_k4.log`):
+`tmux new -d -s ml-boxes "cd <worktree> && bash scripts/run_boxes.sh >> <worktree>/logs/run_boxes_ml.log 2>&1"`.
+
 ## 8. Forecast page: web server, tick timer and deploy (F1-13, ticket #62; D52, D83)
 
 The page is served by nginx (conda-forge) on LAN port 8350, as a throwaway systemd
@@ -398,11 +405,15 @@ verification expects) and `named` (the whole year × month × day product, what 
 checks against the limit). The verdict line says which one the CDS charged.
 
 If it exits 0 with the verdict "counts the non-existent dates" or "counts only the real
-dates", the check has passed. Set `request.default_months_per_request.sl` to 3 in
-`configs/era5.yaml` in the report PR (Riley, 2026-11-27; D63). Any other result goes to
-Riley first. Until then `plan-area` plans single levels monthly unless `--months` asks
-for more (at most `request.max_months_per_request`: 3 for single levels, 1 for
-pressure levels).
+dates", the check has passed, and `request.default_months_per_request.sl` stays 3 in
+`configs/era5.yaml` (Riley, 2026-11-27; D63 item 7). Any other result goes to Riley
+first, and single levels go back to monthly (`--months 1`) until he answers.
+
+**Done 2026-12-10 (K6, D136):** exit 0, "counts only the real dates"
+(`reports/cds_cost_check_multi_month.md`). `plan-area` now plans single levels in
+3-month blocks unless `--months` asks for fewer (at most
+`request.max_months_per_request`: 3 for single levels, 1 for pressure levels). Re-run
+the check before a large campaign if the CDS may have changed its costing.
 
 ## 10. Moving the kept raw GRIB to the NAS (C7/K6, ticket #100; D55 item 7, D64)
 
@@ -411,8 +422,8 @@ pressure levels).
 SHA-256 against the manifest, records it, checks the request's Zarr store against the
 GRIB (as `cleanup-raw` does), and only then deletes the `/staging` copy. A store that
 fails the check, or can't be checked, keeps its `/staging` copy (exit code 1). Decoding every GRIB once for
-that check makes the run longer than the copy alone; how much longer isn't measured
-yet (the ingest did the same decoding).
+that check takes most of the run: about 2 ms per GRIB message (measured 2026-12-11;
+`reports/cds_cost_check_multi_month.md` §2).
 Measurement files (state `measured`) are copied too, but their `/staging` copy stays
 unless you add `--delete-measured`. No file content on `/data` is ever overwritten or
 deleted; the only name it removes there is its own temp name, right after the same
