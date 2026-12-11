@@ -286,6 +286,28 @@ pulled before F1's run ends, D92 item 7), run step 5's loop from a worktree of `
 instead of starting `astro-boxes` (a template; K4 used session `k4-boxes` and `logs/run_boxes_k4.log`):
 `tmux new -d -s ml-boxes "cd <worktree> && bash scripts/run_boxes.sh >> <worktree>/logs/run_boxes_ml.log 2>&1"`.
 
+### 7.2 A global request: the first pilot request (roadmap K7, D55 item 8, D138)
+
+`plan-area` takes validation areas only, so the global pressure-level request for
+2023-06-01 to 06-16 (55,680 fields, ~104 GB, under the 60,000 limit) was planned with the
+library planner (`plan_requests("pl", "global", ..., area=None, granularity="month")`;
+key `pl/global/2023-06-01_2023-06-16`). While the live checkout lags `dev` (D92 item 7),
+run the loop from a worktree, as in 7.1.
+
+Ingest stores a global request as a `global-cells` store
+(`/data/astro/era5/pl/global/<period>.zarr`): only the land + 1 km buffer cells of
+`static/landmask/era5_0p25_cells_v1.zarr` (366,604 of 1,038,240), with values NaN where the
+night rule (Sun below −12° at some minute of the hour's window) drops them, every drop
+counted in the store's `qc`. It reads, writes and reads back one variable for one day at a
+time (~1 GB at 29 levels), so memory stays at a few GB. `astro cleanup-raw` compares the store
+with the GRIB the same way, slice by slice, before deleting the raw file.
+
+```bash
+pixi run astro verify          # ~7 ms a global field to decode
+pixi run astro ingest          # writes the store, checks every slice, renames, checks again
+pixi run astro cleanup-raw     # re-checks the store against the GRIB, then deletes the GRIB
+```
+
 ## 8. Forecast page: web server, tick timer and deploy (F1-13, ticket #62; D52, D83)
 
 The page is served by nginx (conda-forge) on LAN port 8350, as a throwaway systemd
@@ -454,3 +476,24 @@ deleted by the code. Remove them by hand once no run is active. If the final fil
 exists and has the same size, the temp name may be a second name of the same file
 (a crash right after the hard link); removing it leaves the final file intact.
 
+
+## 11. TMT site-testing login (K3, ticket #14)
+
+TMT's DIMM/MASS database (sitedata.tmt.org) needs a free account; TMT assigns the
+password. Only Riley types it, in his own terminal on the CT:
+
+```bash
+cd /home/astro-seeing && bash scripts/tmt_login_wizard.sh   # register, store, check
+python3 scripts/tmt_login_check.py                           # check again later
+```
+
+The wizard writes `/root/.config/astro/tmt.env` (mode 600, both lines in one rename) as
+raw `TMT_USER=` and `TMT_PASSWORD=` lines: everything after the first `=` is the value,
+with no shell quoting, so read it with `read_env` in `scripts/tmt_login_check.py`, never
+`source` it. The check makes one HTTP Basic-auth request to TMT's data page and prints
+only the result and the HTTP status (exit 0 login accepted, 1 refused, 2 no usable file,
+a network problem or an unexpected answer). It never follows a redirect, so the login is
+only ever sent to that page. Nothing prints, logs or commits the values. Both run with the
+system `python3` on purpose (standard library only, no pixi environment needed). Usage terms (D36, re-read 2026-12-11 on
+sitedata.tmt.org/usage.html): cite Schöck et al. 2009, PASP 121, 384; emailing TMT about
+publications is voluntary.
