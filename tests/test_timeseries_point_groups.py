@@ -400,6 +400,32 @@ def test_the_check_month_settings_match_the_chile_ones_for_june_2017_at_paranal(
         assert (c.dataset, c.variable, c.short_name, c.units, c.valid_range) == (
             chile.dataset, variable, short, units, chile.valid_range)  # fmt: skip
         assert (c.start, c.end) == (dt.date(2017, 6, 1), dt.date(2017, 6, 30))
-        assert c.sites == "haslebacher2022"
-        paranal = [p for p in group_points(c) if p.site == "paranal"]
-        assert [(p.lon, p.lat) for p in paranal] == [(-70.5, -24.75)]
+        # One point, filed in the Chile tree beside the 2021-2025 stores (D120a), not in
+        # K5's Haslebacher folder, whose readers glob it.
+        (p,) = group_points(c)
+        assert (p.group, p.site, p.lon, p.lat) == ("chile", "W070.50_S24.75", -70.5, -24.75)
+        assert p.serves == ("haslebacher2022/paranal",)
+
+
+def test_a_nearest_point_group_takes_each_sites_era5_point_and_files_under_its_store_group(
+    tmp_path,
+):
+    """D120a: a check-month run with no --sites fetches only Paranal's nearest point and
+    writes it to chile/<point>/, never to the Haslebacher site folder."""
+    _, fake, f = make(tmp_path)
+    cfg = setting("check_month_2m_temperature")
+    f.plan(cfg, group_points(cfg))
+    assert f.run(poll_seconds=0).stored == 1 and len(fake.submitted) == 1
+    assert [r["location"] for _, r in fake.submitted] == [{"longitude": -70.5, "latitude": -24.75}]
+    _, _, attrs = read_point_store(
+        tmp_path / "data/chile/W070.50_S24.75/t2m_20210101-20210103.zarr"
+    )
+    assert attrs["sites"][0]["site"] == "haslebacher2022/paranal"
+    assert not (tmp_path / "data/haslebacher2022").exists()
+
+
+def test_an_unknown_point_group_kind_is_refused():
+    from astroseeing.download.timeseries import points_for_group
+
+    with pytest.raises(ValueError, match="unknown points 'corners'"):
+        points_for_group("g", {"sites": ["haslebacher2022/paranal"], "points": "corners"})

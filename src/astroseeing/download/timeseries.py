@@ -144,14 +144,43 @@ def surrounding_points(group: str, refs: list[str]) -> list[PointSite]:
             for pt in sorted(serves)]  # fmt: skip
 
 
+def nearest_points(group: str, refs: list[str]) -> list[PointSite]:
+    """Each site's ``era5_point`` (else its nearest grid point), each point once, naming
+    every site it serves; sorted like :func:`surrounding_points` (D120a)."""
+    sites_cfg = load_config("sites")
+    serves: dict[tuple[float, float], list[str]] = {}
+    first: dict[tuple[float, float], tuple[float, float]] = {}
+    for ref in refs:
+        sgroup, name = ref.split("/")
+        s = sites_cfg[sgroup][name]
+        lon, lat = s.get("era5_point") or nearest_grid_point(s["lon"], s["lat"])
+        pt = (float(lon), float(lat))
+        serves.setdefault(pt, []).append(ref)
+        first.setdefault(pt, (s["lon"], s["lat"]))
+    return [PointSite(group, point_name(*pt), pt[0], pt[1], *first[pt], tuple(serves[pt]))
+            for pt in sorted(serves)]  # fmt: skip
+
+
+def points_for_group(name: str, spec: dict[str, Any]) -> list[PointSite]:
+    """A point group's points. ``points`` is ``surrounding`` (the corners of each site's
+    cell, D113) or ``nearest`` (each site's nearest point, D120a). Stores and chunk keys go
+    under ``store_group`` when the group gives one, else under the group's own name."""
+    group = spec.get("store_group", name)
+    kind = spec.get("points")
+    if kind == "surrounding":
+        return surrounding_points(group, _site_refs(spec))
+    if kind == "nearest":
+        return nearest_points(group, _site_refs(spec))
+    raise ValueError(f"point group {name}: unknown points {kind!r}")
+
+
 def group_points(cfg: PointFetchConfig) -> list[PointSite]:
     """The points a setting fetches: its site group's nearest points, or its point group's."""
     if cfg.sites is not None:
         return site_points(cfg.sites)
-    spec = load_config("timeseries")["point_groups"][cfg.point_group]
-    if spec.get("points") != "surrounding":
-        raise ValueError(f"point group {cfg.point_group}: unknown points {spec.get('points')!r}")
-    return surrounding_points(cfg.point_group, _site_refs(spec))
+    return points_for_group(
+        cfg.point_group, load_config("timeseries")["point_groups"][cfg.point_group]
+    )
 
 
 # --- verification --------------------------------------------------------------------

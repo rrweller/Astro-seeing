@@ -152,3 +152,37 @@ Every store records its git commit, `dirty` flag, settings hash, `ts_request_ids
   - The other five sites' corrections (0.5–1.3 km) don't cross a grid line by the listed coordinates' margins (the nearest is Tolonchar, about 2.5 km from −68.0°). That is to be rechecked once the positions are settled.
 - **The time-series product equals our gridded ERA5 in one month at one point** (2017-06, Paranal). The 2021–2025 series have no gridded sp, 2t, tcc or blh store to compare against; that gap is why they were fetched. The consistency check uses the 2021–2025 gridded lcc, mcc and hcc, and agrees.
 - **The product's provenance note** says it was converted from GRIB in September 2024, and the product is described as experimental (D62). A later fetch could return a different file; the stores record which file was used.
+
+## Addendum (2026-12-11): the check-month stores moved to the Chile tree (D120a)
+
+The four check-month stores were first written to K5's folder `haslebacher2022/paranal/`, beside K5's 1979–2020 surface-pressure store. That happened because their settings used the `haslebacher2022` site group. K9e found that a glob of that folder then reads hours twice. Riley approved moving them on 2026-12-11.
+
+**Old and new paths:**
+
+| `ts_stores` id | Old path | New path |
+|---|---|---|
+| 89 | `/data/astro/era5/sl_timeseries/haslebacher2022/paranal/sp_20170601-20170630.zarr` | `/data/astro/era5/sl_timeseries/chile/W070.50_S24.75/sp_20170601-20170630.zarr` |
+| 90 | `/data/astro/era5/sl_timeseries/haslebacher2022/paranal/t2m_20170601-20170630.zarr` | `/data/astro/era5/sl_timeseries/chile/W070.50_S24.75/t2m_20170601-20170630.zarr` |
+| 91 | `/data/astro/era5/sl_timeseries/haslebacher2022/paranal/tcc_20170601-20170630.zarr` | `/data/astro/era5/sl_timeseries/chile/W070.50_S24.75/tcc_20170601-20170630.zarr` |
+| 92 | `/data/astro/era5/sl_timeseries/haslebacher2022/paranal/blh_20170601-20170630.zarr` | `/data/astro/era5/sl_timeseries/chile/W070.50_S24.75/blh_20170601-20170630.zarr` |
+
+**How it was done** (`/root/K10a-scratch/move.py`, 2026-12-11 09:26 UTC):
+
+1. The manifest was backed up first (SQLite backup API) to `/root/.local/state/astro-backups/manifest-2026-12-11T092603+0000-before-K10a-D120a-move.sqlite`.
+2. Each store was copied to a hidden temporary folder beside its new path. The copy's files were SHA-256-compared with the original, file by file, and its content hash checked against the manifest's (`self_check_store`). It was then renamed into place and checked again.
+3. The manifest's `ts_stores` and `ts_requests` rows 89–92 were updated in one transaction:
+   - `site_group` changed from `haslebacher2022` to `chile`;
+   - `site` changed from `paranal` to `W070.50_S24.75`;
+   - `path` changed, and the chunk key became `chile/W070.50_S24.75/<short>/20170601-20170630`.
+
+   Each row gained a `store_moved` event in `ts_events`. The new rows were checked against the new folders.
+4. Only then were the four old folders deleted.
+
+`haslebacher2022/paranal/` now holds only K5's `sp_19790101-20201231.zarr`, whose content hash still checks. The content hashes are unchanged (89 `4c45fd22…`, 90 `4fdc7f3a…`, 91 `f4d23488…`, 92 `7061ac45…`).
+
+**What still names the old place:** the stores' bytes were not rewritten. Their internal attributes still say where they were fetched as: `site_group` `haslebacher2022`, `site` `paranal`, and the chunk key in `chunk_files_sha256`. Their raw files on `/staging/timeseries/` keep their `haslebacher2022__paranal__…` names. The `store_moved` events record the mapping.
+
+**The cause, fixed:**
+- The `check_month_*` settings now use a point group `chile_check_month`. Its new kind, `points: nearest`, takes each site's `era5_point`, and its `store_group: chile` files the stores under `chile/<point>/`.
+- A test runs the setting against the fake backend and checks that the store lands in `chile/W070.50_S24.75/` and that nothing is written under `haslebacher2022/`.
+- `astro fetch-points check_month_* --plan-only` now plans nothing: each finds its moved store already recorded.

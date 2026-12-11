@@ -2186,6 +2186,19 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
   6. **Raw files stay on `/staging/timeseries/`** (42 MB), as D134 item 3 has it.
 - **Who:** agent (provisional), within roadmap K10a (Riley's prompt) and D113.
 
+### D120a. K10a's check-month stores moved from K5's Haslebacher folder to the Chile tree, and a `nearest` point-group kind (follows D120 item 2; asked by K9e)
+- **Context:** D120 item 2 fetched the check month with settings on the `haslebacher2022` site group, so the four stores landed in `era5/sl_timeseries/haslebacher2022/paranal/` beside K5's 1979–2020 store (D134). K9e found that a glob of that folder reads hours twice, and fixed its own reader to open files by name.
+- **Options:**
+  - (a) leave the stores where they are, and have every reader open by name;
+  - (b) move them into the Chile tree and fix the settings so that a rerun writes there.
+- **Evidence:** `reports/point_fetch_chile.md` addendum. Each copy was byte-identical to the original and matched the manifest's content hash. K5's store in that folder still checks. With the fix, `--plan-only` plans nothing for the four settings.
+- **Choice:** (b), approved by Riley on 2026-12-11.
+  - The stores are now `chile/W070.50_S24.75/<short>_20170601-20170630.zarr`, next to that point's 2021–2025 stores.
+  - The manifest's `ts_stores` and `ts_requests` rows 89–92 now name group `chile` and point `W070.50_S24.75`, with a `store_moved` event each. The manifest was backed up first.
+  - The stores' bytes, including the attributes that still name `haslebacher2022/paranal`, were not rewritten.
+  - Code: point groups gain `points: nearest` (each site's `era5_point`, else its nearest grid point) and an optional `store_group` (the folder and key group, defaulting to the group's name). The check-month settings use the new point group `chile_check_month` (Paranal, nearest, `store_group: chile`), so no `--sites` is needed and a rerun cannot write to the Haslebacher folder.
+- **Who:** Riley (the move, 2026-12-11); agent (how it was done, and the point-group kind).
+
 ## 2026-12-10 — CT session: the single-level cost check and the raw GRIB archive move (roadmap K6)
 
 ### D136. The CDS charges only the real dates of a months × days request; single levels default to 3-month requests (follows D63 item 7)
