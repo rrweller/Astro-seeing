@@ -166,3 +166,35 @@ def write_static_store(
 def axis(first: float, n: int, step: float = 0.25) -> np.ndarray:
     """``n`` grid values from ``first`` in ``step`` (negative for north → south)."""
     return first + step * np.arange(n)
+
+
+def write_point_store(
+    path: Path,
+    *,
+    times: np.ndarray,
+    values: np.ndarray,
+    point: tuple[float, float],
+    variable: str = "surface_pressure",
+    short_name: str = "sp",
+    units: str = "Pa",
+) -> Path:
+    """A point-fetch store (D62): one grid point (lon, lat) and one variable, float32 on
+    an hourly ``time`` axis, with the attributes ``astro fetch-sp`` writes and the reader
+    looks at."""
+    from astroseeing.ingest.store import Prepared
+    from astroseeing.qc import QCCounts
+
+    t = np.asarray(times, "datetime64[s]").astype(np.int64)
+    prep = Prepared(
+        dims=("time",),
+        coords={"time": (("time",), t)},
+        data={short_name: np.asarray(values, dtype=np.float32)},
+        qc=QCCounts(),
+    )
+    attrs = {
+        "point": {"lon": float(point[0]), "lat": float(point[1])},
+        "variable": variable,
+        "short_name": short_name,
+        "units": units,
+    }
+    return write_store_atomic(Path(path), prep, attrs).path
