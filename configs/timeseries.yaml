@@ -37,6 +37,10 @@ point_groups:
   chile:
     validation_area: chile  # the six sites of configs/validation_areas.yaml
     points: surrounding
+    # Each site at its observatory_position in configs/sites.yaml (D121), else the paper's
+    # position (D120b). Only La Silla's points change: at -29.2610 it is off the -29.25
+    # parallel, so it has four points (two more than at the paper's -29.25).
+    positions: observatory
   # K10a's check month (D120a): Paranal's nearest point only (`points: nearest` takes each
   # site's era5_point), filed in the Chile tree (`store_group`) beside that point's
   # 2021-2025 stores, so K5's Haslebacher folder holds only K5's stores.

@@ -2228,6 +2228,24 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 - **Note:** decided on 2026-12-11, filed under D120's 2026-12-10 heading as its letter.
 - **Who:** Riley (the move, 2026-12-11); agent (how it was done, and the point-group kind).
 
+### D120b. The Chile point group at the observatory positions: La Silla's two more grid points (follows D120 item 5, D121 item 8)
+- **Context:** D121 added each Chile site's `observatory_position` to `configs/sites.yaml` and left the papers' positions unchanged for the reproductions. At ESO's position, La Silla (−70.7317, −29.2610) is off the −29.25° parallel, so the blended estimator needs its four surrounding points. D120 item 5 foresaw W070.75_S29.50 and W070.50_S29.50.
+- **Options:**
+  - (a) the Chile point group places its sites at their observatory positions, a new point-group option `positions: observatory` that falls back to the paper's position where a site has none;
+  - (b) list the two points by hand in the config;
+  - (c) change the surrounding rule for every group.
+- **Evidence:**
+  - At the observatory positions, only La Silla's points change. The other five sites are 2.4–9.6 km from the nearest grid line.
+  - With (a), planning the Chile settings planned exactly the 2 new points and recognised the 20 stored ones.
+  - 8 requests stored (ids 93–100), all checked; addendum in `reports/point_fetch_chile.md`.
+- **Choice: (a).**
+  - It puts the point fetch on the positions D121 chose for the experiment sites' heights (D121 item 8 lists the points). D121 item 5 left K10a's fetch untouched; this follow-up is what changes it, for La Silla only. The points stay derived from the positions, not typed in.
+  - (c) would also move groups that should stay on the papers' positions.
+  - The `nearest` kind keeps `era5_point`, the papers' choice.
+  - The store attribute `sites` keeps the papers' coordinates for every point store, so old and new stores read alike.
+  - `positions` is refused on a `nearest` group and checked for unknown values when the group is read, not only when a site is placed (review).
+- **Who:** agent (provisional), within ticket #136's bound of 24 points and D121 (the observatory positions are Riley's choice).
+
 ## 2026-12-10 — CT session: the single-level cost check and the raw GRIB archive move (roadmap K6)
 
 ### D136. The CDS charges only the real dates of a months × days request; single levels default to 3-month requests (follows D63 item 7)
