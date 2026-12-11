@@ -1,9 +1,10 @@
 # %% [markdown]
-# # Haslebacher et al. 2022 (a): their code vs ours, month by month
+# # Haslebacher et al. 2022: (a) their code vs ours, month by month; (b) Table 4's levels
 #
-# Paranal: ticket #109 (roadmap K9a), D97. Mauna Kea and San Pedro Mártir: ticket #114
-# (roadmap K9f), D102. Spec #107, D19, D28 (a), D57 item 9. Report:
-# `reports/repro_haslebacher2022.md`.
+# (a) Paranal: ticket #109 (roadmap K9a), D97. Mauna Kea and San Pedro Mártir: ticket #114
+# (roadmap K9f), D102. Spec #107, D19, D28 (a), D57 item 9.
+# (b) Table 4's start levels: ticket #113 (roadmap K9e), D28 (b), D57 item 4, D101;
+# section at the end. Report: `reports/repro_haslebacher2022.md`.
 #
 # Their `climxa.ERA5_seeing_calc` (GPL-3.0, `external/haslebacher`, unmodified) and our
 # physics run on identical hourly columns at each site's nearest grid point, on their 28
@@ -45,6 +46,8 @@ write_golden(GOLDEN, PAPER, results)
 # %%
 rows = []
 for r in results:
+    if "month" not in r.settings:
+        continue  # (b)'s results are tabled at the end
     s, t = r.statistics, r.target["mean_seeing"]
     ok = meets_target(r)
     rows.append(
@@ -147,3 +150,53 @@ dz = cols.z_m[off, 0] - cols.orography_m
 print(f"hours {off.size}, z<=orography {by_height.sum()}, p>sp {by_pressure.sum()}")
 print(f"disagree {off.sum()}: sp {sp_hpa[off].min():.3f}–{sp_hpa[off].max():.3f} hPa,")
 print(f"z−orography {dz.min():.3f}–{dz.max():.3f} m; mean sp {sp_hpa.mean():.2f} hPa")
+
+# %% [markdown]
+# ## (b) Table 4's start levels from 1979–2020 ERA5 surface pressure
+#
+# The time-mean surface pressure at each site's nearest grid point (K5's point stores,
+# D134), and the closest of their 28 levels by their code's rule (scanned from 1000 hPa
+# up, first of equally close kept). Gated per site on Table 4's level, exactly.
+
+# %%
+from astroseeing.repro.haslebacher import LEVEL_VARIANT_GRID, LEVEL_VARIANTS_ADDED
+
+level_names = {v.name for v in LEVEL_VARIANT_GRID + LEVEL_VARIANTS_ADDED}
+levels = [r for r in results if r.variant in level_names]
+print("| site | variant | status | hours | mean sp (hPa) | picked | 2nd | margin (hPa) "
+      "| target | match |")  # fmt: skip
+print("|---|---|---|---|---|---|---|---|---|---|")
+for r in levels:
+    s = r.statistics
+    print(
+        f"| {r.site} | {r.variant} | {r.status} | {s['hours']} | {s['mean_sp_hpa']:.2f} "
+        f"| {s['level_hpa']:.0f} ({s['distance_hpa']:.2f}) "
+        f"| {s['second_level_hpa']:.0f} ({s['second_distance_hpa']:.2f}) "
+        f"| {s['margin_hpa']:.2f} | {r.target['level_hpa']:.0f} "
+        f"| {'yes' if meets_target(r) else 'no'} |"
+    )
+gate_b = [r for r in levels if r.status == "gating"]
+print(f"\ngating sites: {len(gate_b)}, matching Table 4: {sum(meets_target(r) for r in gate_b)}")
+for r in levels:
+    print(f"inputs {r.site}/{r.variant}: {r.inputs}")
+
+# %%
+FIG_B = REPO / "reports" / "figures" / "haslebacher2022_levels.png"
+fig, ax = plt.subplots(figsize=(9, 4.5))
+xs = np.arange(len(gate_b))
+for i, r in enumerate(gate_b):
+    s = r.statistics
+    ax.vlines(i, s["min_sp_hpa"], s["max_sp_hpa"], color="0.75", lw=6)
+    ax.plot(i, s["mean_sp_hpa"], "ko", label="mean sp 1979–2020" if i == 0 else None)
+    ax.plot(i, r.target["level_hpa"], "r_", ms=22, mew=2,
+            label="Table 4 level" if i == 0 else None)  # fmt: skip
+for p in (750, 775, 800, 825, 850, 875, 900, 925, 950, 975, 1000):
+    ax.axhline(p, color="0.9", lw=0.8, zorder=0)
+ax.set_xticks(xs, [r.site for r in gate_b], rotation=30, fontsize=8)
+ax.set_ylabel("surface pressure (hPa); grey: hourly range")
+ax.invert_yaxis()
+ax.legend(fontsize=8)
+ax.set_title("Haslebacher et al. 2022 (b): mean ERA5 surface pressure and Table 4's level")
+fig.tight_layout()
+fig.savefig(FIG_B, dpi=120)
+print(f"wrote {FIG_B.relative_to(REPO)}", file=sys.stderr)
