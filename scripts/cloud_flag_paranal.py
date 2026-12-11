@@ -85,7 +85,9 @@ def _concat(rows: list[cf.Rows]) -> cf.Rows:
     )
 
 
-def run(manifest: Path, out: Path, figures: Path | None, write_store: bool) -> int:
+def run(
+    manifest: Path, out: Path, figures: Path | None, write_store: bool, dfa: bool = False
+) -> int:
     db = sqlite3.connect(f"file:{manifest}?mode=ro", uri=True)
     eph, ts = load_ephemeris()
     summary: dict = {"inputs": {}, "files": {}, "radiometer_years": {}, "coverage": {}, "check": {}}
@@ -258,6 +260,17 @@ def run(manifest: Path, out: Path, figures: Path | None, write_store: bool) -> i
         }
     summary["lwp_vs_flag_even"] = lwp
 
+    dfa_nights = None
+    if dfa:
+        dfa_nights = _dfa_nights(db)
+        r1 = {
+            y: flags[(1, y)].labels
+            if (1, y) in flags
+            else np.full(hours_by_year[y].size, cf.NO_DATA)
+            for y in YEARS
+        }
+        r1_all = np.concatenate([r1[y] for y in YEARS])
+        summary["dfa"] = _dfa_summary(dfa_nights, all_hours, all_label, r1_all)
     out.write_text(json.dumps(summary, indent=1, default=float))
     log.info("check (even Nights, combined): %s", check["combined_even"])
     if figures is not None:
@@ -266,11 +279,118 @@ def run(manifest: Path, out: Path, figures: Path | None, write_store: bool) -> i
         if not check["passed"]:
             log.error("check outside %s: no store written (D69 item 2: Riley decides)", CHECK_BAND)
             return 1
-        _write_store(flags, hours_by_year, all_hours, all_label, all_reason, summary, manifest)
+        _write_store(
+            flags, hours_by_year, all_hours, all_label, all_reason, summary, manifest, dfa_nights
+        )
     return 0
 
 
-def _write_store(flags, hours_by_year, all_hours, all_label, all_reason, summary, manifest) -> None:
+IRT_TABLE = "paranal-lhatpro-irt-1"
+#: Kerber et al.'s window: 00:00-08:00 UT of the date after the evening.
+DFA_WINDOW_H = (0, 8)
+
+
+def _dfa_nights(db: sqlite3.Connection) -> dict:
+    """Per Night (evening, ``datetime64[D]``): alpha over 00:00-08:00 UTC of radiometer 1's
+    once-a-second zenith rows, with the samples used and the 300 s box count."""
+    from astroseeing.experiments.dfa import KERBER_SCALES_S, dfa_alpha
+
+    db.row_factory = sqlite3.Row
+    recs = [
+        _record_from_row(r)
+        for r in db.execute(
+            "SELECT * FROM eso_fetches WHERE table_key=? AND purpose='k10c' "
+            "ORDER BY start_utc, fetch_no",
+            (IRT_TABLE,),
+        )
+    ]
+    out = {}
+    for rec in recs:
+        evening = np.datetime64(rec.start.date(), "D")
+        day = (evening + np.timedelta64(1, "D")).astype("datetime64[s]")
+        lo, hi = (
+            day + np.timedelta64(DFA_WINDOW_H[0], "h"),
+            day + np.timedelta64(DFA_WINDOW_H[1], "h"),
+        )
+        s = read_stored(rec).series["sky_temperature"]
+        m = (s.times >= lo) & (s.times < hi)
+        res = dfa_alpha(s.times[m], s.values[m])
+        out[evening] = {
+            "alpha": res.alpha,
+            "samples": int(m.sum()),
+            "boxes_300s": res.boxes[KERBER_SCALES_S[-1]],
+            "sha256": rec.sha256,
+        }
+    return out
+
+
+def _table(pairs) -> dict:
+    """2×2 counts of (DFA clear?, flag clear?) over Nights where both have a value."""
+    keys = {
+        (True, True): "both_clear",
+        (True, False): "dfa_clear_flag_cloudy",
+        (False, True): "dfa_cloudy_flag_clear",
+        (False, False): "both_cloudy",
+    }
+    out = dict.fromkeys(keys.values(), 0)
+    for d, f in pairs:
+        out[keys[(d, f)]] += 1
+    n = sum(out.values())
+    out["nights"] = n
+    out["agreement"] = (out["both_clear"] + out["both_cloudy"]) / n if n else None
+    return out
+
+
+def _dfa_summary(dfa_nights: dict, hours, combined, r1) -> dict:
+    from astroseeing.experiments.dfa import ALPHA_CLEAR
+
+    flag_c = cf.night_status(hours, combined, LON)
+    flag_1 = cf.night_status(hours, r1, LON)
+    alphas = {n: v["alpha"] for n, v in dfa_nights.items() if v["alpha"] is not None}
+    out: dict = {"nights_fetched": len(dfa_nights), "nights_with_alpha": len(alphas)}
+    for name, sel in (
+        ("all", lambda n: True),
+        ("even", lambda n: not cf.odd_night(np.array([n]))[0]),
+    ):
+        a = np.array([v for n, v in alphas.items() if sel(n)])
+        by_year = {}
+        for y in YEARS:
+            ay = np.array(
+                [
+                    v
+                    for n, v in alphas.items()
+                    if sel(n) and (n + np.timedelta64(1, "D")).astype(object).year == y
+                ]
+            )
+            by_year[str(y)] = {
+                "nights": int(ay.size),
+                "share_clear": float((ay < ALPHA_CLEAR).mean()) if ay.size else None,
+            }
+        out[name] = {
+            "nights": int(a.size),
+            "share_clear": float((a < ALPHA_CLEAR).mean()) if a.size else None,
+            "alpha_percentiles_10_25_50_75_90": np.percentile(a, [10, 25, 50, 75, 90]).tolist()
+            if a.size
+            else None,
+            "by_year_of_the_morning": by_year,
+            "vs_combined_flag": _table(
+                (alphas[n] < ALPHA_CLEAR, flag_c[n])
+                for n in alphas
+                if sel(n) and flag_c.get(n) is not None
+            ),
+            "vs_radiometer1_flag": _table(
+                (alphas[n] < ALPHA_CLEAR, flag_1[n])
+                for n in alphas
+                if sel(n) and flag_1.get(n) is not None
+            ),
+        }
+    out["kerber_table1_percentiles_10_25_50_75_90"] = [0.045, 0.050, 0.083, 0.338, 0.561]
+    return out
+
+
+def _write_store(
+    flags, hours_by_year, all_hours, all_label, all_reason, summary, manifest, dfa_nights=None
+) -> None:
     from astroseeing.ingest.store import Prepared, write_store_atomic
     from astroseeing.paths import Paths
     from astroseeing.provenance import provenance
@@ -335,6 +455,7 @@ def _write_store(flags, hours_by_year, all_hours, all_label, all_reason, summary
         },
         "radiometer_years": summary["radiometer_years"],
         "check": summary["check"],
+        "dfa_alpha_by_night": {str(k): v["alpha"] for k, v in sorted((dfa_nights or {}).items())},
         "credit": ESO_CREDIT,
         "licence": "CC-BY-4.0 (ESO data)",
         "provenance": provenance(
@@ -464,12 +585,18 @@ def main() -> int:
     p.add_argument("out", type=Path)
     p.add_argument("--figures", type=Path)
     p.add_argument("--write-store", action="store_true")
+    p.add_argument(
+        "--dfa",
+        action="store_true",
+        help="also run Kerber et al.'s method on radiometer 1's"
+        " once-a-second rows (purpose 'k10c') and compare",
+    )
     a = p.parse_args()
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)sZ %(levelname)s %(name)s: %(message)s"
     )
     logging.getLogger("astroseeing.download.eso").setLevel(logging.ERROR)
-    return run(a.manifest, a.out, a.figures, a.write_store)
+    return run(a.manifest, a.out, a.figures, a.write_store, a.dfa)
 
 
 if __name__ == "__main__":

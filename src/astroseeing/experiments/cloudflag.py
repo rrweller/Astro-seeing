@@ -401,6 +401,28 @@ class CheckResult:
         return self.clear_nights / self.nights if self.nights else None
 
 
+def night_status(
+    hours: np.ndarray,
+    labels: np.ndarray,
+    lon_deg: float,
+    utc_hours: tuple[int, ...] = CHECK_UTC_HOURS,
+) -> dict[np.datetime64, bool | None]:
+    """Per Night (by its evening): True when it has no cloudy hour among ``utc_hours``,
+    False when it has one, None when under half of ``utc_hours`` are labelled. Hours
+    absent from ``hours`` count as unlabelled."""
+    hours = np.asarray(hours, "datetime64[s]")
+    labels = np.asarray(labels, np.int8)
+    hh = (hours.astype("datetime64[h]") - hours.astype("datetime64[D]")).astype(np.int64)
+    ev = evening_of(hours, lon_deg)
+    sel = np.isin(hh, utc_hours)
+    out: dict[np.datetime64, bool | None] = {}
+    for night in np.unique(ev[sel]):
+        lab = labels[sel & (ev == night)]
+        labelled = lab[lab != NO_DATA]
+        out[night] = None if 2 * labelled.size < len(utc_hours) else not (labelled == CLOUDY).any()
+    return out
+
+
 def night_check(
     hours: np.ndarray,
     labels: np.ndarray,
@@ -409,25 +431,17 @@ def night_check(
     utc_hours: tuple[int, ...] = CHECK_UTC_HOURS,
 ) -> CheckResult:
     """The share of Nights of ``parity`` ("even" or "odd") with no cloudy hour among
-    ``utc_hours``, among those with at least half of ``utc_hours`` labelled. Hours
-    absent from ``hours`` count as unlabelled."""
+    ``utc_hours``, among those with at least half of ``utc_hours`` labelled
+    (``night_status``)."""
     if parity not in ("even", "odd"):
         raise ValueError(f"parity is 'even' or 'odd', got {parity!r}")
-    hours = np.asarray(hours, "datetime64[s]")
-    labels = np.asarray(labels, np.int8)
-    hh = (hours.astype("datetime64[h]") - hours.astype("datetime64[D]")).astype(np.int64)
-    ev = evening_of(hours, lon_deg)
-    sel = np.isin(hh, utc_hours) & (odd_night(ev) == (parity == "odd"))
-    nights = clear = under = 0
-    for night in np.unique(ev[sel]):
-        lab = labels[sel & (ev == night)]
-        labelled = lab[lab != NO_DATA]
-        if 2 * labelled.size < len(utc_hours):
-            under += 1
-            continue
-        nights += 1
-        clear += int(not (labelled == CLOUDY).any())
-    return CheckResult(nights, clear, under)
+    status = night_status(hours, labels, lon_deg, utc_hours)
+    picked = [
+        v for n, v in status.items() if bool(odd_night(np.array([n]))[0]) == (parity == "odd")
+    ]
+    nights = sum(v is not None for v in picked)
+    clear = sum(v is True for v in picked)
+    return CheckResult(nights, clear, len(picked) - nights)
 
 
 def rows_from_eso(rows) -> tuple[Rows, dict[str, int]]:
