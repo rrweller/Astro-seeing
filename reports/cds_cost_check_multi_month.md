@@ -39,14 +39,13 @@ pixi run astro cost-check global --kinds sl --start 2023-01-01 --end 2024-12-31 
 the first real one will confirm the job is billed and run the same way. The CDS can
 change its costing, so re-run the check before a large campaign.
 
-## 2. Raw GRIB archive move
+## 2. Raw GRIB archive move: done
 
-**Status: running** (started 2026-12-10 21:15 UTC in tmux session `k6-archive`, run from
-the worktree `/root/wt-K6`, log `/home/astro-seeing/logs/archive_raw.log`, exit code
-written to `/root/k6-archive.exit`). The numbers below are from the dry run and the
-first 1.5 hours; a follow-up report PR fills in the final counts.
+`astro archive-raw` (C7, D64, runbook §10). Run from the worktree `/root/wt-K6` in tmux
+`k6-archive`, 2026-12-10 21:15:46 to 2026-12-11 06:42:01 UTC (**9 h 26 min**), one
+process. Log: `/home/astro-seeing/logs/archive_raw.log`. **Exit code 0.**
 
-Dry run (`astro archive-raw --dry-run`, 2026-12-10 21:14 UTC), exit 0:
+Dry run before (2026-12-10 21:14 UTC):
 
 | part | files | GB |
 |---|---:|---:|
@@ -55,21 +54,46 @@ Dry run (`astro archive-raw --dry-run`, 2026-12-10 21:14 UTC), exit 0:
 | 3. other states | 0 | 0 |
 | 4. in `/staging/grib` but not in the manifest | 0 | 0 |
 
-- 44.23 GB to copy, under the 45 GB default limit, so no `--max-gb`. Largest file
-  0.41 GB (Tibet half-months). `/data/astro/raw-archive` didn't exist before; nothing on
-  `/data` is overwritten (write-once, hard-link publish; D64).
-- The global-hour measurement GRIB is copied to the archive but its `/staging` copy stays
-  (no `--delete-measured`): deleting it is still Riley's call.
-- `/staging` before: 45 GB used of 147 GB.
+Result (the run's summary line):
 
-**Speed (measured, the open question in runbook §10):** the run is dominated by
-re-decoding each GRIB for the store check (D12), not by the copy. One Paranal
-half-month (8 MB) took 101 s to decode and 0.9 s to compare with its store (timed
-separately); in the run, Paranal files take ~80–100 s each and Chile months (67 MB)
-~130 s each. After 1 h 35 min: 84 of 679 files done, no refusals or failures. The
-Tibet half-months (92 files, 0.39 GB each, 35.7 GB in all) and Timau's 240 small files
-are still to come, so the whole run should take roughly a day; how long the Tibet files
-take is the main unknown.
+- 679 copied (44.23 GB), each copy's SHA-256 checked against the manifest; 0 already there;
+- 678 `/staging` copies deleted, each only after its Zarr store matched the arrays rebuilt
+  from the GRIB bit for bit (D12); 0 recovered; 0 refused; 0 failed;
+- 1 measurement kept on `/staging`: the global-hour GRIB (`pl__measure-global__2023-06-21.grib`,
+  271 MB). It now has a verified copy in the archive too; deleting the `/staging` copy
+  stays Riley's call (`--delete-measured`).
+- The only log line matching "refus", "error" or "fail" is that summary line ("0 refused,
+  0 failed").
 
-**Uncertain:** total run time (above); whether any store fails the bit-for-bit check
-(none so far; a failure keeps that file's `/staging` copy and makes the exit code 1).
+After:
+
+- `astro archive-raw --dry-run`: part 1 shows **0 files**. Part 2 now lists 3
+  measurement files: the global-hour GRIB plus K4's two model-level test files
+  (`ml/measure-paranal`, 6.2 MB, and `ml/measure-paranal-zlnsp`, 35 kB, written to
+  `/staging` during the run, after its plan was made). They weren't touched; archiving
+  them is for a later run.
+- `/staging`: 45 GB used before, **1.9 GB** after (of 147 GB); `/staging/grib` holds only
+  the 3 measurement files.
+- `/data/astro/raw-archive`: 42 GiB (44.23 GB) in `era5/<kind>/<region>/<period>.grib`.
+  Nothing on `/data` was overwritten or deleted (the directory was new).
+
+**Speed** (the open question in runbook §10). The time between consecutive "copied"
+lines covers one file's copy plus the previous file's store check, so these are rough:
+
+| group | files | total | median per file |
+|---|---:|---:|---:|
+| pl/timau (every 4th day) | 240 | 3.15 h | 47 s |
+| pl/chile (months, 67 MB) | 84 | 2.17 h | 107 s |
+| pl/tibet (half-months, 390 MB) | 92 | 1.83 h | 80 s |
+| pl/paranal (half-months, 8 MB) | 44 | 1.12 h | 93 s |
+| pl TMT boxes | 48 | 0.72 h | 53 s |
+| sl, static, smoke and the rest | 171 | 0.45 h | ≤ 25 s |
+
+Re-decoding the GRIB for the store check dominates, and its cost follows the number of
+GRIB messages, not the file size: an 8 MB Paranal half-month (52,200 messages) took
+101 s to decode and 0.9 s to compare with its store (timed separately), and a 390 MB
+Tibet half-month (44,544 messages) about 80 s. The copy itself (~110 MB/s to the NAS)
+is minor. As a planning figure: about **2 ms per GRIB message** checked.
+
+**Uncertain:** the timings above are per-interval, not per-file instrumentation; the
+CT was shared with other sessions (K4, K8, K10b, the forecast) during the run.

@@ -422,8 +422,9 @@ the check before a large campaign if the CDS may have changed its costing.
 SHA-256 against the manifest, records it, checks the request's Zarr store against the
 GRIB (as `cleanup-raw` does), and only then deletes the `/staging` copy. A store that
 fails the check, or can't be checked, keeps its `/staging` copy (exit code 1). Decoding every GRIB once for
-that check makes the run longer than the copy alone; how much longer isn't measured
-yet (the ingest did the same decoding).
+that check takes most of the run: about 2 ms per GRIB message, ~50–100 s per pressure-
+level file (K6, 2026-12-11: 679 files, 44 GB in 9 h 26 min;
+`reports/cds_cost_check_multi_month.md` §2).
 Measurement files (state `measured`) are copied too, but their `/staging` copy stays
 unless you add `--delete-measured`. No file content on `/data` is ever overwritten or
 deleted; the only name it removes there is its own temp name, right after the same
