@@ -18,7 +18,10 @@ from hypothesis import strategies as st
 from astroseeing.constants import ARCSEC_PER_RAD
 from astroseeing.repro import HourGrid, check_golden, load_golden, meets_target
 from astroseeing.repro.haslebacher import (
+    MAUNA_KEA,
     PARANAL,
+    SAN_PEDRO_MARTIR,
+    SITES,
     THEIR_LEVELS_HPA,
     VARIANT_GRID,
     SiteSetup,
@@ -103,6 +106,30 @@ def test_their_code_and_ours_agree_month_by_month_to_the_arcsec_constant(tmp_pat
         assert r.settings["levels_hpa"][0] == 900.0 and r.settings["levels_hpa"][-1] == 50.0
         assert 70.0 not in r.settings["levels_hpa"]
         assert r.settings["site"] == {"lat": -24.63, "lon": -70.40}
+
+
+@needs_their_code
+def test_a_night_window_store_is_read_and_agrees_at_the_800_hpa_start(tmp_path):
+    # The TMT boxes store a 13-hour Night window a day (Mauna Kea 4–16 UTC, D58), and Mauna
+    # Kea starts at 800 hPa: January 2023 is 31 × 13 = 403 hours on 20 levels.
+    night = np.concatenate([hourly(f"2023-01-{d:02d}T04:00", 13) for d in range(1, 32)])
+    _write_box(tmp_path, times=night)
+    setup = dataclasses.replace(
+        _setup(last="2023-01", start_level=800.0), hours=HourGrid(utc_hours=tuple(range(4, 17)))
+    )
+
+    results = site_results(setup, data_root=tmp_path)
+
+    (gating,) = [r for r in results if r.status == "gating"]
+    assert gating.statistics["hours"] == 403
+    assert gating.settings["levels_hpa"][0] == 800.0 and len(gating.settings["levels_hpa"]) == 20
+    assert meets_target(gating) is True
+    assert gating.statistics["max_rel_diff_hourly"] == pytest.approx(
+        206265.0 / ARCSEC_PER_RAD - 1.0, abs=1e-12
+    )
+    assert gating.settings["statistic"] == (
+        "mean seeing over the stored UTC hours 04–16 of every day of the month"
+    )
 
 
 # --- the underground mask (CI: a stand-in for their code) -------------------------------
@@ -208,6 +235,45 @@ def test_the_paranal_grid_is_the_one_the_ticket_fixed():
     ]
 
 
+REPO = Path(__file__).resolve().parents[1]
+
+
+@pytest.mark.parametrize(
+    ("setup", "key", "region", "start_level", "utc_hours"),
+    [
+        # Ticket #114: Table 4's start levels, the TMT boxes, their Night windows
+        # (SPM 2–14, MK 4–16 UTC, D58).
+        (MAUNA_KEA, "mauna_kea", "tmt_mauna_kea", 800.0, range(4, 17)),
+        (SAN_PEDRO_MARTIR, "san_pedro_martir", "tmt_spm", 850.0, range(2, 15)),
+    ],
+)
+def test_the_tmt_grids_are_the_ones_ticket_114_fixed(setup, key, region, start_level, utc_hours):
+    import yaml
+
+    from astroseeing.repro.rules import Nearest
+
+    table1 = yaml.safe_load((REPO / "configs" / "sites.yaml").read_text())["haslebacher2022"][key]
+    assert setup.site == key
+    assert (setup.lat, setup.lon) == (table1["lat"], table1["lon"])
+    assert (setup.region, setup.static_region) == (region, region)
+    assert setup.start_level_hpa == start_level
+    assert setup.months[0] == "2006-01" and setup.months[-1] == "2007-12"
+    assert len(setup.months) == 24
+    assert setup.hours == HourGrid(utc_hours=tuple(utc_hours))
+    assert setup.levels_hpa()[0] == start_level and setup.levels_hpa()[-1] == 50.0
+    # The nearest 0.25° point (our Nearest rule, the rule their code uses) is the
+    # era5_point configs/sites.yaml records.
+    grid = np.arange(-180.0, 180.0, 0.25)
+    stencil = Nearest().stencil(np.arange(-90.0, 90.25, 0.25), grid - setup.lon, setup.lat)
+    assert [float(setup.lon + stencil.dlon[0]), float(stencil.lat[0])] == pytest.approx(
+        table1["era5_point"], abs=1e-6
+    )
+
+
+def test_every_site_with_stores_is_run():
+    assert [s.site for s in SITES] == ["paranal", "mauna_kea", "san_pedro_martir"]
+
+
 def test_their_code_must_be_unmodified(tmp_path):
     import subprocess
 
@@ -236,12 +302,14 @@ GOLDEN = Path(__file__).parent / "golden" / "haslebacher2022.json"
 def test_the_golden_file_recomputes_from_the_nas_stores():
     paper, recorded = load_golden(GOLDEN)
     assert paper == "haslebacher2022"
-    # Part (a)'s gating results are Paranal's months; part (b)'s (one per site, Table 4's
-    # level) are checked in test_repro_haslebacher_levels.py. Both are recomputed here.
+    # Part (a)'s gating results are the code-vs-code months at each site; part (b)'s (one
+    # per site, Table 4's level) are checked in test_repro_haslebacher_levels.py. Both
+    # are recomputed here.
     gating = sorted(
-        r.variant
+        (r.site, r.variant)
         for r in recorded
         if r.status == "gating" and r.variant.startswith("code_vs_code/")
     )
-    assert gating == [f"code_vs_code/{m}" for m in PARANAL.months]
+    assert gating == sorted((s.site, f"code_vs_code/{m}") for s in SITES for m in s.months)
+    assert len(gating) == 22 + 24 + 24
     assert check_golden(GOLDEN, paper_results()) == []
