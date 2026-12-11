@@ -22,8 +22,6 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K3` · **needs-you** · CT · TMT login (needs you: TMT's sign-up page fails; waiting for their reply to your email) · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
-- `K7` · **review** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · PR [#201](https://github.com/rrweller/Astro-seeing/pull/201)
-
 - `K9c` · **needs-you** · CT · Bi at 7 sites: one variant judged across all sites · needs you: answer the Bi miss question on [#111](https://github.com/rrweller/Astro-seeing/issues/111) · PR [#198](https://github.com/rrweller/Astro-seeing/pull/198)
 
 - `K9d` · **blocked** · CT · Osborn & Sarazin at Paranal: the agreed emulation · [#112](https://github.com/rrweller/Astro-seeing/issues/112)
@@ -61,7 +59,6 @@ flowchart LR
   end
   subgraph ct["CT, at home"]
     K3["K3 · TMT login #14"]
-    K7["K7 · First 104 GB pilot request"]
     K9c["K9c · Bi, 7 sites #111"]
     K9d["K9d · O&S, Paranal #112"]
     K10c["K10c · ESO rows, cloud flag #138"]
@@ -82,7 +79,6 @@ flowchart LR
   K10c --> K10g
   K13 --> K10h
   K11 --> K10h
-  K7 --> K11
   K3 --> K12
   K12 --> K13
   K13 --> K14
@@ -110,8 +106,6 @@ flowchart LR
   class F1_22 inprogress
   %% ---
   class K3 needsyou
-  %% ---
-  class K7 inprogress
   %% ---
   class K9c needsyou
   %% ---
@@ -160,15 +154,13 @@ Items in a wave can run at the same time. A later wave usually depends on an ear
 
 Copernicus allows **one job at a time per account** (D39). So the items that use it run strictly one after another:
 
-1. K7;
-2. K11 (only after your [ASK] on K4's numbers, D59).
+1. K11 (only after your [ASK] on K4's numbers, D59).
 
 F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it either. Items that don't use that slot can run alongside them. K10a to K10c (the time-series product in its own slot, GLO-30 tiles from AWS, ESO rows) don't use it either, and the experiments K10d to K10h read stores that are already on the NAS. Nor do K12 to K16: K12 talks only to TMT's server, and the calibration runs read stores that are already on the NAS.
 
 | ID | Depends on | Uses the CDS slot? |
 |---|---|---|
 | K3 | — | no |
-| K7 | — | **yes** |
 | K9c | — | no |
 | K9d | K9c | no |
 | K10c | — | no (ESO only) |
@@ -176,7 +168,7 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K10f | K13 (stage 1's matched tables and fit) | no |
 | K10g | K10c | no |
 | K10h | K11, K13 | no (the download is K11's) |
-| K11 | K7, and your [ASK] on the size | **yes** |
+| K11 | your [ASK] on the size | **yes** |
 | K12 | K3 (the TMT login, #14) | no (TMT's server only) |
 | K13 | K12 | no |
 | K14 | K13 | no |
@@ -253,11 +245,11 @@ You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers
 Task: work ticket #112. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D100 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #112 and states the outcome: passed; missed, explained; or missed, waiting on Riley. Merge it yourself once the handoff's merge conditions hold (D93, D131), unless the outcome is waiting on Riley; then do its after-merge steps.
 ```
 
-### CT prompt template (K7, K11)
+### CT prompt template (K11)
 
 Replace `<ID>`, the skills line and the task line. Delete `<slash command>`: no item that still uses this template starts a skill. K9b–K9g have their own prompts above, and K10a–K10h theirs below.
 
-Skills by item: K3 `mattpocock-skills:wizard` (a step-by-step script for you); K7 and K11 `mattpocock-skills:research` (write up what was measured); the others none. Whether the Matt Pocock plugin is installed on the CT hasn't been checked: if a slash command answers "unknown command" there, it needs installing.
+Skills by item: K3 `mattpocock-skills:wizard` (a step-by-step script for you); K11 `mattpocock-skills:research` (write up what was measured); the others none. Whether the Matt Pocock plugin is installed on the CT hasn't been checked: if a slash command answers "unknown command" there, it needs installing.
 
 K11's task line: "Roadmap item K11, D59 item 2: the model-level (ERA5 complete) download for the Paranal 5×5 box, 2023, 23–11 UTC, levels 49–137 of t, q, u, v plus lnsp and z on level 1. Before planning anything, check that Riley has approved the size in an [ASK] (asked on ticket #16 once K4 reports, with the size recomputed from K4's measurements); if not, stop and set K11 to needs-you. Plan requests at the cost limit K4 measured, queue them behind K7 under the D39 gate, verify and ingest as validation-box stores."
 
