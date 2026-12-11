@@ -336,5 +336,5 @@ def test_the_golden_file_recomputes_from_the_nas_stores():
         if r.status == "gating" and r.variant.startswith("code_vs_code/")
     )
     assert gating == sorted((s.site, f"code_vs_code/{m}") for s in SITES for m in s.months)
-    assert len(gating) == 22 + 24 + 24
+    assert len(gating) == 22 + 24 + 24 + 24 + 24  # Paranal, MK, SPM, La Silla, Tololo
     assert check_golden(GOLDEN, paper_results()) == []
