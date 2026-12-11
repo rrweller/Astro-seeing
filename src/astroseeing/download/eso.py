@@ -65,12 +65,32 @@ class Column:
 class Qualifier:
     """A fixed constraint sent with every request for a table (``field=value``), e.g. one
     radiometer's ID. ``flag`` switches on the column that carries it, and every row of the
-    answer must have ``value`` in the column ``header``, or the answer is refused (D116)."""
+    answer must have ``value`` in the column ``header``, or the answer is refused (D116).
+    A ``value`` written ``lo..hi`` (ESO's range syntax) is a numeric range instead: every
+    row's value must lie in [lo, hi] (D122)."""
 
     field: str  # the query form's field, e.g. "lhatpro_id"
     value: str
     flag: str  # the form's switch for the column, e.g. "tab_lhatpro_id"
     header: str  # that column's name in ESO's CSV answer
+
+    @property
+    def range(self) -> tuple[float, float] | None:
+        if ".." not in self.value:
+            return None
+        lo, hi = (float(x) for x in self.value.split(".."))
+        return lo, hi
+
+    def holds(self, text: str) -> bool:
+        """Whether a row's value in this column satisfies the qualifier."""
+        rng = self.range
+        if rng is None:
+            return text.strip() == self.value
+        try:
+            v = float(text)
+        except ValueError:
+            return False
+        return rng[0] <= v <= rng[1]
 
 
 @dataclass(frozen=True)
@@ -221,10 +241,11 @@ def _check_qualifiers(tbl: Table, header: list[str], data: list[list[str]]) -> N
     counted (``malformed_rows``), so none reaches the table."""
     for q in tbl.qualifiers:
         j = header.index(q.header)
-        other = sum(1 for r in data if len(r) == len(header) and r[j].strip() != q.value)
+        other = sum(1 for r in data if len(r) == len(header) and not q.holds(r[j]))
         if other:
+            how = "outside" if q.range else "other than"
             raise EsoFormatError(
-                f"{tbl.key}: {other} rows have {q.header} other than {q.value!r} "
+                f"{tbl.key}: {other} rows have {q.header} {how} {q.value!r} "
                 f"(asked {q.field}={q.value}); the answer is not this table's alone"
             )
 
