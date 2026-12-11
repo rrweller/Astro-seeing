@@ -24,9 +24,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K7` · **in-progress** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · ticket: none yet
 
-- `K9b` · **needs-you** · CT · Priyatikanto at Timau: the 48-variant grid · needs you: missed 0.79″ with no bug found, choose how to close it on #110, PR [#186](https://github.com/rrweller/Astro-seeing/pull/186) · [#110](https://github.com/rrweller/Astro-seeing/issues/110)
-
-- `K9c` · **blocked** · CT · Bi at 7 sites: one variant judged across all sites · [#111](https://github.com/rrweller/Astro-seeing/issues/111)
+- `K9c` · **ready** · CT · Bi at 7 sites: one variant judged across all sites · [#111](https://github.com/rrweller/Astro-seeing/issues/111)
 
 - `K9d` · **blocked** · CT · Osborn & Sarazin at Paranal: the agreed emulation · [#112](https://github.com/rrweller/Astro-seeing/issues/112)
 
@@ -66,7 +64,6 @@ flowchart LR
   subgraph ct["CT, at home"]
     K3["K3 · TMT login #14"]
     K7["K7 · First 104 GB pilot request"]
-    K9b["K9b · Priyatikanto, Timau #110"]
     K9c["K9c · Bi, 7 sites #111"]
     K9d["K9d · O&S, Paranal #112"]
     K10b["K10b · GLO-30 tiles, heights #137"]
@@ -83,7 +80,7 @@ flowchart LR
     K16["K16 · Held-out run, calibration report #126"]
     F1_22["F1-22 · 28-night run, F1 report #71"]
   end
-  K9b --> K9c --> K9d
+  K9c --> K9d
   K10b --> K10e
   K10b --> K10f
   K13 --> K10f
@@ -122,9 +119,7 @@ flowchart LR
   %% ---
   class K7 in-progress
   %% ---
-  class K9b needs-you
-  %% ---
-  class K9c blocked
+  class K9c ready
   %% ---
   class K9d blocked
   %% ---
@@ -182,8 +177,7 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 |---|---|---|
 | K3 | — | no |
 | K7 | — | **yes** |
-| K9b | — | no |
-| K9c | K9b | no |
+| K9c | — | no |
 | K9d | K9c | no |
 | K10b | — | no (AWS only) |
 | K10c | — | no (ESO only) |
@@ -205,7 +199,7 @@ Parallel sessions would otherwise take the same number.
 
 | D-number | Item |
 |---|---|
-| D98–D100 | K9b to K9d, in order |
+| D99–D100 | K9c to K9d, in order |
 | D108–D112 | K12 to K16, in order |
 | D121–D127 | K10b to K10h, in order |
 | D92 | F1-22 |
@@ -240,23 +234,9 @@ Task: work ticket #71. Claim it as docs/agents/issue-tracker.md describes. Follo
 This item stays in-progress for the whole run (about 4 weeks). Open a PR into dev when done. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```
 
-### K9b. Priyatikanto at Timau: the 48-variant grid
-
-Ticket [#110](https://github.com/rrweller/Astro-seeing/issues/110). Doesn't need you unless the ticket raises an [ASK].
-
-```text
-/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9b.
-
-Skills: this message starts implement, and ticket #110 is its spec. Build test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. If a result misses its tolerance, use mattpocock-skills:diagnosing-bugs and follow the ticket's "If a result misses its tolerance" steps. Implement ends with a commit; this item still ends with the PR and status steps.
-
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers/ and external/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the reproduction spec #107, and ticket #110 with its comments. Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work only reads the stores: it submits nothing to the CDS and writes nothing under /data.
-
-Task: work ticket #110. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D98 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #110 and states the outcome: passed; missed, explained; or missed, waiting on Riley. Merge it yourself once the handoff's merge conditions hold (D93, D131), unless the outcome is waiting on Riley; then do its after-merge steps.
-```
-
 ### K9c. Bi at 7 sites: one variant judged across all sites
 
-Ticket [#111](https://github.com/rrweller/Astro-seeing/issues/111). Doesn't need you unless the ticket raises an [ASK]. Depends on K9b.
+Ticket [#111](https://github.com/rrweller/Astro-seeing/issues/111). Doesn't need you unless the ticket raises an [ASK].
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K9c.
