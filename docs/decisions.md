@@ -2197,6 +2197,14 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
   - The manifest's `ts_stores` and `ts_requests` rows 89–92 now name group `chile` and point `W070.50_S24.75`, with a `store_moved` event each. The manifest was backed up first.
   - The stores' bytes, including the attributes that still name `haslebacher2022/paranal`, were not rewritten.
   - Code: point groups gain `points: nearest` (each site's `era5_point`, else its nearest grid point) and an optional `store_group` (the folder and key group, defaulting to the group's name). The check-month settings use the new point group `chile_check_month` (Paranal, nearest, `store_group: chile`), so no `--sites` is needed and a rerun cannot write to the Haslebacher folder.
+  - **Two periods of one point and variable** (found by `mattpocock-skills:code-review`): the check month now shares `(chile, W070.50_S24.75, <short>)` with the 2021–2025 series, as it shared K5's `sp` key before. The fetcher assumed one series per point and variable, and that assumption broke three ways:
+    - planning one series while the other was unfinished raised `PlanConflict`;
+    - with `--replan`, it cancelled the other series' chunks;
+    - verified chunks of both were joined into one store and refused as not contiguous.
+
+    Fixed: a planned chunk counts as stale only if it overlaps the setting's period, and the store writer groups chunks into contiguous runs, one store each. Limit: two settings whose periods touch end to end (one ends the day before the other starts) would still be joined; none do.
+  - Point helpers: `surrounding_points` and `nearest_points` share one helper (`_points_of_sites`), and `era5_point`-else-nearest is one function.
+- **Note:** decided on 2026-12-11, filed under D120's 2026-12-10 heading as its letter.
 - **Who:** Riley (the move, 2026-12-11); agent (how it was done, and the point-group kind).
 
 ## 2026-12-10 — CT session: the single-level cost check and the raw GRIB archive move (roadmap K6)

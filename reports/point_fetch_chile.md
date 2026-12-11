@@ -186,3 +186,4 @@ The four check-month stores were first written to K5's folder `haslebacher2022/p
 - The `check_month_*` settings now use a point group `chile_check_month`. Its new kind, `points: nearest`, takes each site's `era5_point`, and its `store_group: chile` files the stores under `chile/<point>/`.
 - A test runs the setting against the fake backend and checks that the store lands in `chile/W070.50_S24.75/` and that nothing is written under `haslebacher2022/`.
 - `astro fetch-points check_month_* --plan-only` now plans nothing: each finds its moved store already recorded.
+- The fetcher no longer confuses two periods of the same point and variable (the check month and 2021–2025 now share `chile/W070.50_S24.75/<short>`). Planning one doesn't conflict with, or with `--replan` cancel, the other's unfinished chunks, and each period is stored as its own store. Test: `test_two_periods_of_one_point_and_variable_are_planned_and_stored_apart`.

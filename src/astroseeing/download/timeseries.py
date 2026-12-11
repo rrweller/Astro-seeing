@@ -99,7 +99,7 @@ def point_name(lon: float, lat: float) -> str:
 class PointSite:
     """One grid point to fetch: a site's nearest point, or a point of a point group."""
 
-    group: str  # the configs/sites.yaml group, or the point group
+    group: str  # the configs/sites.yaml group, or the point group's store_group (D120a)
     site: str  # the site's name, or the point's (``point_name``)
     lon: float  # the ERA5 grid point requested
     lat: float
@@ -113,7 +113,7 @@ def site_points(group: str) -> list[PointSite]:
     """Sites of one ``configs/sites.yaml`` group, at their ``era5_point`` (else the nearest)."""
     out = []
     for name, s in load_config("sites")[group].items():
-        lon, lat = s.get("era5_point") or nearest_grid_point(s["lon"], s["lat"])
+        lon, lat = _era5_point(s)
         out.append(PointSite(group, name, float(lon), float(lat), s["lon"], s["lat"],
                              (f"{group}/{name}",)))  # fmt: skip
     return out
@@ -126,39 +126,39 @@ def _site_refs(spec: dict[str, Any]) -> list[str]:
     return list(spec["sites"])
 
 
-def surrounding_points(group: str, refs: list[str]) -> list[PointSite]:
-    """The grid points around each site of ``refs``, each once, naming every site it serves.
+def _era5_point(site: dict[str, Any]) -> tuple[float, float]:
+    """A site's ``era5_point`` from configs/sites.yaml, else its nearest grid point."""
+    lon, lat = site.get("era5_point") or nearest_grid_point(site["lon"], site["lat"])
+    return float(lon), float(lat)
 
-    Sorted west to east, then south to north; a point's sites keep the order of ``refs``.
-    """
+
+def _points_of_sites(
+    group: str, refs: list[str], points_of: Callable[[dict[str, Any]], list[tuple[float, float]]]
+) -> list[PointSite]:
+    """The points ``points_of`` gives for each site of ``refs``, each once, naming every
+    site it serves. Sorted west to east, then south to north; a point's sites keep the
+    order of ``refs``."""
     sites_cfg = load_config("sites")
     serves: dict[tuple[float, float], list[str]] = {}
     first: dict[tuple[float, float], tuple[float, float]] = {}
     for ref in refs:
         sgroup, name = ref.split("/")
         s = sites_cfg[sgroup][name]
-        for pt in surrounding_grid_points(s["lon"], s["lat"]):
+        for pt in points_of(s):
             serves.setdefault(pt, []).append(ref)
             first.setdefault(pt, (s["lon"], s["lat"]))
     return [PointSite(group, point_name(*pt), pt[0], pt[1], *first[pt], tuple(serves[pt]))
             for pt in sorted(serves)]  # fmt: skip
 
 
+def surrounding_points(group: str, refs: list[str]) -> list[PointSite]:
+    """The grid points around each site of ``refs`` (D113)."""
+    return _points_of_sites(group, refs, lambda s: surrounding_grid_points(s["lon"], s["lat"]))
+
+
 def nearest_points(group: str, refs: list[str]) -> list[PointSite]:
-    """Each site's ``era5_point`` (else its nearest grid point), each point once, naming
-    every site it serves; sorted like :func:`surrounding_points` (D120a)."""
-    sites_cfg = load_config("sites")
-    serves: dict[tuple[float, float], list[str]] = {}
-    first: dict[tuple[float, float], tuple[float, float]] = {}
-    for ref in refs:
-        sgroup, name = ref.split("/")
-        s = sites_cfg[sgroup][name]
-        lon, lat = s.get("era5_point") or nearest_grid_point(s["lon"], s["lat"])
-        pt = (float(lon), float(lat))
-        serves.setdefault(pt, []).append(ref)
-        first.setdefault(pt, (s["lon"], s["lat"]))
-    return [PointSite(group, point_name(*pt), pt[0], pt[1], *first[pt], tuple(serves[pt]))
-            for pt in sorted(serves)]  # fmt: skip
+    """Each site's ``era5_point``, else its nearest grid point (D120a)."""
+    return _points_of_sites(group, refs, lambda s: [_era5_point(s)])
 
 
 def points_for_group(name: str, spec: dict[str, Any]) -> list[PointSite]:
@@ -713,8 +713,11 @@ class PointFetcher:
                 out.already_stored.append(p.site)
                 continue
             keys = {chunk_key(p, cfg.short_name, s, e) for s, e in chunks}
+            # Only chunks inside this setting's period: another period of the same point
+            # and variable (the check month beside 2021-2025, D120a) is another series.
             stale = [r for r in self.rec.for_site(p.group, p.site, cfg.short_name)
-                     if r.key not in keys]  # fmt: skip
+                     if r.key not in keys
+                     and r.start <= cfg.end and r.end >= cfg.start]  # fmt: skip
             if stale and not replan:
                 raise PlanConflict(
                     f"{p.site} already has chunks planned another way "
@@ -925,12 +928,11 @@ class PointFetcher:
         return self.store_root / r.site_group / r.site / name
 
     def _write_ready_stores(self, s: FetchSummary) -> None:
-        groups: dict[tuple[str, str, str], list[TsRequest]] = {}
+        by_series: dict[tuple[str, str, str], list[TsRequest]] = {}
         for r in self.rec.by_state(*ACTIVE):
-            groups.setdefault((r.site_group, r.site, r.short_name), []).append(r)
-        for rows in groups.values():
+            by_series.setdefault((r.site_group, r.site, r.short_name), []).append(r)
+        for rows in (run for g in by_series.values() for run in _contiguous_runs(g)):
             if all(r.state == "verified" for r in rows):
-                rows.sort(key=lambda r: r.start)
                 try:
                     self._write_store(rows)
                     s.stored += 1
@@ -1004,6 +1006,19 @@ class PointFetcher:
         self.rec.add_store(rows, path, result.content_sha256)
         log.info("stored %s: %d hours (%s)", path, t.size,
                  "already present" if result.already_present else "written")  # fmt: skip
+
+
+def _contiguous_runs(rows: list[TsRequest]) -> list[list[TsRequest]]:
+    """One point and variable's unfinished chunks, sorted and split where a day is
+    skipped: each run is one period's series (D120a). A period's own chunks are always
+    contiguous, since a missing chunk is still planned or failed."""
+    runs: list[list[TsRequest]] = []
+    for r in sorted(rows, key=lambda r: r.start):
+        if runs and r.start == runs[-1][-1].end + dt.timedelta(days=1):
+            runs[-1].append(r)
+        else:
+            runs.append([r])
+    return runs
 
 
 def read_point_store(path: Path) -> tuple[np.ndarray, np.ndarray, dict[str, Any]]:
