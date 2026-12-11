@@ -66,9 +66,12 @@ def run(path: Path) -> int:
         cell["outputs"] = outputs
         cell["execution_count"] = count
     tmp = path.with_name(f".{path.name}.tmp-{os.getpid()}")
-    tmp.write_text(json.dumps(nb, indent=1, ensure_ascii=False) + "\n")
-    json.loads(tmp.read_text())
-    os.replace(tmp, path)
+    try:
+        tmp.write_text(json.dumps(nb, indent=1, ensure_ascii=False) + "\n")
+        json.loads(tmp.read_text())
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
     return 0
 
 

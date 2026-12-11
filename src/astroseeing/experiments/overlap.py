@@ -27,6 +27,7 @@ from pathlib import Path
 
 import numpy as np
 
+from astroseeing.calibration.fit import SEASONS
 from astroseeing.experiments.scores import ClearCloudyTable, labels_from_cover
 from astroseeing.physics.cloud import cloud_cover_above
 from astroseeing.qc import QCCounts
@@ -42,8 +43,10 @@ WITHIN_PP = 1.0
 TCC_BIN_EDGES = (0.0, 0.05, 0.1, 0.2, 0.5, 0.8, 1.0)
 #: Total cloud that is not finite or lies outside [0, 1] falls in no bin.
 NO_BIN = "none"
-SEASONS = {12: "DJF", 1: "DJF", 2: "DJF", 3: "MAM", 4: "MAM", 5: "MAM",
-           6: "JJA", 7: "JJA", 8: "JJA", 9: "SON", 10: "SON", 11: "SON"}  # fmt: skip
+#: Gaps from a cell's ground to its lowest valid pressure level, for the residual (m).
+GAP_EDGES_M = (100.0, 200.0)
+#: Cells at or above this model ground are pooled as high ground (D123 item 7).
+HIGH_GROUND_M = 1500.0
 
 
 @dataclass(frozen=True)
@@ -69,7 +72,9 @@ CASES = (
     OverlapCase("exp-random", 4000.0),
 )
 #: The four rules the verdict chooses between: exponential-random enters at 2 km (D69 item 9).
-VERDICT_CASES = ("random", "maximum", "max-random", "exp-random/2km")
+VERDICT_CASES = tuple(
+    c.label for c in CASES if c.decorrelation_length_m in (None, 2000.0)
+)  # random, maximum, max-random, exp-random/2km
 
 
 @dataclass(frozen=True)
@@ -108,6 +113,8 @@ def verdict(
     box or a threshold raises.
     """
     if boxes is None:
+        if KEEP_RULE not in agreement:
+            raise ValueError(f"{KEEP_RULE}: no agreement at all")
         boxes = tuple(sorted(agreement[KEEP_RULE]))
     means: dict[str, float] = {}
     lines = []
@@ -172,12 +179,12 @@ def season_of(times: np.ndarray) -> np.ndarray:
     """Meteorological season (DJF, MAM, JJA, SON) of each UTC time, by calendar month."""
     t = np.asarray(times, "datetime64[s]")
     month = (t.astype("datetime64[M]").astype(np.int64) % 12) + 1
-    return np.array([SEASONS[int(m)] for m in month], dtype=str)
+    return np.array(SEASONS, dtype=str)[(month % 12) // 3]
 
 
 def bias_rmse(
     cover: np.ndarray, tcc: np.ndarray, groups: np.ndarray | None = None
-) -> dict[str, dict[str, float | int]]:
+) -> dict[str, dict[str, float | int | None]]:
     """Mean bias and RMSE of C − total cloud per group (one group ``all`` by default).
 
     An hour where either value is not finite is not used; it is counted in
@@ -190,7 +197,7 @@ def bias_rmse(
         raise ValueError(f"shapes differ: cover {c.shape}, tcc {t.shape}, groups {g.shape}")
     ok = np.isfinite(c) & np.isfinite(t)
     d = c - t
-    out: dict[str, dict[str, float | int]] = {}
+    out: dict[str, dict[str, float | int | None]] = {}
     for name in sorted(set(g.tolist())):
         here = g == name
         use = here & ok
@@ -356,7 +363,9 @@ class BoxRun:
         return np.concatenate([np.full(c.times.size, cell_key(c.point)) for c in self.cells])
 
 
-def run_box(box: BoxSpec, cases: Sequence[OverlapCase] = CASES, data_root: Path | None = None):
+def run_box(
+    box: BoxSpec, cases: Sequence[OverlapCase] = CASES, data_root: Path | None = None
+) -> BoxRun:
     """C under every case and ERA5's cloud at every cell of the box (one read per cell)."""
     cells = [
         cell_cover(
@@ -396,6 +405,13 @@ def summarise_box(run: BoxRun, cases: Sequence[OverlapCase] = CASES) -> dict[str
                  f"low cloud <= {LOW_CLOUD_PRESENT:g}"),
     )  # fmt: skip
     cell = run.cell_of_hour()
+    gap = run.stacked("lowest_level_gap_m")
+    lo_gap, hi_gap = GAP_EDGES_M
+    gap_group = np.select(
+        [~np.isfinite(gap), gap <= lo_gap, gap <= hi_gap],
+        ["no valid level", f"gap <= {lo_gap:g} m", f"gap {lo_gap:g}-{hi_gap:g} m"],
+        f"gap > {hi_gap:g} m",
+    )
     qc = QCCounts()
     inputs: list[StoreRef] = []
     for c in run.cells:
@@ -411,6 +427,7 @@ def summarise_box(run: BoxRun, cases: Sequence[OverlapCase] = CASES) -> dict[str
             "by_season": bias_rmse(cov, tcc, season),
             "by_season_tcc_bin": bias_rmse(cov, tcc, np.char.add(np.char.add(season, " "), tbin)),
             "by_low_cloud": bias_rmse(cov, tcc, low),
+            "by_lowest_level_gap": bias_rmse(cov, tcc, gap_group),
             "by_cell": bias_rmse(cov, tcc, cell),
         }
     tcc_out = np.isfinite(tcc) & ((tcc < 0) | (tcc > 1))
@@ -471,6 +488,38 @@ def box_agreement(summaries: Mapping[str, Mapping]) -> dict[str, dict[str, dict[
     return out
 
 
+def overall_agreement(summaries: Mapping[str, Mapping]) -> dict[str, dict[str, dict]]:
+    """Per case and c₀: the agreement over all boxes, each box weighted equally (D69
+    item 9), with the cell-hours behind it."""
+    out: dict[str, dict[str, dict]] = {}
+    labels = next(iter(summaries.values()))["cases"]
+    for label in labels:
+        out[label] = {}
+        for c0 in C0S:
+            k = f"{c0:g}"
+            per = [s["cases"][label]["agreement"][k] for s in summaries.values()]
+            out[label][k] = {
+                "agreement": sum(t["agreement"] for t in per) / len(per),
+                "cell_hours": sum(int(t["n"]) for t in per),
+            }
+    return out
+
+
+def per_box_best(
+    agreement: Mapping[str, Mapping[str, Mapping[float, float]]],
+) -> dict[str, dict[str, dict[str, object]]]:
+    """Per box and c₀, the candidate the switch rule would pick on that box and
+    threshold alone, and its margin to ``KEEP_RULE`` in percentage points."""
+    out: dict[str, dict[str, dict[str, object]]] = {}
+    for box in agreement[KEEP_RULE]:
+        out[box] = {}
+        for c0 in C0S:
+            best = max(VERDICT_CASES, key=lambda c: agreement[c][box][c0])
+            margin = 100.0 * (agreement[best][box][c0] - agreement[KEEP_RULE][box][c0])
+            out[box][f"{c0:g}"] = {"best": best, "margin_to_keep_pp": margin}
+    return out
+
+
 def golden_results(summaries: Mapping[str, Mapping], settings: Mapping[str, object]) -> list:
     """Headline numbers as informational golden results (``repro.golden``): per box and
     case the agreement at each c₀, the cell-hours, the mean bias and the RMSE; per
@@ -499,6 +548,7 @@ def golden_results(summaries: Mapping[str, Mapping], settings: Mapping[str, obje
                 )
             )
     v = verdict(box_agreement(summaries), boxes=tuple(summaries))
+    overall = overall_agreement(summaries)
     for label, mean in v.means.items():
         results.append(
             GoldenResult(
@@ -507,7 +557,11 @@ def golden_results(summaries: Mapping[str, Mapping], settings: Mapping[str, obje
                 status="informational",
                 settings=dict(settings),
                 inputs=all_inputs,
-                statistics={"mean_agreement": mean},
+                statistics={
+                    "mean_agreement": mean,
+                    **{f"agreement_c0_{k}": x["agreement"] for k, x in overall[label].items()},
+                    "cell_hours": overall[label][f"{C0S[0]:g}"]["cell_hours"],
+                },
             )
         )
     return results
@@ -565,6 +619,8 @@ def experiment_settings() -> dict[str, object]:
         "within_pp": WITHIN_PP,
         "tcc_bin_edges": list(TCC_BIN_EDGES),
         "low_cloud_present": LOW_CLOUD_PRESENT,
+        "lowest_level_gap_edges_m": list(GAP_EDGES_M),
+        "high_ground_m": HIGH_GROUND_M,
         "reference": "ERA5 total_cloud_cover at the same cell and hour",
     }
 
@@ -574,8 +630,16 @@ def run_experiment(data_root: Path) -> dict[str, object]:
     summaries = {
         b.name: summarise_box(run_box(b, data_root=data_root)) for b in experiment_boxes(data_root)
     }
-    v = verdict(box_agreement(summaries), boxes=tuple(summaries))
-    return {"settings": experiment_settings(), "boxes": summaries, "verdict": v.as_dict()}
+    agreement = box_agreement(summaries)
+    v = verdict(agreement, boxes=tuple(summaries))
+    return {
+        "settings": experiment_settings(),
+        "boxes": summaries,
+        "overall_agreement": overall_agreement(summaries),
+        "per_box_best": per_box_best(agreement),
+        "high_ground": {b: high_ground(s, HIGH_GROUND_M) for b, s in summaries.items()},
+        "verdict": v.as_dict(),
+    }
 
 
 def manifest_records(

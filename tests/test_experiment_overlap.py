@@ -14,10 +14,13 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from astroseeing.calibration import site_model_series
 from astroseeing.experiments.overlap import (
     CASES,
+    TCC_BINS,
     VERDICT_CASES,
     BoxSpec,
     agreement_tables,
@@ -27,6 +30,8 @@ from astroseeing.experiments.overlap import (
     golden_results,
     high_ground,
     manifest_records,
+    overall_agreement,
+    per_box_best,
     run_box,
     run_experiment,
     season_of,
@@ -131,6 +136,42 @@ def test_the_six_cases_and_the_four_candidates():
     assert VERDICT_CASES == ("random", "maximum", "max-random", "exp-random/2km")
 
 
+def test_a_missing_max_random_raises_a_value_error():
+    agreement = _agree({c: (0.8,) * 6 for c in VERDICT_CASES if c != "max-random"})
+    with pytest.raises(ValueError, match="max-random"):
+        verdict(agreement)
+
+
+def test_overall_agreement_per_c0_weighs_boxes_equally_and_sums_cell_hours():
+    # random at c0 = 0.1: boxes 1.0 (10 h), 0.4 (30 h), 0.4 (60 h) → 0.6, 100 cell-hours.
+    summaries = {
+        b: {"cell_hours": n, "cases": {"random": {"agreement": {
+            "0.1": {"agreement": a1, "n": n}, "0.2": {"agreement": a2, "n": n}}}}}
+        for b, n, a1, a2 in (("p", 10, 1.0, 0.5), ("s", 30, 0.4, 0.5), ("m", 60, 0.4, 0.8))
+    }  # fmt: skip
+    got = overall_agreement(summaries)
+    assert got["random"]["0.1"]["agreement"] == pytest.approx(0.6)
+    assert got["random"]["0.2"]["agreement"] == pytest.approx(0.6)
+    assert got["random"]["0.1"]["cell_hours"] == 100
+
+
+def test_per_box_best_names_where_a_single_box_and_threshold_would_pick_otherwise():
+    agreement = _agree(
+        {
+            "random": (0.9, 0.9, 0.9, 0.9, 0.9, 0.80),
+            "maximum": (0.5,) * 6,
+            "max-random": (0.85,) * 6,
+            "exp-random/2km": (0.88, 0.88, 0.88, 0.88, 0.88, 0.86),
+        }
+    )
+    got = per_box_best(agreement)
+    assert got["tmt_mauna_kea"]["0.2"] == {
+        "best": "exp-random/2km",
+        "margin_to_keep_pp": pytest.approx(1.0),
+    }
+    assert got["paranal"]["0.1"]["best"] == "random"
+
+
 # --- scores, bins and seasons ---------------------------------------------------------
 
 
@@ -199,6 +240,30 @@ def test_bias_and_rmse_by_group_worked_by_hand():
     assert out["A"]["rmse"] == pytest.approx(0.316228, abs=1e-6)
     assert out["B"] == {"n": 1, "mean_bias": 0.0, "rmse": 0.0, "nan_hours": 1}
     assert out["A"]["nan_hours"] == 0
+
+
+finite = st.floats(0.0, 1.0, allow_nan=False)
+
+
+@settings(max_examples=200, deadline=None)
+@given(st.lists(st.tuples(finite, st.one_of(finite, st.just(float("nan"))), st.sampled_from("ab")),
+                min_size=1, max_size=40))  # fmt: skip
+def test_rmse_is_never_below_the_absolute_bias_and_every_hour_is_counted(rows):
+    cover, tcc, groups = (np.array(x) for x in zip(*rows, strict=True))
+    out = bias_rmse(cover, tcc, groups)
+    for g, d in out.items():
+        assert d["n"] + d["nan_hours"] == int((groups == g).sum())
+        if d["n"]:
+            assert d["rmse"] >= abs(d["mean_bias"]) - 1e-12
+
+
+@settings(max_examples=200, deadline=None)
+@given(finite)
+def test_every_total_cloud_in_0_1_falls_in_exactly_one_bin_whose_edges_hold_it(x):
+    (label,) = tcc_bin_of(np.array([x])).tolist()
+    assert label in TCC_BINS
+    lo, hi = (float(v) for v in label.split("-"))
+    assert (lo < x <= hi) or (x == 0.0 and lo == 0.0)
 
 
 def test_bias_and_rmse_without_groups_is_one_group_all():
@@ -373,6 +438,8 @@ def test_a_box_pools_every_cell_hour(stores):
     by_cell = summary["cases"]["maximum"]["by_cell"]
     assert by_cell["-24.00,-71.00"]["mean_bias"] == pytest.approx(-0.075, abs=1e-6)
     assert set(summary["cases"]["maximum"]["by_season"]) == {"JJA"}
+    # Every cell's lowest valid level is 20 m above its ground.
+    assert set(summary["cases"]["maximum"]["by_lowest_level_gap"]) == {"gap <= 100 m"}
     assert summary["cell_hours"] == 36
     assert summary["qc"]["cc_level_masked"]["count"] == 3 * 2 * 4  # 3 high cells × 2 levels × 4 h
 
