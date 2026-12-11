@@ -73,6 +73,9 @@ class Site:
     lat: float
     lon: float
     published_m: float | None = None
+    #: Where the position comes from when it is the observatory's own, not the paper's
+    #: (``observatory_position`` in ``configs/sites.yaml``, D121); None for the paper's.
+    position_source: str | None = None
 
 
 @dataclass

@@ -405,7 +405,7 @@ def test_heights_are_written_with_their_provenance(world, settings):
             "lat": pytest.approx(60 - 12 / 36),
             "lon": pytest.approx(9 + 16 / 24),
         },
-        "site_position": {"lat": 59.669, "lon": 9.652},
+        "site_position": {"lat": 59.669, "lon": 9.652, "source": None},
         "published_m": 12000,
         "difference_m": 16.0,
         "attribution": DEM_ATTRIBUTION,
@@ -583,3 +583,62 @@ def test_a_site_whose_height_now_fails_loses_its_earlier_entry(world, settings, 
     assert list(result.failed) == ["test/kongsberg"]
     assert list(_read(settings.heights_file)["sites"]) == ["test/paranal"]
     assert any("earlier entry removed" in r.getMessage() for r in caplog.records)
+
+
+# -- observatory positions (D121: Riley, 2026-12-11) ----------------------------------
+
+
+@pytest.fixture
+def sites_config(tmp_path, monkeypatch):
+    """Point the config folder at one holding the committed terrain settings and the
+    given sites; ``load_config``'s cache is cleared before and after."""
+    from astroseeing import config
+
+    def make(sites: dict) -> Path:
+        folder = tmp_path / "configs"
+        folder.mkdir()
+        raw = yaml.safe_load((Path(str(config_dir())) / "terrain.yaml").read_text())
+        raw["sites"] = [f"{g}/{n}" for g, group in sites.items() for n in group]
+        (folder / "terrain.yaml").write_text(yaml.safe_dump(raw))
+        (folder / "sites.yaml").write_text(yaml.safe_dump(sites))
+        monkeypatch.setenv("ASTRO_CONFIG_DIR", str(folder))
+        config.load_config.cache_clear()
+        return folder / "terrain.yaml"
+
+    yield make
+    config.load_config.cache_clear()
+
+
+def test_a_sites_observatory_position_is_used_for_its_height(sites_config):
+    path = sites_config({"paper": {
+        "summit": {"lat": -24.63, "lon": -70.40, "elevation": 2635,
+                   "observatory_position": {"lat": -24.6279483, "lon": -70.40479659,
+                                            "elevation": 2635.43, "source": "ESO VLTI page"}},
+        "plain": {"lat": -9.5971, "lon": 123.9472, "elevation": 1300},
+    }})  # fmt: skip
+    summit, plain = load_terrain_settings(path).sites
+    assert summit == Site("paper/summit", -24.6279483, -70.40479659, 2635.43,
+                          position_source="ESO VLTI page")  # fmt: skip
+    # without one, the paper's own position and elevation stand
+    assert plain == Site("paper/plain", -9.5971, 123.9472, 1300, position_source=None)
+
+
+def test_an_observatory_position_without_a_source_is_refused(sites_config):
+    path = sites_config({"paper": {"summit": {
+        "lat": -24.63, "lon": -70.40, "elevation": 2635,
+        "observatory_position": {"lat": -24.6279483, "lon": -70.40479659, "elevation": None},
+    }}})  # fmt: skip
+    with pytest.raises(TerrainError, match="paper/summit.*source"):
+        load_terrain_settings(path)
+
+
+def test_the_heights_file_names_the_position_source(world, settings):
+    world.put(-25, -71, cols=36)
+    site = dataclasses.replace(settings.sites[1], position_source="ESO VLTI page")
+    s = dataclasses.replace(settings, sites=(site,))
+    tiles = world.tiles()
+    tiles.fetch(s.sites)
+    write_site_heights(s, tiles)
+    entry = _read(s.heights_file)["sites"]["test/paranal"]
+    assert entry["site_position"] == {"lat": -24.6279483, "lon": -70.40479659,
+                                      "source": "ESO VLTI page"}  # fmt: skip
