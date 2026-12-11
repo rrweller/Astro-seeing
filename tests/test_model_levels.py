@@ -304,8 +304,125 @@ def test_cost_check_never_prices_model_levels(ct, monkeypatch):
                   "--end", "2023-06-21"])  # fmt: skip
 
 
-def test_bulk_model_level_planning_is_refused_until_it_is_built():
+# --- bulk planning and ingest (roadmap K11, D139) --------------------------------------
+
+
+def test_bulk_model_level_plans_are_whole_months_never_split():
+    """No cost limit is known for ERA5 complete (D128): a 143,468-field month stays one
+    request, so the CDS's answer to the first one tests the size (D137 item 4)."""
     from astroseeing.download.requests import plan_requests
 
-    with pytest.raises(ValueError, match="plan-measure"):
-        plan_requests("ml", "paranal", DAY, DAY, PARANAL_BOX)
+    specs = plan_requests("ml", "paranal", dt.date(2023, 1, 1), dt.date(2023, 2, 28),
+                          PARANAL_BOX, granularity="month", hours=NIGHT_HOURS)  # fmt: skip
+    assert [s.key for s in specs] == ["ml/paranal/2023-01", "ml/paranal/2023-02"]
+    assert [s.n_fields for s in specs] == [4 * 89 * 13 * 31, 4 * 89 * 13 * 28]
+    jan = specs[0].cds_request()
+    assert jan["date"] == "2023-01-01/to/2023-01-31"
+    assert (jan["param"], jan["levelist"].split("/")[0], jan["levelist"].split("/")[-1]) == (
+        "130/133/131/132", "49", "137")  # fmt: skip
+    assert request_fields(jan) == specs[0].n_fields == specs[0].cds_cost
+    assert specs[0].expected()["level_type"] == "hybrid"
+
+
+def test_bulk_z_and_lnsp_take_level_1_and_may_span_a_year():
+    from astroseeing.download.requests import plan_requests
+
+    with pytest.raises(ValueError, match="level 1"):
+        plan_requests("ml", "paranal", DAY, DAY, PARANAL_BOX,
+                      variables=("geopotential", "logarithm_of_surface_pressure"))  # fmt: skip
+    (spec,) = plan_requests(
+        "ml", "paranal@vars-z-lnsp", dt.date(2023, 1, 1), dt.date(2023, 12, 31), PARANAL_BOX,
+        granularity="month", variables=("geopotential", "logarithm_of_surface_pressure"),
+        levels=(1,), hours=NIGHT_HOURS, months_per_request=12,
+    )  # fmt: skip
+    assert spec.key == "ml/paranal@vars-z-lnsp/2023-01_2023-12"
+    assert spec.cds_request()["date"] == "2023-01-01/to/2023-12-31"
+    assert spec.n_fields == 2 * 13 * 365
+
+
+def test_bulk_model_level_requests_over_a_year_are_refused():
+    from astroseeing.download.requests import plan_requests
+
+    with pytest.raises(ValueError, match="at most 12"):
+        plan_requests("ml", "paranal", DAY, DAY, PARANAL_BOX, granularity="month",
+                      months_per_request=13)  # fmt: skip
+
+
+ZLNSP_YEAR = ("--variables", "z,lnsp", "--levels", "1", "--months", "12")
+
+
+def _plan_box_ml(*extra):
+    from astroseeing import cli
+
+    hours = ",".join(str(h) for h in NIGHT_HOURS)
+    return cli.main(["plan-box", "--region", "paranal", "--lat", "-24.63", "--lon", "-70.40",
+                     "--kinds", "ml", "--hours", hours, *extra])  # fmt: skip
+
+
+def test_plan_box_ml_plans_k11s_requests(ct):
+    import json
+
+    from astroseeing.manifest import Manifest
+
+    assert _plan_box_ml("--start", "2023-01-01", "--end", "2023-02-28") == 0
+    assert _plan_box_ml("--start", "2023-01-01", "--end", "2023-12-31", *ZLNSP_YEAR) == 0
+    m = Manifest(ct / "state" / "manifest.sqlite")
+    rows = m.conn.execute("SELECT key, request_json, purpose FROM requests ORDER BY id").fetchall()
+    assert [r["key"] for r in rows] == [
+        "ml/paranal/2023-01",
+        "ml/paranal/2023-02",
+        "ml/paranal@vars-z-lnsp/2023-01_2023-12",
+    ]
+    assert {r["purpose"] for r in rows} == {"store"}
+    req = json.loads(rows[0]["request_json"])
+    assert req["area"] == [-24.25, -71.0, -25.25, -70.0]  # K4's box
+    assert request_fields(req) == 4 * 89 * 13 * 31
+    # re-planning the same requests adds nothing; a day in two stores is refused
+    assert _plan_box_ml("--start", "2023-01-01", "--end", "2023-01-31") == 0
+    with pytest.raises(SystemExit, match="two stores"):
+        _plan_box_ml("--start", "2023-01-01", "--end", "2023-02-28", "--months", "2")
+    assert m.conn.execute("SELECT COUNT(*) FROM requests").fetchone()[0] == 3
+
+
+def test_plan_box_ml_options_are_for_model_levels_alone(ct):
+    from astroseeing import cli
+
+    with pytest.raises(SystemExit, match="ml alone"):
+        cli.main(["plan-box", "--region", "x", "--lat", "0", "--lon", "0", "--start",
+                  "2023-01-01", "--end", "2023-01-01", "--kinds", "pl",
+                  "--levels", "1"])  # fmt: skip
+
+
+def test_a_model_level_box_is_downloaded_verified_ingested_and_cleaned(ct, monkeypatch):
+    """K11's path end to end: grid-layout validation-box stores under era5/ml/, levels
+    as model-level numbers (49 = top of the set), checked before the raw GRIB goes."""
+    import xarray as xr
+
+    from astroseeing import cli
+    from astroseeing.manifest import Manifest
+
+    assert _plan_box_ml("--start", "2023-01-31", "--end", "2023-02-01") == 0
+    assert _plan_box_ml("--start", "2023-01-31", "--end", "2023-02-01", *ZLNSP_YEAR) == 0
+    manifest = ct / "state" / "manifest.sqlite"
+    fake = _fake(manifest)
+    monkeypatch.setattr(cli, "_backend", lambda: fake)
+    assert cli.main(["download", "--poll", "0"]) == 0
+    assert cli.main(["verify"]) == 0
+    assert cli.main(["ingest"]) == 0
+    assert fake.max_in_flight == 1
+    m = Manifest(manifest)
+    assert m.counts() == {"ingested": 4}  # a month each: the year block isn't whole
+    jan = xr.open_zarr(
+        ct / "data" / "era5" / "ml" / "paranal" / "2023-01-31.zarr", consolidated=False
+    )
+    assert jan["t"].dims == ("time", "level", "latitude", "longitude")
+    assert jan["t"].shape == (13, 89, 5, 5)
+    assert list(jan["level"].values[[0, -1]]) == [49, 137]
+    assert set(jan.data_vars) == {"t", "q", "u", "v"}
+    zl = xr.open_zarr(
+        ct / "data" / "era5" / "ml" / "paranal@vars-z-lnsp" / "2023-02-01.zarr", consolidated=False
+    )
+    assert zl["lnsp"].shape == (13, 1, 5, 5) and list(zl["level"].values) == [1]
+    assert cli.main(["cleanup-raw"]) == 0
+    assert m.counts() == {"raw_deleted": 4}
+    assert not list((ct / "staging").rglob("*.grib"))

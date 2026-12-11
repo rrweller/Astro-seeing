@@ -73,30 +73,63 @@ def cmd_status(args, paths: Paths) -> int:
 
 
 def cmd_plan_box(args, paths: Paths) -> int:
+    """Plan requests for a small box around a site (``--kinds ml`` too: K11, D139)."""
+    from astroseeing.download.estimate import estimate_plan
     from astroseeing.download.requests import Area, plan_requests, static_request
 
     area = Area.around(args.lat, args.lon, args.half_width, load_config("era5")["grid_deg"])
     hours = tuple(int(h) for h in args.hours.split(",")) if args.hours else tuple(range(24))
-    m = _manifest(paths)
-    n = 0
-    for kind in args.kinds.split(","):
+    kinds = args.kinds.split(",")
+    if (args.variables or args.levels or args.months) and kinds != ["ml"]:
+        raise SystemExit("--variables, --levels and --months are for --kinds ml alone")
+    specs = []
+    for kind in kinds:
         if kind == "static":
-            specs = [static_request(args.region, area)]
-        else:
-            specs = plan_requests(
+            specs.append(static_request(args.region, area))
+            continue
+        variables = _parse_variables(kind, args.variables) if kind == "ml" else None
+        try:
+            specs += plan_requests(
                 kind,
-                args.region,
+                _subset_region(args.region, kind, variables) if kind == "ml" else args.region,
                 _date(args.start),
                 _date(args.end),
                 area,
                 granularity=args.granularity,
+                variables=variables,
+                levels=_model_levels_arg(args.levels) if args.levels else None,
                 hours=hours,
+                months_per_request=args.months or 1,
             )
-        for s in specs:
-            m.add_request(s)
-            n += 1
-    log.info("planned %d requests for %s, area %s", n, args.region, area.as_cds())
+        except ValueError as e:  # z or lnsp off level 1, over the month cap: nothing planned
+            raise SystemExit(f"{e}; nothing added") from e
+    m = _manifest(paths)
+    if "ml" in kinds:  # a day must never be in two stores (D63); refuse before adding
+        _refuse_conflicts(m, specs)
+    for s in specs:
+        m.add_request(s)
+    est = estimate_plan(specs)
+    log.info(
+        "planned %d requests for %s, area %s: %.2f M fields; %s",
+        len(specs), args.region, area.as_cds(), est.total.fields / 1e6, est.summary(),
+    )  # fmt: skip
     return 0
+
+
+def _refuse_conflicts(m, specs) -> None:
+    """Exit, adding nothing, if a key is planned as another request or a day of a spec is
+    already in another live request of its kind and region (D63)."""
+    for spec in specs:
+        row = m.conn.execute(
+            "SELECT request_hash FROM requests WHERE key=?", (spec.key,)
+        ).fetchone()
+        if row is not None and row["request_hash"] != spec.request_hash():
+            raise SystemExit(f"{spec.key} is already planned as a different request; nothing added")
+        if row is None and (other := m.overlapping_keys(spec)):
+            raise SystemExit(
+                f"{', '.join(other)} already cover days of {spec.key}; a day must never be in "
+                "two stores, so nothing added (plan the same months per request, or cancel)"
+            )
 
 
 def _backend():
@@ -287,8 +320,8 @@ def _area_plan(args, allow_global: bool = False):
     kinds = args.kinds.split(",")
     if "ml" in kinds:  # never price or plan them here: the estimator fails for them (D128)
         raise SystemExit(
-            "model levels (ml) are planned only with `astro plan-measure --kind ml` so far "
-            "(D128); nothing added"
+            "model levels (ml) are planned only with `astro plan-box --kinds ml` or "
+            "`astro plan-measure --kind ml`, never priced (D128, D139); nothing added"
         )
     # Check every kind's variables before planning anything, so a bad name never
     # leaves a partial plan behind (D40).
@@ -323,17 +356,7 @@ def cmd_plan_area(args, paths: Paths) -> int:
 
     region, area, hours, specs = _area_plan(args)
     m = _manifest(paths)
-    for spec in specs:  # refuse before adding anything, so a plan is never half added
-        row = m.conn.execute(
-            "SELECT request_hash FROM requests WHERE key=?", (spec.key,)
-        ).fetchone()
-        if row is not None and row["request_hash"] != spec.request_hash():
-            raise SystemExit(f"{spec.key} is already planned as a different request; nothing added")
-        if row is None and (other := m.overlapping_keys(spec)):
-            raise SystemExit(
-                f"{', '.join(other)} already cover days of {spec.key}; a day must never be in "
-                "two stores, so nothing added (plan the same months per request, or cancel)"
-            )
+    _refuse_conflicts(m, specs)  # refuse before adding anything: never a half-added plan
     for spec in specs:
         m.add_request(spec)
     est = estimate_plan(specs)
@@ -1121,7 +1144,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--half-width", type=int, default=2, help="grid cells each side (2 → 5×5)")
     p.add_argument("--start", required=True)
     p.add_argument("--end", required=True)
-    p.add_argument("--kinds", default="pl,sl", help="comma list of pl, sl, static")
+    p.add_argument("--kinds", default="pl,sl", help="comma list of pl, sl, static, or ml alone")
     p.add_argument(
         "--granularity",
         choices=("day", "month"),
@@ -1129,6 +1152,21 @@ def main(argv: list[str] | None = None) -> int:
         help="request size (default from configs/era5.yaml: month for validation boxes, D16)",
     )
     p.add_argument("--hours", default="", help="comma list of UTC hours (default all 24)")
+    p.add_argument(
+        "--variables",
+        default="",
+        help="--kinds ml only: comma list of short names (default t,q,u,v; z,lnsp need "
+        "--levels 1 and are stored as <region>@vars-z-lnsp)",
+    )
+    p.add_argument(
+        "--levels", default="", help="--kinds ml only: model levels, e.g. 49-137 (default) or 1"
+    )
+    p.add_argument(
+        "--months",
+        type=int,
+        default=None,
+        help="--kinds ml only: months per request in calendar blocks (default 1; D139)",
+    )
     p.set_defaults(fn=cmd_plan_box)
 
     p = sub.add_parser("download", help="submit, poll and download planned requests")
