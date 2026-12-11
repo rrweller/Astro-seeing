@@ -22,9 +22,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K3` · **needs-you** · CT · TMT login · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
-- `K6` · **review** · CT · Surface-request cost check (done: passed, sl default now 3 months, #183), then the raw GRIB archive move (running since 2026-12-10 21:15 UTC in tmux `k6-archive`; its final numbers go in a follow-up report PR) · ticket: none yet · PR [#193](https://github.com/rrweller/Astro-seeing/pull/193)
-
-- `K7` · **blocked** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · ticket: none yet
+- `K7` · **ready** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · ticket: none yet
 
 - `K9b` · **needs-you** · CT · Priyatikanto at Timau: the 48-variant grid · needs you: missed 0.79″ with no bug found, choose how to close it on #110, PR [#186](https://github.com/rrweller/Astro-seeing/pull/186) · [#110](https://github.com/rrweller/Astro-seeing/issues/110)
 
@@ -69,7 +67,6 @@ flowchart LR
   end
   subgraph ct["CT, at home"]
     K3["K3 · TMT login #14"]
-    K6["K6 · Cost check, archive move"]
     K7["K7 · First 104 GB pilot request"]
     K9b["K9b · Priyatikanto, Timau #110"]
     K9c["K9c · Bi, 7 sites #111"]
@@ -89,7 +86,6 @@ flowchart LR
     K16["K16 · Held-out run, calibration report #126"]
     F1_22["F1-22 · 28-night run, F1 report #71"]
   end
-  K6 --> K7
   K9b --> K9c --> K9d
   K10b --> K10e
   K10b --> K10f
@@ -128,9 +124,7 @@ flowchart LR
   %% ---
   class K3 needsyou
   %% ---
-  class K6 review
-  %% ---
-  class K7 blocked
+  class K7 ready
   %% ---
   class K9b needs-you
   %% ---
@@ -188,13 +182,12 @@ Copernicus allows **one job at a time per account** (D39). So the items that use
 1. K7;
 2. K11 (only after your [ASK] on K4's numbers, D59).
 
-F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it either. Items that don't use that slot can run alongside them: K6's cost estimates submit nothing. K10a to K10c (the time-series product in its own slot, GLO-30 tiles from AWS, ESO rows) don't use it either, and the experiments K10d to K10h read stores that are already on the NAS. Nor do K12 to K16: K12 talks only to TMT's server, and the calibration runs read stores that are already on the NAS.
+F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it either. Items that don't use that slot can run alongside them. K10a to K10c (the time-series product in its own slot, GLO-30 tiles from AWS, ESO rows) don't use it either, and the experiments K10d to K10h read stores that are already on the NAS. Nor do K12 to K16: K12 talks only to TMT's server, and the calibration runs read stores that are already on the NAS.
 
 | ID | Depends on | Uses the CDS slot? |
 |---|---|---|
 | K3 | — | no |
-| K6 | — | estimates only |
-| K7 | K6 | **yes** |
+| K7 | — | **yes** |
 | K9b | — | no |
 | K9c | K9b | no |
 | K9d | K9c | no |
@@ -296,13 +289,11 @@ You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers
 Task: work ticket #112. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D100 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #112 and states the outcome: passed; missed, explained; or missed, waiting on Riley. Merge it yourself once the handoff's merge conditions hold (D93, D131), unless the outcome is waiting on Riley; then do its after-merge steps.
 ```
 
-### CT prompt template (K6, K7, K11)
+### CT prompt template (K7, K11)
 
 Replace `<ID>`, the skills line and the task line. Delete `<slash command>`: no item that still uses this template starts a skill. K9b–K9g have their own prompts above, and K10a–K10h theirs below.
 
 Skills by item: K3 `mattpocock-skills:wizard` (a step-by-step script for you); K7 and K11 `mattpocock-skills:research` (write up what was measured); the others none. Whether the Matt Pocock plugin is installed on the CT hasn't been checked: if a slash command answers "unknown command" there, it needs installing.
-
-K6's task line: "Roadmap item K6: first the surface-request cost check in `docs/ct_runbook.md` §9 (`astro cost-check`, which submits nothing; D63). If it passes as defined in D63 item 7, set `request.default_months_per_request.sl` to 3 in `configs/era5.yaml` (Riley, 2026-11-27) and record the answer in a short report; otherwise stop and ask Riley. Then the raw GRIB archive move with C7's command (`docs/ct_runbook.md` §10), dry run first."
 
 K11's task line: "Roadmap item K11, D59 item 2: the model-level (ERA5 complete) download for the Paranal 5×5 box, 2023, 23–11 UTC, levels 49–137 of t, q, u, v plus lnsp and z on level 1. Before planning anything, check that Riley has approved the size in an [ASK] (asked on ticket #16 once K4 reports, with the size recomputed from K4's measurements); if not, stop and set K11 to needs-you. Plan requests at the cost limit K4 measured, queue them behind K7 under the D39 gate, verify and ingest as validation-box stores."
 
