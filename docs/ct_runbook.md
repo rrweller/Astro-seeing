@@ -279,6 +279,13 @@ whether the job waited behind, or alongside, a pressure- or single-level job (wh
 ERA5 complete shares the one-job slot is one of #16's questions; the gate assumes it
 does).
 
+**Ran on 2026-12-10/11 (D137, `reports/k4_model_level_test.md`):** both requests were
+accepted and verified (waits 5 h 12 min and 3 h 40 min, runs 2 min (request 1a) and 14 s (1b),
+1,350 bytes a field). Until the live checkout has C26's model-level verify (it can't be
+pulled before F1's run ends, D92 item 7), run step 5's loop from a worktree of `dev`
+instead of starting `astro-boxes` (a template; K4 used session `k4-boxes` and `logs/run_boxes_k4.log`):
+`tmux new -d -s ml-boxes "cd <worktree> && bash scripts/run_boxes.sh >> <worktree>/logs/run_boxes_ml.log 2>&1"`.
+
 ## 8. Forecast page: web server, tick timer and deploy (F1-13, ticket #62; D52, D83)
 
 The page is served by nginx (conda-forge) on LAN port 8350, as a throwaway systemd

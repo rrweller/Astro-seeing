@@ -2252,3 +2252,20 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
      - La Palma's published 975 hPa (item 3).
 - **Outcome:** passed (the account is complete; every D28 and D57 item has an outcome).
 - **Who:** agent (provisional), within ticket #115. Riley to be told of items 3–5 (AGENTS.md: a correction to RESEARCH.md from the PDF).
+
+## 2026-12-11 — CT session: the model-level test request (roadmap K4, ticket #16)
+
+### D137. The model-level request format works; the loop ran from a worktree; K11 re-sized at 1,350 bytes a field (ticket #16; follows D39, D59 item 2, D92 item 7, D128)
+- **Context:** D128 wrote the ERA5 complete request format, provisional until K4's first submission. K4 runs one request of t, q, u, v on model levels 49–137 and one of z and lnsp on level 1, for 2023-06-21's 13 night hours over the 5 × 5 Paranal box, under the one-job gate (`docs/ct_runbook.md` §7.1).
+- **Evidence:** `reports/k4_model_level_test.md` (manifest ids 860 and 861, the loop's log, the GRIB files read with ecCodes).
+  - Request 1 (4,628 fields): submitted 2026-12-10 21:13:47 UTC, waited 5 h 12 min, ran 2 min 0 s (39 fields/s), 6,247,800 bytes; verified, 4,628 GRIB2 messages on level type `hybrid`, shortNames t, q, u, v, 5 × 5 regular grid.
+  - Request 2 (26 fields): waited 3 h 40 min, ran 14 s, 35,100 bytes; verified, z and lnsp on `hybrid` level 1.
+  - No rejection, retry or lost job. Every message is 1,350 bytes, whatever the variable.
+- **Choices (agent):**
+  1. **The loop ran from the session's worktree, not as `astro-boxes.service`.** The service runs `scripts/run_boxes.sh` from the live checkout, which is at 244ffc6 and lacks C26's model-level verify (PR #177): its verify would read the hybrid fields as unexpected and fail the request. The live checkout may not be pulled until F1's 28-night run ends (D92 item 7). So `bash scripts/run_boxes.sh` ran in tmux (`k4-boxes`) from `/root/wt-K4` at `dev`, against the same manifest, with the same downloader and the same gate (the gate lives in the downloader, D39). `astro-boxes.service` stayed stopped throughout; nothing else was planned, so no holds were needed (runbook §7 steps 2–4 had nothing to do). Until the live checkout has C26, any model-level request must run the same way. *Risk accepted (not put to Riley):* a reboot would have ended the tmux loop, and the enabled service would have started at boot from the live checkout. Its verify fails hybrid-level fields, and its own `retry-failed` resubmits a failed request up to 5 times, so each retry would have cost a queue wait of hours before the "failed 5 times" alert. No reboot happened.
+  2. **D128's format is confirmed** as written: MARS keys, `grid` and `area` as lists, `levelist` written out, no format key, GRIB2 back. u and v are served on model levels with `grid` set; ecCodes reads `hybrid`; the shortNames are t, q, u, v, z, lnsp. D128 is no longer provisional on these points.
+  3. **K11's size is restated:** 1,698,710 fields as D59 said, but **2.29 GB**, not 0.26 GB (D59 assumed ~153 bytes a box field; the GRIB2 header alone makes 1,350). Its CDS time depends on the unmeasured cost limit: about 3–6 days of the slot at month-sized requests, about 11 days at half-months, about 16 days at thirds of a month, about 5 months at day-sized ones (5.2 h of queue wait per request). It stays an [ASK] for Riley (over 24 h of the slot, D59).
+  4. **The cost limit for ERA5 complete stays unknown** (`request.max_fields.ml` stays `null`). Recommendation for K11: plan month-sized requests and let the first one test the limit; on a rejection, stop and re-plan smaller (half-months, or thirds if the limit is like pressure levels' 60,000), rather than trying sizes.
+  5. **Whether ERA5 complete shares the one-job slot was not tested:** it needs a second job queued at the same time, which the ticket doesn't allow. The gate keeps assuming it does (D128 item 8).
+  6. **The raw files stay in `/staging/grib`** (35 KB and 6.2 MB), as for every measurement request (runbook §7).
+- **Who:** agent (provisional), within ticket #16. Item 3's size goes to Riley as K11's [ASK].
