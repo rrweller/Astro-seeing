@@ -17,7 +17,9 @@ skies we find α ≤ 0.10" (§5; "α < 0.10" in §3.5), over 00:00-08:00 UT.
 **Boxes and gaps.** Pieces are boxes of n seconds, laid end to end from the start of each
 run of samples with no gap over ``MAX_GAP_S`` (the radiometer leaves the zenith for its
 scans), and only boxes that end inside their run are used, so no box straddles a scan.
-The paper doesn't say how it handled the scans. The scales are 60-300 s in steps
+Every scale reads the same runs, those at least as long as the largest box, so that
+small boxes in short runs (which only they fit) can't tilt the slope. The paper doesn't
+say how it handled the scans. The scales are 60-300 s in steps
 evenly spaced in log n (``KERBER_SCALES_S``). With fewer than ``MIN_BOXES`` boxes at
 any scale, there is no alpha.
 """
@@ -62,15 +64,18 @@ def _runs(seconds: np.ndarray) -> list[tuple[int, int]]:
     return [(int(a), int(b)) for a, b in pairwise(edges) if b > a]
 
 
-def fluctuation(times: np.ndarray, values: np.ndarray, n: int) -> Fluctuation:
+def fluctuation(times: np.ndarray, values: np.ndarray, n: int, min_run_s: int = 0) -> Fluctuation:
     """F(n): the root of the mean, over boxes of ``n`` seconds, of each box's mean
-    squared residual about its own least-squares line in time."""
+    squared residual about its own least-squares line in time. Only runs lasting at
+    least ``min_run_s`` seconds are read."""
     sec = np.asarray(times, "datetime64[s]").astype(np.int64)
     order = np.argsort(sec, kind="stable")
     sec, x = sec[order], np.asarray(values, float)[order]
     sq, boxes = 0.0, 0
     for a, b in _runs(sec):
         s, v = sec[a:b], x[a:b]
+        if s[-1] - s[0] + 1 < min_run_s:
+            continue
         k = (s - s[0]) // n
         full = (s[-1] - s[0] + 1) // n  # boxes that end inside the run
         for j in range(int(full)):
@@ -89,8 +94,9 @@ def fluctuation(times: np.ndarray, values: np.ndarray, n: int) -> Fluctuation:
 def dfa_alpha(
     times: np.ndarray, values: np.ndarray, scales: tuple[int, ...] = KERBER_SCALES_S
 ) -> DfaResult:
-    """Alpha: the least-squares slope of log10 F(n) against log10 n over ``scales``."""
-    fs = {n: fluctuation(times, values, n) for n in scales}
+    """Alpha: the least-squares slope of log10 F(n) against log10 n over ``scales``,
+    every scale read on the same runs: those long enough for the largest box."""
+    fs = {n: fluctuation(times, values, n, min_run_s=max(scales)) for n in scales}
     boxes = {n: f.boxes for n, f in fs.items()}
     values_f = {n: f.value for n, f in fs.items()}
     if min(boxes.values()) < MIN_BOXES or not all(v > 0 for v in values_f.values()):

@@ -54,3 +54,21 @@ def test_too_little_data_gives_no_alpha():
     res = dfa_alpha(t, x)
     assert res.alpha is None
     assert res.boxes[KERBER_SCALES_S[-1]] == 3
+
+
+def test_every_scale_reads_the_same_runs_those_long_enough_for_the_largest_box():
+    # A quiet hour-long run, then 40 short noisy runs of 100 s (gaps of 60 s). The short
+    # runs fit 60-s boxes but no 300-s box: counted at no scale, so alpha is the quiet
+    # run's alone (white noise: 0), not dragged down by noisy small boxes.
+    rng = np.random.default_rng(7)
+    t, x = _series(rng.normal(0, 0.1, 3600))
+    parts_t, parts_x = [t], [x]
+    last = t[-1]
+    for _ in range(40):
+        tt = last + np.timedelta64(61, "s") + np.arange(100).astype("timedelta64[s]")
+        parts_t.append(tt)
+        parts_x.append(rng.normal(0, 5.0, 100))
+        last = tt[-1]
+    res = dfa_alpha(np.concatenate(parts_t), np.concatenate(parts_x))
+    assert res.boxes[60] == 60
+    assert res.alpha == pytest.approx(0.0, abs=0.05)
