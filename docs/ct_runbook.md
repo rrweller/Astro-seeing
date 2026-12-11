@@ -310,7 +310,7 @@ pixi run astro cleanup-raw     # re-checks the store against the GRIB, then dele
 
 **Ran on 2026-12-11 (K7, `reports/k7_pilot_request.md`):** queue wait 1.0 h, run 1 h 27 min
 (10.6 fields/s), download 2 h 29 min (11.6 MB/s) plus 15 min of checksum, verify 40 min,
-ingest 1 h 16 min (peak 3.6 GB of memory), store 12.4 GB. `astro ingest` and `astro cleanup-raw` handle every
+ingest 1 h 16 min (peak 3.7 GB of memory), store 12.4 GB. `astro ingest` and `astro cleanup-raw` handle every
 request in the state they look for, so while a global request waits for them, don't run either from another loop
 by accident (for example a second `run_boxes.sh`).
 
