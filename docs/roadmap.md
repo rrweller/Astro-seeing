@@ -40,8 +40,6 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K9g` · **blocked** · CT · Haslebacher (c): the written account · [#115](https://github.com/rrweller/Astro-seeing/issues/115)
 
-- `K10a` · **review** · CT · Fetch surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites, 2021–2025 · [#136](https://github.com/rrweller/Astro-seeing/issues/136) · PR [#188](https://github.com/rrweller/Astro-seeing/pull/188)
-
 - `K10b` · **needs-you** · CT · GLO-30 tiles and site heights for the experiment sites · needs you: choose how to fix five Chile site positions (heights 90–370 m low), PR [#185](https://github.com/rrweller/Astro-seeing/pull/185) · [#137](https://github.com/rrweller/Astro-seeing/issues/137)
 
 - `K10c` · **needs-you** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag · needs you: the flag found 77% cloud-free nights, outside 50–70%; choose how to go on (question on #138) · [#138](https://github.com/rrweller/Astro-seeing/issues/138)
@@ -87,7 +85,6 @@ flowchart LR
     K9e["K9e · Haslebacher (b) levels #113"]
     K9f["K9f · Haslebacher (a) MK, SPM #114"]
     K9g["K9g · Haslebacher (c) account #115"]
-    K10a["K10a · Point fetch, Chile #136"]
     K10b["K10b · GLO-30 tiles, heights #137"]
     K10c["K10c · ESO rows, cloud flag #138"]
     K10d["K10d · Overlap check #139"]
@@ -111,7 +108,6 @@ flowchart LR
   K10b --> K10e
   K10b --> K10f
   K13 --> K10f
-  K10a --> K10g
   K10b --> K10g
   K10c --> K10g
   K10d --> K10g
@@ -122,7 +118,6 @@ flowchart LR
   K3 --> K12
   K12 --> K13
   K13 --> K14
-  K10a --> K14
   K14 --> K15
   K9d --> K15
   K9g --> K15
@@ -166,8 +161,6 @@ flowchart LR
   class K9f review
   %% ---
   class K9g blocked
-  %% ---
-  class K10a review
   %% ---
   class K10b needs-you
   %% ---
@@ -234,18 +227,17 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K9e | — | no |
 | K9f | — | no |
 | K9g | K9e, K9f | no |
-| K10a | — | own slot (time-series product) |
 | K10b | — | no (AWS only) |
 | K10c | — | no (ESO only) |
 | K10d | — | no |
 | K10e | K10b | no |
 | K10f | K10b, K13 (stage 1's matched tables and fit) | no |
-| K10g | K10a, K10b, K10c, K10d | no |
+| K10g | K10b, K10c, K10d | no |
 | K10h | K11, K13 | no (the download is K11's) |
 | K11 | K4, K7, and your [ASK] on the size | **yes** |
 | K12 | K3 (the TMT login, #14) | no (TMT's server only) |
 | K13 | K12 | no |
-| K14 | K13, K10a (the point fetch at the Chile sites) | no |
+| K14 | K13 | no |
 | K15 | K14, your ground-layer choice (#124), K9b–K9g (every reproduction landed), K10f (the terrain experiment) | no |
 | K16 | K15 (your merge of its PR is the freeze) | no |
 | F1-22 | — | no |
@@ -258,7 +250,7 @@ Parallel sessions would otherwise take the same number.
 |---|---|
 | D98–D103 | K9b to K9g, in order |
 | D108–D112 | K12 to K16, in order |
-| D120–D127 | K10a to K10h, in order |
+| D121–D127 | K10b to K10h, in order |
 | D92 | F1-22 |
 
 - D67 is this roadmap process; D70 is deleting finished items; D93 is agents merging into `dev` and the coordinator; D131 makes agent merges the default.
@@ -402,20 +394,6 @@ Task: <the item's line from the status board, or "work ticket #N">. Follow the t
 Open a PR into dev when done. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```
 
-### K10a. Fetch four surface variables at the Chile sites, 2021–2025
-
-Ticket [#136](https://github.com/rrweller/Astro-seeing/issues/136). Doesn't need you unless the live product's names or units differ in a way a setting can't fix. Can run alongside K10b and K10c.
-
-```text
-/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K10a.
-
-Skills: this message starts implement, and ticket #136 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
-
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #136 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work uses only the CDS time-series product's own slot, one job at a time: check `pixi run astro status` first and leave the main slot and its gate (D39) alone. Under /data it writes new files only, once each, and never overwrites or deletes.
-
-Task: work ticket #136. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Send the first request alone and check what it returns before queuing the rest. A changed name or units string is a settings commit; anything else that differs is a question for Riley. Log non-trivial choices as D120 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #136. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
-```
-
 ### K10b. GLO-30 tiles and site heights for the experiment sites
 
 Ticket [#137](https://github.com/rrweller/Astro-seeing/issues/137). Waits for nothing: ready now. Needs you only if a tile is missing or a height is more than 50 m from the published one. Can run alongside K10a and K10c.
@@ -488,7 +466,7 @@ Task: work ticket #141. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K10g. Experiment: cloud above Paranal's height versus total cloud
 
-Ticket [#142](https://github.com/rrweller/Astro-seeing/issues/142). Depends on K10a, K10b, K10c, K10d. Needs you only if cloud above the site's height doesn't beat total cloud. Can run alongside K10f.
+Ticket [#142](https://github.com/rrweller/Astro-seeing/issues/142). Depends on K10b, K10c, K10d. Needs you only if cloud above the site's height doesn't beat total cloud. Can run alongside K10f.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K10g.
@@ -544,7 +522,7 @@ Task: work ticket #122. Claim it as docs/agents/issue-tracker.md describes. Its 
 
 ### K14. Calibration stage 2 = the ground-layer experiment
 
-Ticket [#123](https://github.com/rrweller/Astro-seeing/issues/123). Depends on K13 and on K10a ([#136](https://github.com/rrweller/Astro-seeing/issues/136): the fetch of surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites for 2021–2025). This is one ticket for two things: calibration's stage 2 and the experiment spec's ground-layer experiment. **It ends with a question for you** on [#124](https://github.com/rrweller/Astro-seeing/issues/124): which ground-layer option the calibration freezes.
+Ticket [#123](https://github.com/rrweller/Astro-seeing/issues/123). Depends on K13. This is one ticket for two things: calibration's stage 2 and the experiment spec's ground-layer experiment. **It ends with a question for you** on [#124](https://github.com/rrweller/Astro-seeing/issues/124): which ground-layer option the calibration freezes.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K14.
