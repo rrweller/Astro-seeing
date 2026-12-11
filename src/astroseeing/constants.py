@@ -109,7 +109,11 @@ class SeeingConvention:
 OURS = SeeingConvention("ours", 500e-9, "fwhm", 0.98)
 #: Bi et al. 2023: ε = 5.25 λ^(-1/5) J^(3/5) with λ = 550 nm (docs/RESEARCH.md §3.1).
 BI2023 = SeeingConvention(
-    "bi2023", 550e-9, "bi", 5.25, note="PDF not yet checked from this container [check]"
+    "bi2023",
+    550e-9,
+    "bi",
+    5.25,
+    note="checked against the PDF (papers/bi2023_remotesensing.pdf, D35)",
 )
 #: Haslebacher et al. 2022 eq. 6: ε = 0.976 λ/r0, λ = 500 nm (checked in arXiv:2208.04918).
 HASLEBACHER2022 = SeeingConvention("haslebacher2022", 500e-9, "fwhm", 0.976)
