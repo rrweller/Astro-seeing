@@ -2269,3 +2269,14 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
   5. **Whether ERA5 complete shares the one-job slot was not tested:** it needs a second job queued at the same time, which the ticket doesn't allow. The gate keeps assuming it does (D128 item 8).
   6. **The raw files stay in `/staging/grib`** (35 KB and 6.2 MB), as for every measurement request (runbook §7).
 - **Who:** agent (provisional), within ticket #16. Item 3's size goes to Riley as K11's [ASK].
+
+### D103a. Haslebacher (a) at La Silla and Cerro Tololo, on the Chile stores (ticket #115; follows D57 item 9, D58, D97, D102, D103 item 4)
+- **Context:** D103 item 4 found La Silla's and Cerro Tololo's nearest grid points in our Chile stores, so the code-vs-code check could run there with no download. Riley (2026-12-11, through the orchestrator): "if its quick to run and costs nothing, you might as well do it. if its going to take time or be difficult or require downloads you can skip it". It needed no download, no new reader and no new start level (Table 4: 825 hPa at both), so it was run. Report: `reports/repro_haslebacher2022.md` §11.
+- **Evidence:** the Chile box's monthly stores (`cells` layout, 29 levels, UTC hours 00–11 and 23 of every day, D58) contain both points; their Table 1 and site-table coordinates give the `era5_point`s in `configs/sites.yaml`. Run on 2026-12-11: 48 of 48 months at −9.39 × 10⁻⁷, the arcsec-constant ratio.
+- **Options:** period: 2006–2007 (the TMT sites' months, inside both sites' comparison periods) or 2021–2025 as well (more months, no new information for a code-vs-code check); hours: the stored Night window or all 24 (impossible, the stores hold 13).
+- **Choices (agent, provisional):**
+  1. **Period 2006–2007, the stored Night window** (`HourGrid(utc_hours=(0, …, 11, 23))`), Table 1 coordinates, 825 hPa; the variant grid is D97's unchanged. Grid fixed in commit `5eb8d3d`, pushed before the first real-data run.
+  2. **The statistic's label** names a window across midnight ("UTC hours 23–11, across midnight"), with a test; the labels of the other sites are unchanged.
+  3. **The golden file grows** by 96 results (48 gating, 48 informational); the 157 already recorded are unchanged.
+- **Outcome:** passed, 48 of 48 months. Masked (informational): La Silla equals the gating run (825 hPa is never below its cell's 1661.9 m ground); Cerro Tololo is 0.39–1.24 % lower (825 hPa below its cell's 1782.0 m ground in 98.7 % of hours). D57 item 9's "not run, no data" now applies only to La Palma, Siding Spring and Sutherland.
+- **Who:** agent (provisional), at Riley's request, within ticket #115.

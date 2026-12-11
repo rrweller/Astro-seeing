@@ -2,7 +2,8 @@
 # # Haslebacher et al. 2022: (a) their code vs ours, month by month; (b) Table 4's levels
 #
 # (a) Paranal: ticket #109 (roadmap K9a), D97. Mauna Kea and San Pedro Mártir: ticket #114
-# (roadmap K9f), D102. Spec #107, D19, D28 (a), D57 item 9.
+# (roadmap K9f), D102. La Silla and Cerro Tololo: ticket #115 (roadmap K9g), D103a. Spec
+# #107, D19, D28 (a), D57 item 9.
 # (b) Table 4's start levels: ticket #113 (roadmap K9e), D28 (b), D57 item 4, D101;
 # section at the end. Report: `reports/repro_haslebacher2022.md`.
 #
@@ -13,7 +14,9 @@
 #
 # * Paranal (−24.75, −70.50), 900 hPa, April 2016 – January 2018, all 24 UTC hours;
 # * Mauna Kea (19.75, −155.50), 800 hPa, 2006–2007, the TMT box's Night window, 04–16 UTC;
-# * San Pedro Mártir (31.00, −115.50), 850 hPa, 2006–2007, the TMT box's Night window, 02–14 UTC.
+# * San Pedro Mártir (31.00, −115.50), 850 hPa, 2006–2007, the TMT box's Night window, 02–14 UTC;
+# * La Silla (−29.25, −70.75) and Cerro Tololo (−30.25, −70.75), 825 hPa, 2006–2007, the Chile
+#   box's Night window, 23–11 UTC.
 #
 # The calculation is in `astroseeing.repro.haslebacher`; this notebook only runs it,
 # writes the golden file and draws the plots.

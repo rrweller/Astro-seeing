@@ -2,11 +2,11 @@
 
 Roadmap items K9a (Paranal, ticket #109, D97) and K9f (Mauna Kea and San Pedro Mártir, ticket #114, D102); spec #107. Decisions: D19, D27, D28 (a), D57 item 9, D61.
 
-**Sites run so far (part (a)):** Paranal, Mauna Kea and San Pedro Mártir: 70 gating months, all within 0.1 %. **Not run:** La Silla, Cerro Tololo, La Palma, Siding Spring and Sutherland. D57 item 9 calls all five "no data"; a full download for all eight sites would be a separate request for Riley. In fact La Silla's and Cerro Tololo's grid points are in our Chile stores (2006–2007, 2021–2025, night window), so for those two the reason is scope, not missing data (§10.3). §1–§7 are the Paranal run; §8 adds the two TMT sites.
+**Sites run (part (a)):** Paranal, Mauna Kea, San Pedro Mártir, La Silla and Cerro Tololo: 118 gating months, all within 0.1 %. **Not run, no data:** La Palma, Siding Spring and Sutherland (D57 item 9); a full download would be a separate request for Riley. §1–§7 are the Paranal run; §8 adds the two TMT sites; §11 adds La Silla and Cerro Tololo, whose grid points the account (§10.3) found in our Chile stores.
 
 **Part (b), Table 4's start levels:** roadmap item K9e, ticket #113. Decisions: D19, D28 (b), D57 item 4, D61, D101, D134. §9. **Outcome: passed**, 8 of 8 sites.
 
-**Part (c), the written account:** roadmap item K9g, ticket #115, D103. §10 says what of the paper we reproduced, what we can't, and why. **Outcome: passed** (every D28 and D57 item has an outcome). Two findings correct earlier notes: their published La Palma seeing-model results appear to have been computed from 975 hPa, not Table 4's 1000 hPa (§10.4); and La Silla and Cerro Tololo are in stores we already hold (§10.3).
+**Part (c), the written account:** roadmap item K9g, ticket #115, D103. §10 says what of the paper we reproduced, what we can't, and why. **Outcome: passed** (every D28 and D57 item has an outcome). Two findings correct earlier notes: their published La Palma seeing-model results appear to have been computed from 975 hPa, not Table 4's 1000 hPa (§10.4); and La Silla and Cerro Tololo are in stores we already hold (§10.3), so they were then run (§11, passed, 48 of 48 months).
 
 **Outcome: passed.** In all 22 months, April 2016 to January 2018, our monthly mean seeing is within 0.1 % of their code's on the same input. Every month differs by −9.39 × 10⁻⁷ (relative), and no single hour differs by more. That number is exactly the ratio of the two codes' radian-to-arcsecond constants: they use 206265, we use the exact 206264.806. So the two codes agree to rounding, as the one-hour smoke test did (9.4 × 10⁻⁷, 2026-09-27), now over 16,104 hours.
 
@@ -135,7 +135,7 @@ Over the 16,104 hours (22 months, all 24 UTC hours, 0 missing and 0 duplicate; t
 ## 7. Files
 
 - `src/astroseeing/repro/haslebacher.py`: the paper module (`site_results`, `paper_results`, `VARIANT_GRID`, `PARANAL`). It can be pointed at another site's region, static store, start level and months (`SiteSetup`). Ticket #114 reuses it for Mauna Kea and San Pedro Mártir.
-- `notebooks/haslebacher2022.py`: runs the module for all three sites, writes the golden file, prints the tables and draws one figure per site (`reports/figures/haslebacher2022_monthly_<site>.png`; ~5 min on the CT).
+- `notebooks/haslebacher2022.py`: runs the module for every site (three at first, five since §11), writes the golden file, prints the tables and draws one figure per site (`reports/figures/haslebacher2022_monthly_<site>.png`; ~5 min on the CT).
 - `tests/golden/haslebacher2022.json`: 140 results for part (a), 70 gating and 70 informational (Paranal 44, Mauna Kea 48, San Pedro Mártir 48; schema `astro-golden/1`).
 - `tests/test_repro_haslebacher.py`:
   - the golden test (marked `data`, skips without `/data` or without their code). It recomputes every result from the NAS, and `check_golden` must report no differences;
@@ -434,7 +434,7 @@ Per site, 368,184 hours read, 0 missing, 0 duplicate (the reader refuses either)
 
 - `src/astroseeing/repro/haslebacher.py`, section "(b)": `pick_level`, `LevelSite`, `LEVEL_SITES`, `LEVEL_VARIANT_GRID`, `level_results`. `paper_results()` returns (a) and (b) together.
 - `notebooks/haslebacher2022.py`: its last section prints the table above and draws the figure (the whole notebook ~2.5 min on the CT).
-- `tests/golden/haslebacher2022.json`: 17 results for part (b) (8 gating, 9 informational, one of them added after the fact), 157 in all; the 140 of part (a) are unchanged.
+- `tests/golden/haslebacher2022.json`: 17 results for part (b) (8 gating, 9 informational, one of them added after the fact), 157 in all at that point; the 140 of part (a) were unchanged. §11 adds 96 results for part (a) (La Silla 48, Cerro Tololo 48), 253 in all; the 157 before them are unchanged (checked result by result against the previous file).
 - `tests/test_repro_haslebacher_levels.py`: known-answer, tie and property tests for the level pick; synthetic point-store tests for the results (three variants and when each appears; a missing hour and a non-finite value refused); the committed grid against `configs/sites.yaml`, the PDF's Table 4 and their site table's grid point; and a `data` golden test for (b) alone. The full golden file is checked by the golden test in `tests/test_repro_haslebacher.py`.
 
 ## 10. Part (c): what we reproduced, what we can't, and why
@@ -444,7 +444,7 @@ Roadmap item K9g, ticket #115; decisions D27, D28 (c), D57 items 4 and 9, D61, D
 **Outcome: passed.** Every item that D28 and D57 name has an outcome below, with the reason where it isn't "reproduced". Two findings correct earlier notes, and neither changes a recorded number:
 
 - **La Palma:** their published ERA5 seeing-model results for La Palma appear to have been computed from **975 hPa**, not the 1000 hPa in their Table 4 (§10.4).
-- **La Silla and Cerro Tololo:** their grid points are in our Chile stores, so "no data" was too strong for those two. They are "not run, outside scope" (§10.3).
+- **La Silla and Cerro Tololo:** their grid points are in our Chile stores, so "no data" was too strong for those two. Riley then asked for the run, and it passed (§11).
 
 ### 10.1 Sources, and how each claim was checked
 
@@ -464,7 +464,7 @@ Roadmap item K9g, ticket #115; decisions D27, D28 (c), D57 items 4 and 9, D61, D
 | D57 item 1's check: underground by height vs by surface pressure (Paranal) | **Done:** the two tests agree in 16,004 of 16,104 hours; the other 100 are within about 1 m of the ground | §4 |
 | (b) Table 4's start levels from 1979–2020 surface pressure (D28 (b), D57 item 4) | **Reproduced:** 8 of 8 sites, La Palma 1000 hPa | §9 |
 | La Palma, 975 (their site table) vs 1000 hPa (Table 4) | **Data support 1000; their published results appear to use 975** | §9.3, §10.4 |
-| (a) at La Silla and Cerro Tololo | **Not run, outside scope:** the grid points are in our Chile stores (2006–2007, 2021–2025, night window), but D57 item 9 limits (a) to Paranal and the TMT sites | §10.3 |
+| (a) at La Silla and Cerro Tololo, 2006–2007, on the Chile stores | **Reproduced** (run after the account, at Riley's request): 48 of 48 months within 0.1 %; every month −9.39 × 10⁻⁷ | §11 |
 | (a) at La Palma, Siding Spring and Sutherland | **Not run, no data:** we hold no pressure-level store that contains these grid points | §10.3 |
 | Skill scores (Tables A.6–A.7) and per-site calibration | **Not reproducible:** their in-situ seeing series aren't published | §10.4 |
 | ERA5 seeing trends (Tables A.13–A.14) | **Not reproducible with what we hold:** they need 1979–2019 profiles we don't have (a download not requested, D27), and at 7 of 8 sites the unpublished calibration factor | §10.4 |
@@ -473,11 +473,10 @@ Roadmap item K9g, ticket #115; decisions D27, D28 (c), D57 items 4 and 9, D61, D
 
 ### 10.3 What was reproduced
 
-- **Their seeing function** (`climxa.ERA5_seeing_calc`, run unmodified) and ours agree at three sites, over 70 gating months and 35,084 hours. The only difference is the radian-to-arcsecond constant: 206265 in their code, 206264.806 in ours, a ratio of 9.39 × 10⁻⁷. The things this covers: the Osborn & Sarazin Cₙ² as their code writes it (paper eq. 13, with L from eq. 14 and θ from eq. 16 with P₀ = 1000 hPa and R/c_p = 0.286); T, P and θ taken at each slab's lower level; Δz = |z₀ − z₁|/g; |Δθ| in N²; J summed from the start level to 50 hPa over their 28 levels; and ε = 0.976 λ/r₀ at 500 nm (paper eqs. 5–6; `epsilon` in `climxa.py`).
+- **Their seeing function** (`climxa.ERA5_seeing_calc`, run unmodified) and ours agree at five sites, over 118 gating months and 54,064 hours (with §11). The only difference is the radian-to-arcsecond constant: 206265 in their code, 206264.806 in ours, a ratio of 9.39 × 10⁻⁷. The things this covers: the Osborn & Sarazin Cₙ² as their code writes it (paper eq. 13, with L from eq. 14 and θ from eq. 16 with P₀ = 1000 hPa and R/c_p = 0.286); T, P and θ taken at each slab's lower level; Δz = |z₀ − z₁|/g; |Δθ| in N²; J summed from the start level to 50 hPa over their 28 levels; and ε = 0.976 λ/r₀ at 500 nm (paper eqs. 5–6; `epsilon` in `climxa.py`).
 - **Their start-level rule** (`calc_model_seeing_values.py`: the time-mean surface pressure at the nearest grid point, then the closest of their 28 levels) gives Table 4's level at all eight sites from 42 years of ERA5 surface pressure.
 - **Sites** (grid points written as latitude, longitude): (a) ran where we hold pressure-level stores containing the site's grid point: Paranal (`era5/pl/paranal`), Mauna Kea (`era5/pl/tmt_mauna_kea`) and San Pedro Mártir (`era5/pl/tmt_spm`).
-  - Our Chile stores (`era5/pl/chile`, 2006–2007 and 2021–2025, UTC hours 23–11, 29 levels) also contain the nearest grid points of La Silla (−29.25, −70.75) and Cerro Tololo (−30.25, −70.75); checked on 2026-12-11 against the 2006-01 store's cell list. D57 item 9 calls these sites "not run, no data", which isn't right for these two: the 2006–2007 stores even fall inside their comparison periods (La Silla 2000–2019, Cerro Tololo 2004–2019), although only in the night window. They weren't run here, because D57 item 9 limits (a) to Paranal and the TMT sites and this ticket adds no computation.
-  - Running them would test nothing new in the code: every site runs the same function, and the start levels already covered (800, 850 and 900 hPa) take the same code path as their 825 hPa.
+  - Our Chile stores (`era5/pl/chile`, 2006–2007 and 2021–2025, UTC hours 23–11, 29 levels) also contain the nearest grid points of La Silla (−29.25, −70.75) and Cerro Tololo (−30.25, −70.75); checked on 2026-12-11 against the 2006-01 store's cell list. D57 item 9 calls these sites "not run, no data", which isn't right for these two: the 2006–2007 stores even fall inside their comparison periods (La Silla 2000–2019, Cerro Tololo 2004–2019), although only in the night window. When the account was written they hadn't been run, because D57 item 9 limits (a) to Paranal and the TMT sites. Riley then asked for the run, since it needs no download, and it passed (§11). As expected, it shows nothing new about the code: every site runs the same function, and the 825 hPa start takes the same code path as 800, 850 and 900 hPa.
   - La Palma (28.75, −18.00), Siding Spring (−31.25, 149.00) and Sutherland (−32.50, 20.75) lie in no pressure-level store we hold.
 
 ### 10.4 What can't be reproduced, and why
@@ -536,4 +535,144 @@ None of this affects (a) or (b): (a) compares the two codes on the same input ov
 - **Their real data may differ from ours.** Their ERA5 NetCDF files came from the old CDS in 2020–21. We can't check whether they differ from today's ERA5; the code-vs-code check is immune to that, and the start levels have margins of at least 0.48 hPa (§9.4).
 - **The PDF is the arXiv version** (10 August 2022). The journal's own page couldn't be read here, so differences from the typeset *A&A* article aren't checked. The arXiv page gives the same journal reference.
 - **The La Palma finding rests on file names and labels** in their code and `data` branch, not on their files, which aren't published. It's consistent across four places (site table, evaluation loader, trend script, data-branch outputs).
-- **La Silla and Cerro Tololo** were not run; §10.3 explains why a run is not expected to show anything new. If Riley wants the side-by-side check of their seeing code and ours at those two observatories too, it can run on the Chile weather data we already hold, with no download.
+- **La Silla and Cerro Tololo** were run afterwards on the Chile stores (§11).
+
+## 11. La Silla and Cerro Tololo (part (a), run after the account; D103a)
+
+**Outcome: passed.** All 48 months (24 per site, January 2006 to December 2007) are within 0.1 %. Every monthly mean differs by −9.39 × 10⁻⁷, and so does the largest hourly difference in every month: the radian-to-arcsecond ratio of §3, nothing else. Over the 18,980 hours, 0 were dropped as non-finite. Riley asked for this run after the account (§10.3) found the two sites' grid points in our Chile stores: "if its quick to run and costs nothing, you might as well do it" (2026-12-11).
+
+### 11.1 Settings, and the commit that fixed them
+
+- **Grid fixed in commit `5eb8d3d`** on branch `k9g2-haslebacher-chile`, pushed before the first real-data run. It adds `LA_SILLA` and `CERRO_TOLOLO` to `SITES` in `src/astroseeing/repro/haslebacher.py`, plus a label for an hour window across midnight (`_statistic_label`, with a test). The variant grid (§2), the site reader, the physics and the constants are unchanged.
+- **Their code:** as §1, commit `1da37124f6dd41b9e4d1b24f4b289c02b4aaa760`, unmodified.
+- **Sites:** Table 1 coordinates (`configs/sites.yaml`, `haslebacher2022`): La Silla −29.25, −70.73; Cerro Tololo −30.17, −70.80. Their site table has the same values. The nearest grid points (latitude, longitude) are (−29.25, −70.75) and (−30.25, −70.75), the `era5_point`s in `configs/sites.yaml`; a unit test checks this.
+- **Start level (Table 4):** 825 hPa at both: 21 of their levels, 20 slabs, up to 50 hPa, no 70 hPa.
+- **Input:** the Chile box, `era5/pl/chile/2006-01.zarr` … `2007-12.zarr` (one store per month, the `cells` layout), and the static store `era5/static/chile/2023-01-01.zarr`. These are the same 24 months as the TMT sites. Each month's ids and `content_sha256` are in the golden file; the list is below.
+- **Hours:** the Chile box's Night window (D58), UTC 23–11. Each monthly store holds hours 00–11 and 23 of every calendar day, 13 hours a day, so a month's mean covers the 00–11 hours of its first morning and the 23:00 hour of its last evening. The reader refuses a missing or duplicate hour; none was found. Both codes see the same hours.
+- **Physics, k, statistic:** as §1.
+
+### 11.2 The variant grid against target and tolerance
+
+The grid is §2's: `code_vs_code` gating and `ours_masked` informational, both judged against their code's monthly mean on the same input, with tolerance `{"rel": 0.001, "on": ["mean_seeing"]}`.
+
+**La Silla** (UTC hours 23–11):
+
+| Month | Hours | Theirs | Ours (gating) | Rel. diff | Start level underground (h) | Ours, masked | Rel. diff, masked |
+|---|---|---|---|---|---|---|---|
+| 2006-01 | 403 | 0.122219 | 0.122219 | −9.39e-07 | 0 | 0.122219 | −9.39e-07 |
+| 2006-02 | 364 | 0.135220 | 0.135220 | −9.39e-07 | 0 | 0.135220 | −9.39e-07 |
+| 2006-03 | 403 | 0.145938 | 0.145938 | −9.39e-07 | 0 | 0.145938 | −9.39e-07 |
+| 2006-04 | 390 | 0.145958 | 0.145958 | −9.39e-07 | 0 | 0.145958 | −9.39e-07 |
+| 2006-05 | 403 | 0.145660 | 0.145660 | −9.39e-07 | 0 | 0.145660 | −9.39e-07 |
+| 2006-06 | 390 | 0.178405 | 0.178405 | −9.39e-07 | 0 | 0.178405 | −9.39e-07 |
+| 2006-07 | 403 | 0.193135 | 0.193135 | −9.39e-07 | 0 | 0.193135 | −9.39e-07 |
+| 2006-08 | 403 | 0.192219 | 0.192218 | −9.39e-07 | 0 | 0.192218 | −9.39e-07 |
+| 2006-09 | 390 | 0.184194 | 0.184194 | −9.39e-07 | 0 | 0.184194 | −9.39e-07 |
+| 2006-10 | 403 | 0.187348 | 0.187348 | −9.39e-07 | 0 | 0.187348 | −9.39e-07 |
+| 2006-11 | 390 | 0.176368 | 0.176368 | −9.39e-07 | 0 | 0.176368 | −9.39e-07 |
+| 2006-12 | 403 | 0.155492 | 0.155491 | −9.39e-07 | 0 | 0.155491 | −9.39e-07 |
+| 2007-01 | 403 | 0.147987 | 0.147986 | −9.39e-07 | 0 | 0.147986 | −9.39e-07 |
+| 2007-02 | 364 | 0.162980 | 0.162980 | −9.39e-07 | 0 | 0.162980 | −9.39e-07 |
+| 2007-03 | 403 | 0.162017 | 0.162016 | −9.39e-07 | 0 | 0.162016 | −9.39e-07 |
+| 2007-04 | 390 | 0.166482 | 0.166482 | −9.39e-07 | 0 | 0.166482 | −9.39e-07 |
+| 2007-05 | 403 | 0.195209 | 0.195209 | −9.39e-07 | 0 | 0.195209 | −9.39e-07 |
+| 2007-06 | 390 | 0.225416 | 0.225416 | −9.39e-07 | 0 | 0.225416 | −9.39e-07 |
+| 2007-07 | 403 | 0.189417 | 0.189417 | −9.39e-07 | 0 | 0.189417 | −9.39e-07 |
+| 2007-08 | 403 | 0.216042 | 0.216042 | −9.39e-07 | 0 | 0.216042 | −9.39e-07 |
+| 2007-09 | 390 | 0.194659 | 0.194659 | −9.39e-07 | 0 | 0.194659 | −9.39e-07 |
+| 2007-10 | 403 | 0.178210 | 0.178210 | −9.39e-07 | 0 | 0.178210 | −9.39e-07 |
+| 2007-11 | 390 | 0.165273 | 0.165273 | −9.39e-07 | 0 | 0.165273 | −9.39e-07 |
+| 2007-12 | 403 | 0.164028 | 0.164028 | −9.39e-07 | 0 | 0.164028 | −9.39e-07 |
+
+**Cerro Tololo** (UTC hours 23–11):
+
+| Month | Hours | Theirs | Ours (gating) | Rel. diff | Start level underground (h) | Ours, masked | Rel. diff, masked |
+|---|---|---|---|---|---|---|---|
+| 2006-01 | 403 | 0.118163 | 0.118163 | −9.39e-07 | 403 | 0.116702 | −1.24 % |
+| 2006-02 | 364 | 0.133622 | 0.133621 | −9.39e-07 | 364 | 0.132428 | −0.89 % |
+| 2006-03 | 403 | 0.149332 | 0.149331 | −9.39e-07 | 403 | 0.148292 | −0.70 % |
+| 2006-04 | 390 | 0.141626 | 0.141626 | −9.39e-07 | 385 | 0.140672 | −0.67 % |
+| 2006-05 | 403 | 0.145642 | 0.145642 | −9.39e-07 | 403 | 0.144785 | −0.59 % |
+| 2006-06 | 390 | 0.182056 | 0.182056 | −9.39e-07 | 380 | 0.180932 | −0.62 % |
+| 2006-07 | 403 | 0.199837 | 0.199837 | −9.39e-07 | 390 | 0.198575 | −0.63 % |
+| 2006-08 | 403 | 0.199771 | 0.199770 | −9.39e-07 | 400 | 0.198636 | −0.57 % |
+| 2006-09 | 390 | 0.190736 | 0.190736 | −9.39e-07 | 383 | 0.189762 | −0.51 % |
+| 2006-10 | 403 | 0.195082 | 0.195082 | −9.39e-07 | 403 | 0.193947 | −0.58 % |
+| 2006-11 | 390 | 0.177879 | 0.177879 | −9.39e-07 | 390 | 0.176944 | −0.53 % |
+| 2006-12 | 403 | 0.155175 | 0.155175 | −9.39e-07 | 403 | 0.153800 | −0.89 % |
+| 2007-01 | 403 | 0.144202 | 0.144201 | −9.39e-07 | 403 | 0.142893 | −0.91 % |
+| 2007-02 | 364 | 0.165011 | 0.165010 | −9.39e-07 | 364 | 0.163635 | −0.83 % |
+| 2007-03 | 403 | 0.162981 | 0.162981 | −9.39e-07 | 403 | 0.161918 | −0.65 % |
+| 2007-04 | 390 | 0.169143 | 0.169143 | −9.39e-07 | 387 | 0.167900 | −0.73 % |
+| 2007-05 | 403 | 0.189508 | 0.189508 | −9.39e-07 | 403 | 0.188498 | −0.53 % |
+| 2007-06 | 390 | 0.219653 | 0.219652 | −9.39e-07 | 382 | 0.218552 | −0.50 % |
+| 2007-07 | 403 | 0.192708 | 0.192708 | −9.39e-07 | 361 | 0.191962 | −0.39 % |
+| 2007-08 | 403 | 0.217568 | 0.217568 | −9.39e-07 | 381 | 0.216273 | −0.60 % |
+| 2007-09 | 390 | 0.196873 | 0.196873 | −9.39e-07 | 390 | 0.195453 | −0.72 % |
+| 2007-10 | 403 | 0.183472 | 0.183472 | −9.39e-07 | 400 | 0.182289 | −0.65 % |
+| 2007-11 | 390 | 0.163759 | 0.163758 | −9.39e-07 | 390 | 0.162650 | −0.68 % |
+| 2007-12 | 403 | 0.158744 | 0.158744 | −9.39e-07 | 399 | 0.157520 | −0.77 % |
+
+- **Gating: 24 of 24 months within 0.1 % at each site** (48 of 48).
+- **Masked (informational):**
+  - **La Silla:** equal to the gating run in every month. 825 hPa is never below the cell's model ground there (1661.9 m), so the mask removes nothing. The masked variant therefore also meets the 0.1 % target (24 of 24). That says only that nothing was masked.
+  - **Cerro Tololo:** 0.39–1.24 % lower each month. 825 hPa is below the cell's model ground (1782.0 m) in 9,370 of 9,490 hours (98.7 %).
+
+![La Silla: monthly means and relative differences](figures/haslebacher2022_monthly_la_silla.png)
+
+![Cerro Tololo: monthly means and relative differences](figures/haslebacher2022_monthly_cerro_tololo.png)
+
+### 11.3 Counts
+
+From the golden file. The model-ground heights are the static store's z/g₀ at each grid point.
+
+| Count | La Silla, gating | La Silla, masked | Cerro Tololo, gating | Cerro Tololo, masked |
+|---|---|---|---|---|
+| Hours used | 9,490 | 9,490 | 9,490 | 9,490 |
+| Non-finite hours dropped | 0 | 0 | 0 | 0 |
+| Hours with the start level at or below the cell's model ground | 0 | 0 | 9,370 (98.7 %) | 9,370 |
+| Masked level values | 0 | 0 | 0 | 9,370 |
+| Invalid slabs | 0 | 0 | 0 | 9,370 |
+| Unstable slabs (Δθ ≤ 0; both codes use \|Δθ\|) | 1,050 | 1,050 | 112 | 112 |
+| Non-finite level values (`level_nonfinite`) | 0 | 0 | 0 | 0 |
+
+- **La Silla's grid point and Cerro Tololo's lie one grid row apart** (0.25° of latitude). Table 4 gives both 825 hPa. La Silla's cell ground (1661.9 m) lies below the 825 hPa surface, Cerro Tololo's (1782.0 m) above it in almost every hour.
+- **Unstable slabs** are more common at La Silla (1,050 of 189,800 slab-hours) than at Cerro Tololo (112). Both codes take |Δθ|, so they agree on them.
+
+  <details><summary>Stores read (the same for both sites)</summary>
+
+  | Store | content_sha256 |
+  |---|---|
+  | `era5/pl/chile/2006-01.zarr` | `f1f64f40f725364f9e34c2771f8921a321bed0b46d66dd3a29c9fe442244a71f` |
+  | `era5/static/chile/2023-01-01.zarr` | `0620e539664b32c2510ed23af211cf08c1644e0e266e1c1c7af3403c9fd006c6` |
+  | `era5/pl/chile/2006-02.zarr` | `0ef1b8dca8a7b4615d21240eedb1caac5c734dc19e1d1935485a6a75c4da8212` |
+  | `era5/pl/chile/2006-03.zarr` | `e88c41027bb2d02717d615f725cecf1804c5dc4a9afc1f37a04900cadae1505d` |
+  | `era5/pl/chile/2006-04.zarr` | `90ebcec632b5ce6b0c263c8396e496bc60429581c87cea6940d4444cff8551bc` |
+  | `era5/pl/chile/2006-05.zarr` | `d4af3958a479e55ceeb9fbf6bac8012a97a7f3aba69c1a18011b30019284784a` |
+  | `era5/pl/chile/2006-06.zarr` | `423b2ad441fee0e3c89f7700a820278b0e2ad8fdba45c48d4bb68269eb37c507` |
+  | `era5/pl/chile/2006-07.zarr` | `7dce569eef27b0e0c897ff059afd1d27881c99b3cb0e9843c98656614d32b5fa` |
+  | `era5/pl/chile/2006-08.zarr` | `0050c4b91d1d763ea3b1f1c2faf7f273ca6d1e9155e4d332faa0ae31d2d6b235` |
+  | `era5/pl/chile/2006-09.zarr` | `1fd2825cc7de0768224177bf83debb7dff64766479156e4d39ad86778e3b31fc` |
+  | `era5/pl/chile/2006-10.zarr` | `a770a8f5f936e4c388caca0a1b54bd844c9e478561fd5b8e752532b5aed05868` |
+  | `era5/pl/chile/2006-11.zarr` | `498955b0fa68821775dbe449c1f475c80172184c773cfb0fff5eb6e7456edc18` |
+  | `era5/pl/chile/2006-12.zarr` | `be0f99291179b00508021ae98fabfbbef21de002ad68ec65ae4e031aadbdb003` |
+  | `era5/pl/chile/2007-01.zarr` | `d1e5feb2fa0cfc8cee604a7e94a67ff6cfc7ac7b05ea51939eeb4ea5ebaebd14` |
+  | `era5/pl/chile/2007-02.zarr` | `a705a197983ea2ba23cf3d7a4f0090ed24389e97f04670957835fcc0d2918075` |
+  | `era5/pl/chile/2007-03.zarr` | `02b69a1e99c371fe7db6bac1bebc453f91eaf9a956f7817ca6f17160257ea010` |
+  | `era5/pl/chile/2007-04.zarr` | `466b5e1733781b7a16f01e628b25e0adfb29b2275f2981caad0c4dfbd3cdf1f4` |
+  | `era5/pl/chile/2007-05.zarr` | `66de4156d5463322d67bd2acf31137cf1a5988a98a4bbee849f8f252e25a10d5` |
+  | `era5/pl/chile/2007-06.zarr` | `a5726a1d35887cd9180e853cb4443be9f7a14b5a6b9e564b60b44c0510182d55` |
+  | `era5/pl/chile/2007-07.zarr` | `a67290f646b90fd793acd368167dc87a11b012fdabfddd8bbf28c34a5b8179d7` |
+  | `era5/pl/chile/2007-08.zarr` | `0f25747647304bc494526ffed71427fd17b6104c55ef37274e74cbd02685ec24` |
+  | `era5/pl/chile/2007-09.zarr` | `ef272a1143cbaa7bb74e715724098808e7bb28682dcc4df2fce2feef54b040e2` |
+  | `era5/pl/chile/2007-10.zarr` | `1e17ed366120a7c4d94423af05f96f55dd578cead592d253e4435c99a34d0538` |
+  | `era5/pl/chile/2007-11.zarr` | `d5e2c70b5f278ac62ddc99e699b2266817036f71702b0060f2027505432826f6` |
+  | `era5/pl/chile/2007-12.zarr` | `f9de92b7611d272d251547c5ab5d504f41c21b008c12b7e52e7c3f4d9112b25b` |
+
+  </details>
+
+### 11.4 What this adds, and what is uncertain
+
+- **What it adds:** two more sites and a fourth start level (825 hPa), all agreeing to rounding. As §10.3 expected, it shows nothing new about the code: the function and the code path are the same at every site.
+- **The period** is 2006–2007, inside their comparison periods (La Silla 2000–2019, Cerro Tololo 2004–2019), but only the night window. For a code-vs-code check, all that matters is that both codes get the same hours.
+- **The same limits as §6:** the check covers their seeing function, not their NetCDF reader or calibration.
