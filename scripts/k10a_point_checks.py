@@ -97,7 +97,7 @@ def check_month(stores: Stores) -> dict:
     out = {}
     for short, (_, setting, grid_name) in VARIABLES.items():
         cfg = PointFetchConfig.from_config(setting)
-        (p,) = [q for q in group_points(cfg) if q.site == "paranal"]
+        (p,) = group_points(cfg)  # Paranal's nearest point (D120a)
         rec = stores.find(p.group, p.site, short, cfg)
         pt, pv, _ = read_point_store(Path(rec["path"]))
         gt, gv = grid_point_series(grid, grid_name, lon=p.lon, lat=p.lat)

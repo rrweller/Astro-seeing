@@ -400,6 +400,69 @@ def test_the_check_month_settings_match_the_chile_ones_for_june_2017_at_paranal(
         assert (c.dataset, c.variable, c.short_name, c.units, c.valid_range) == (
             chile.dataset, variable, short, units, chile.valid_range)  # fmt: skip
         assert (c.start, c.end) == (dt.date(2017, 6, 1), dt.date(2017, 6, 30))
-        assert c.sites == "haslebacher2022"
-        paranal = [p for p in group_points(c) if p.site == "paranal"]
-        assert [(p.lon, p.lat) for p in paranal] == [(-70.5, -24.75)]
+        # One point, filed in the Chile tree beside the 2021-2025 stores (D120a), not in
+        # K5's Haslebacher folder, whose readers glob it.
+        (p,) = group_points(c)
+        assert (p.group, p.site, p.lon, p.lat) == ("chile", "W070.50_S24.75", -70.5, -24.75)
+        assert p.serves == ("haslebacher2022/paranal",)
+
+
+def test_a_nearest_point_group_takes_each_sites_era5_point_and_files_under_its_store_group(
+    tmp_path,
+):
+    """D120a: a check-month run with no --sites fetches only Paranal's nearest point and
+    writes it to chile/<point>/, never to the Haslebacher site folder."""
+    _, fake, f = make(tmp_path)
+    cfg = setting("check_month_2m_temperature")
+    f.plan(cfg, group_points(cfg))
+    assert f.run(poll_seconds=0).stored == 1 and len(fake.submitted) == 1
+    assert [r["location"] for _, r in fake.submitted] == [{"longitude": -70.5, "latitude": -24.75}]
+    _, _, attrs = read_point_store(
+        tmp_path / "data/chile/W070.50_S24.75/t2m_20210101-20210103.zarr"
+    )
+    assert attrs["sites"][0]["site"] == "haslebacher2022/paranal"
+    assert not (tmp_path / "data/haslebacher2022").exists()
+
+
+def test_an_unknown_point_group_kind_is_refused():
+    from astroseeing.download.timeseries import points_for_group
+
+    with pytest.raises(ValueError, match="unknown points 'corners'"):
+        points_for_group("g", {"sites": ["haslebacher2022/paranal"], "points": "corners"})
+
+
+def test_two_periods_of_one_point_and_variable_are_planned_and_stored_apart(tmp_path):
+    """D120a: the check month and the 2021-2025 series share (chile, W070.50_S24.75,
+    t2m). Planning one while the other is unfinished neither conflicts with it nor, with
+    --replan, cancels it; each is stored as its own store."""
+    _, _, f = make(tmp_path)
+    chile = setting("chile_2m_temperature", chunk_years=1,
+                    start=dt.date(2021, 1, 1), end=dt.date(2022, 12, 31))  # fmt: skip
+    point = [p for p in group_points(chile) if p.site == "W070.50_S24.75"]
+    f.plan(chile, point)  # two unfinished yearly chunks
+    check = setting("check_month_2m_temperature", start=dt.date(2017, 6, 1),
+                    end=dt.date(2017, 6, 3))  # fmt: skip
+    assert f.plan(check, group_points(check)).cancelled == 0
+    assert f.plan(check, group_points(check), replan=True).cancelled == 0
+    assert f.rec.counts() == {"planned": 3}
+    s = f.run(poll_seconds=0)
+    assert (s.stored, s.store_errors) == (2, [])
+    base = tmp_path / "data/chile/W070.50_S24.75"
+    assert read_point_store(base / "t2m_20170601-20170603.zarr")[0].size == 72
+    assert read_point_store(base / "t2m_20210101-20221231.zarr")[0].size == 730 * 24
+
+
+def test_a_nearest_group_uses_era5_point_else_the_nearest_and_names_both_sites_of_a_shared_point():
+    from astroseeing.download.timeseries import points_for_group
+
+    spec = {"sites": ["tmt2009/san_pedro_martir", "haslebacher2022/san_pedro_martir",
+                      "tmt2009/cerro_armazones"], "points": "nearest"}  # fmt: skip
+    pts = points_for_group("g", spec)
+    # Armazones has no era5_point: its nearest point (-70.1833, -24.58) is (-70.25, -24.5).
+    # San Pedro Martir: TMT's has none, nearest (-115.4691, 31.0456) -> (-115.5, 31.0),
+    # which is Haslebacher's era5_point too, so one point serves both.
+    assert [(p.group, p.site, p.serves) for p in pts] == [
+        ("g", "W115.50_N31.00", ("tmt2009/san_pedro_martir", "haslebacher2022/san_pedro_martir")),
+        ("g", "W070.25_S24.50", ("tmt2009/cerro_armazones",)),
+    ]
+    assert points_for_group("g", {**spec, "store_group": "chile"})[0].group == "chile"

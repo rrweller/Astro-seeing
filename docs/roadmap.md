@@ -24,14 +24,14 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K7` · **in-progress** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · ticket: none yet
 
-- `K9c` · **in-progress** · CT · Bi at 7 sites: one variant judged across all sites · [#111](https://github.com/rrweller/Astro-seeing/issues/111)
+- `K9c` · **needs-you** · CT · Bi at 7 sites: one variant judged across all sites · needs you: answer the Bi miss question on [#111](https://github.com/rrweller/Astro-seeing/issues/111) · PR [#198](https://github.com/rrweller/Astro-seeing/pull/198)
 
 - `K9d` · **blocked** · CT · Osborn & Sarazin at Paranal: the agreed emulation · [#112](https://github.com/rrweller/Astro-seeing/issues/112)
 
 
 - `K10b` · **in-progress** · CT · GLO-30 tiles and site heights for the experiment sites · PR [#185](https://github.com/rrweller/Astro-seeing/pull/185) · [#137](https://github.com/rrweller/Astro-seeing/issues/137)
 
-- `K10c` · **in-progress** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag (fetching the once-a-second rows, your option 1 of 2026-12-11) · [#138](https://github.com/rrweller/Astro-seeing/issues/138)
+- `K10c` · **needs-you** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag (Kerber's method gives 64% cloud-free on the Nights it can score, but the hourly flag still gives 77%: which to keep? see #138) · [#138](https://github.com/rrweller/Astro-seeing/issues/138)
 
 - `K10e` · **blocked** · CT · Experiment: hourly versus 3-hourly profiles · [#140](https://github.com/rrweller/Astro-seeing/issues/140)
 
@@ -119,13 +119,13 @@ flowchart LR
   %% ---
   class K7 in-progress
   %% ---
-  class K9c in-progress
+  class K9c needs-you
   %% ---
   class K9d blocked
   %% ---
   class K10b in-progress
   %% ---
-  class K10c in-progress
+  class K10c needs-you
   %% ---
   class K10e blocked
   %% ---

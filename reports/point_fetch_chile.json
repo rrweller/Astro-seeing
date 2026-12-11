@@ -1,8 +1,8 @@
 {
  "provenance": {
-  "created_utc": "2026-12-10T22:44:44+00:00",
+  "created_utc": "2026-12-11T09:26:40+00:00",
   "git": {
-   "commit": "920a13d82bc9380dcda865f4c994c2623c1ad79c",
+   "commit": "4e1b7211784c2ae03f623a81a92b324b1123d997",
    "dirty": false
   },
   "config_hash": "252eb615ac296f3ffcd743bb0c42899ad5052bc521ac20d88027b20133a3ebcc",
@@ -1951,7 +1951,7 @@
  "check_month": {
   "sp": {
    "store_id": 89,
-   "store": "/data/astro/era5/sl_timeseries/haslebacher2022/paranal/sp_20170601-20170630.zarr",
+   "store": "/data/astro/era5/sl_timeseries/chile/W070.50_S24.75/sp_20170601-20170630.zarr",
    "point": [
     -70.5,
     -24.75
@@ -1965,7 +1965,7 @@
   },
   "t2m": {
    "store_id": 90,
-   "store": "/data/astro/era5/sl_timeseries/haslebacher2022/paranal/t2m_20170601-20170630.zarr",
+   "store": "/data/astro/era5/sl_timeseries/chile/W070.50_S24.75/t2m_20170601-20170630.zarr",
    "point": [
     -70.5,
     -24.75
@@ -1979,7 +1979,7 @@
   },
   "tcc": {
    "store_id": 91,
-   "store": "/data/astro/era5/sl_timeseries/haslebacher2022/paranal/tcc_20170601-20170630.zarr",
+   "store": "/data/astro/era5/sl_timeseries/chile/W070.50_S24.75/tcc_20170601-20170630.zarr",
    "point": [
     -70.5,
     -24.75
@@ -1993,7 +1993,7 @@
   },
   "blh": {
    "store_id": 92,
-   "store": "/data/astro/era5/sl_timeseries/haslebacher2022/paranal/blh_20170601-20170630.zarr",
+   "store": "/data/astro/era5/sl_timeseries/chile/W070.50_S24.75/blh_20170601-20170630.zarr",
    "point": [
     -70.5,
     -24.75
@@ -3183,43 +3183,43 @@
   },
   {
    "id": 89,
-   "key": "haslebacher2022/paranal/sp/20170601-20170630",
+   "key": "chile/W070.50_S24.75/sp/20170601-20170630",
    "state": "stored",
    "attempts": 0,
    "cds_request_id": "2338268d-eb26-4c92-8824-0427320a52bc",
    "created_at": "2026-12-10T22:26:33+00:00",
    "submitted_at": "2026-12-10T22:26:34+00:00",
-   "updated_at": "2026-12-10T22:27:29+00:00"
+   "updated_at": "2026-12-11T09:26:03+00:00"
   },
   {
    "id": 90,
-   "key": "haslebacher2022/paranal/t2m/20170601-20170630",
+   "key": "chile/W070.50_S24.75/t2m/20170601-20170630",
    "state": "stored",
    "attempts": 0,
    "cds_request_id": "144131f2-23a4-4b97-b36f-3240b35af14b",
    "created_at": "2026-12-10T22:27:31+00:00",
    "submitted_at": "2026-12-10T22:27:32+00:00",
-   "updated_at": "2026-12-10T22:28:01+00:00"
+   "updated_at": "2026-12-11T09:26:03+00:00"
   },
   {
    "id": 91,
-   "key": "haslebacher2022/paranal/tcc/20170601-20170630",
+   "key": "chile/W070.50_S24.75/tcc/20170601-20170630",
    "state": "stored",
    "attempts": 0,
    "cds_request_id": "a1aaaa7f-a2af-48a0-8181-d5c364061a71",
    "created_at": "2026-12-10T22:28:03+00:00",
    "submitted_at": "2026-12-10T22:28:03+00:00",
-   "updated_at": "2026-12-10T22:29:12+00:00"
+   "updated_at": "2026-12-11T09:26:03+00:00"
   },
   {
    "id": 92,
-   "key": "haslebacher2022/paranal/blh/20170601-20170630",
+   "key": "chile/W070.50_S24.75/blh/20170601-20170630",
    "state": "stored",
    "attempts": 0,
    "cds_request_id": "be8560a1-2ef8-4707-b236-ace49ba965e4",
    "created_at": "2026-12-10T22:29:14+00:00",
    "submitted_at": "2026-12-10T22:29:15+00:00",
-   "updated_at": "2026-12-10T22:29:38+00:00"
+   "updated_at": "2026-12-11T09:26:03+00:00"
   }
  ]
 }
