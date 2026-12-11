@@ -9,7 +9,7 @@ bi2023:  # Tables 2-3; lambda = 550 nm
   haikou: {lon: 110.19, lat: 20.05, elevation: 15, era5_point: [110.25, 20.00], period: "2018-04", data: radiosonde}
   rongcheng: {lon: 122.11, lat: 36.46, elevation: 80, era5_point: [122.00, 36.50], period: "2018-11", data: radiosonde}
   ali: {lon: 80.06, lat: 32.31, elevation: null, era5_point: [80.00, 32.25], period: "2017-03/2019-02", data: dimm,
-    observatory_position: {lat: 32.306, lon: 80.046, elevation: 5100, source: "Feng et al. 2020, RAA 20, 080, Table 2 (arXiv:2001.11378 p. 4, read 2026-12-11); site point A"}}
+    observatory_position: {lat: 32.32635, lon: 80.02595, elevation: 5100, source: "Hickson et al. 2020, MNRAS, doi:10.1093/mnras/staa1101, §2: Site A1 (80.02595 E, +32.32635 N), 5100 m (arXiv:1910.02128 pp. 1-2, read 2026-12-11)"}}
   daocheng: {lon: 100.11, lat: 29.11, elevation: null, era5_point: [100.00, 29.00], period: "2017-03/2019-02", data: dimm,
     observatory_position: {lat: 29.107, lon: 100.109, elevation: 4750, source: "Feng et al. 2020, RAA 20, 080, Table 2 (arXiv:2001.11378 p. 4, read 2026-12-11)"}}
   muztagh_ata: {lon: 74.90, lat: 38.33, elevation: null, era5_point: [75.00, 38.25], period: "2017-03/2019-02", data: dimm,
@@ -28,7 +28,7 @@ haslebacher2022:  # Table 1; Table 4 seeing-model lower integration levels (ERA5
   paranal: {lon: -70.40, lat: -24.63, elevation: 2635, seeing_lower_level_hpa: 900, era5_point: [-70.50, -24.75],
     observatory_position: {lat: -24.62794830, lon: -70.40479659, elevation: 2635.43, source: "ESO, VLTI array centre (https://www.eso.org/observing/etc/doc/viscalc/vltistations.html); altitude from https://www.eso.org/sci/facilities/paranal/astroclimate/site.html (read 2026-12-11); the forecast's Paranal place (D75)"}}
   la_silla: {lon: -70.73, lat: -29.25, elevation: 2400, seeing_lower_level_hpa: 825, era5_point: [-70.75, -29.25],
-    observatory_position: {lat: -29.2584, lon: -70.7345, elevation: 2400, source: "ESO 3.6m telescope page: 70.7345W, 29.2584S, 2400 m (https://www.eso.org/sci/facilities/lasilla/telescopes/3p6.html, read 2026-12-11)"}}
+    observatory_position: {lat: -29.2609722, lon: -70.7316944, elevation: 2400, source: "ESO 3.6m telescope overview: 70°43'54.1\"W -29°15'39.5\"S (WGS84), 2400 m (https://www.eso.org/sci/facilities/lasilla/telescopes/3p6/overview.html, read 2026-12-11)"}}
   cerro_tololo: {lon: -70.80, lat: -30.17, elevation: 2200, seeing_lower_level_hpa: 825, era5_point: [-70.75, -30.25],
     observatory_position: {lat: -30.1697222, lon: -70.8063889, elevation: 2207, source: "NOIRLab, Cerro Tololo travel page: 30°10'11\"S 70°48'23\"W, 2,207 m (https://noirlab.edu/public/about/contacts/cerro-tololo/, read 2026-12-11); geodetic, cf. Mamajek 2012 arXiv:1210.1616 Table 3"}}
   la_palma: {lon: -17.89, lat: 28.76, elevation: 2370, seeing_lower_level_hpa: 1000, era5_point: [-18.00, 28.75]}
