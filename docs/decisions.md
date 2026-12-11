@@ -2162,6 +2162,30 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 - **Also noted for K13 (not decided here):** Paranal MASS `MASS Turb Altitude` has 124 values above 30 km (up to 172.8 km), and its yearly median moves from 7.2–7.6 km (2021–2022) to 9.1 km (2023–2025); La Silla has 240 seeing values of exactly 0 (left out as `nonpositive` by D89 item 2's hour values). Nothing is clipped.
 - **Who:** agent (provisional), within roadmap K8.
 
+## 2026-12-10 — CT session: four surface variables at the Chile sites, 2021–2025 (roadmap K10a, ticket #136)
+
+### D120. K10a's point fetch: settings confirmed unchanged, the check month as four small settings, the checks module, four stores flagged dirty, and La Silla's two points (ticket #136; follows D62, D69 item 4, D113, D134)
+- **Context:** ticket #136 fetches surface pressure, 2 m temperature, total cloud and boundary-layer height from `reanalysis-era5-single-levels-timeseries` at the 20 grid points around the six Chile sites for 2021–2025 with #129's fetcher (D113), checks one month against our gridded data and checks total cloud against low, mid and high cloud. D113 left the NetCDF names and units strings of t2m, tcc and blh to this item's first requests.
+- **Evidence (2026-12-10, `reports/point_fetch_chile.md`, `reports/point_fetch_chile.json`):**
+  - The first requests were sent one at a time at W070.50_S24.75, and each file was opened by hand. They returned `t2m` in `K` (paramId 167), `tcc` in `(0 - 1)` (164) and `blh` in `m` (159): 43,824 hours each, no NaN, the requested point. K5 had already confirmed `sp` in `Pa` (D134).
+  - 84 requests (80 for the Chile points and 4 for the check month) took 37 min 41 s of wall time, 16–76 s each from submission to verified. There was no rejection, lost job, retry or failed check. The main slot's `requests` table gained no row.
+  - All 80 stores: every hour once, 0 NaN, total cloud never below 0 or above 1.
+  - Check month (2017-06, W070.50_S24.75, 720 hours) against `era5/sl/paranal`: largest differences sp 0.0625 Pa, t2m 1.2e-4 K, tcc 0, blh 2.4e-4 m.
+  - Consistency (23,738 store hours per point): total cloud never more than 0.01 below max(lcc, mcc, hcc), at any point or site. The largest shortfall is 0.0.
+- **Options and choices (agent, provisional):**
+  1. **Settings:** (a) change nothing; (b) correct a name or units string. **(a):** every name and units string equals D113's settings. Only the comment that called the units unconfirmed was changed, to record this check.
+  2. **The check month:** (a) four settings `check_month_*` on the `haslebacher2022` site group, run with `--sites paranal`; (b) a new point-group kind for "a site's nearest point"; (c) a one-off request outside the fetcher. **(a):** it needs no code change, and the four stores go through the same checks, manifest and write-once path as the rest. They are stored apart from K5's store as `haslebacher2022/paranal/<short>_20170601-20170630.zarr`. Run without `--sites`, the settings would fetch all 8 Haslebacher sites; their comment says so.
+  3. **The two checks are code with tests, not notebook arithmetic.** `experiments.pointchecks` holds three functions, each with known-answer tests and a property test (`tests/test_point_checks.py`; after review, `mattpocock-skills:code-review`):
+     - `compare_hourly` gives the largest difference and its hour, and counts hours missing from the point series and NaN pairs, never skipping them silently; it refuses a point series holding an hour twice;
+     - `grid_point_series` reads one grid point from either gridded layout and refuses a point the store lacks;
+     - `count_total_below_layers` counts hours with a shortfall strictly greater than the margin, and counts NaN hours separately.
+
+     `scripts/k10a_point_checks.py` reads the manifest (read-only connection) and the stores, and writes the JSON with its own provenance (git commit, inputs, `ts_requests` ids, software).
+  4. **Four stores record `dirty: true`** (`ts_stores` 17–20, surface pressure at W070.50_S29.25, W070.50_S24.75, W070.50_S24.50 and W070.25_S24.75). The session edited tracked files (a settings comment, the new settings, a new test) in the worktree the campaign ran from, then committed them at 21:57:00. The running process had already loaded its settings and code, and the values come from SHA-256-verified raw files like the rest. Options: (a) keep the stores and record the reason here; (b) rewrite them, which the write-once rule forbids without an [ASK]. **(a).** For future runs: edit in a second worktree while a fetch runs from the first.
+  5. **La Silla's points:** (a) fetch the configured 20 points now; (b) wait for Riley's answer on site positions (K10b, PR #185). **(a):** the ticket's points come from the listed positions, and the experiments need the data. La Silla's listed position lies on the −29.25° parallel, so it has 2 points. If its corrected position moves off that parallel, W070.75_S29.50 and W070.50_S29.50 are added: 8 more requests, 22 points in all, within the ticket's bound of 24. The fetcher then plans only the new points; nothing stored is rewritten.
+  6. **Raw files stay on `/staging/timeseries/`** (42 MB), as D134 item 3 has it.
+- **Who:** agent (provisional), within roadmap K10a (Riley's prompt) and D113.
+
 ## 2026-12-10 — CT session: the single-level cost check and the raw GRIB archive move (roadmap K6)
 
 ### D136. The CDS charges only the real dates of a months × days request; single levels default to 3-month requests (follows D63 item 7)

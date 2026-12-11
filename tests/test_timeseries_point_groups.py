@@ -389,3 +389,17 @@ def test_a_file_without_a_units_attribute_is_counted_in_the_checks(tmp_path):
     ds.to_netcdf(g, engine="netcdf4")
     check = verify_point_file(g, PointExpectation("blh", "m", -70.75, -29.25, **DAYS))
     assert check.counts["units_missing"] == 1
+
+
+def test_the_check_month_settings_match_the_chile_ones_for_june_2017_at_paranal():
+    """K10a's check month (ticket #136 step 3, D120): the four Chile variables, as the
+    Chile settings fetch them, for 2017-06 at Paranal's nearest grid point."""
+    for name, (variable, short, units) in CHILE.items():
+        chile = PointFetchConfig.from_config(name)
+        c = PointFetchConfig.from_config(name.replace("chile_", "check_month_"))
+        assert (c.dataset, c.variable, c.short_name, c.units, c.valid_range) == (
+            chile.dataset, variable, short, units, chile.valid_range)  # fmt: skip
+        assert (c.start, c.end) == (dt.date(2017, 6, 1), dt.date(2017, 6, 30))
+        assert c.sites == "haslebacher2022"
+        paranal = [p for p in group_points(c) if p.site == "paranal"]
+        assert [(p.lon, p.lat) for p in paranal] == [(-70.5, -24.75)]
