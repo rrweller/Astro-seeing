@@ -46,7 +46,7 @@ Ticket #140 adds the `nearest-surface` estimator as a third sensitivity and both
 - **Thinning** (`experiments.thinning`, `cadence.thin_site_series`): within each stored night window, the hours whose UTC hour is the offset modulo 3 are kept and the others filled by linear interpolation in time (or by the nearest kept sample). Hours before a window's first kept sample or after its last take the nearest sample and are counted. Seeing is computed from the filled J (500 nm, zenith, 0.98 λ/r₀). Thinning the site's J equals thinning each cell's J(h): every later step is linear in J (D124 item 1).
 - **Nights counted** are the evenings whose every dark hour is stored (D124 item 4): 1 per area is dropped at the end of the period, and Timau's non-stored days (5,400) are not Nights of the store.
 - **Good nights a year** = count / Nights counted × 365.25, at every site (D124 item 5): this is the "scaled to a full year" the ticket asks for Timau, applied the same way to Tibet's part first year and to all others.
-- One process, 60.8 minutes on the CT. No CDS request, no measurement, no calibration. Nothing was written under `/data`.
+- One process, 55.6 minutes on the CT (the final run; a first run before the review gave the same numbers). No CDS request, no measurement, no calibration. Nothing was written under `/data`.
 
 ## Good nights a year, headline
 
@@ -156,17 +156,17 @@ The `nearest-surface` comparison is hourly against 3-hourly, both from the neare
 
 ## Hours filled by the nearest sample at the ends of stored night windows
 
-Dark hours of the counted Nights that took the nearest kept sample because they lie before a window's first or after its last kept sample (headline, offset 0; summed over the area's sites):
+Dark hours of the counted Nights that took the nearest kept sample because they lie before a window's first or after its last kept sample (headline, offset 0). These are site-hours, summed over the area's sites:
 
 | Area | Before the first kept sample | After the last | Dark hours in all |
 |---|---|---|---|
 | Chile (windows 23–11 UTC; 10 and 11 UTC after 09) | 0 | 1,443 (1.4 %) | 100,850 |
 | TMT SPM (02–14 UTC) | 0 | 146 | 6,519 |
-| TMT MK (04–16 UTC; 04 UTC before 06) | 52 | 0 | 6,735 |
+| TMT MK (04–16 UTC; 04 and 05 UTC before 06) | 52 | 0 | 6,735 |
 | Tibet (one continuous window) | 0 | 3 | 48,521 |
 | Timau (each stored day 00–23 UTC) | 0 | 0 | 18,175 |
 
-Over every stored hour (not only dark ones), offset 0 fills 1,825 Chile hours before the first kept sample (23 UTC) and 3,652 after the last (10 and 11 UTC). The per-site, per-comparison counts (offsets 1 and 2 shift them, e.g. offset 1 fills 23 and 00 UTC at Chile) are in the notebook and the JSON. One stored Chile hour (the last, 2025-12-31 23 UTC) has no kept sample in its window and stays NaN; it is no dark hour of a counted Night.
+Over every stored hour (not only dark ones), offset 0 fills 1,825 Chile hours before the first kept sample (23 UTC) and 3,652 after the last (10 and 11 UTC). The per-site, per-comparison counts (offsets 1 and 2 shift them, e.g. offset 1 fills 23 and 00 UTC at Chile) are in the notebook and the JSON. One stored Chile hour (the last, 2025-12-31 23 UTC) has no kept sample in its window and stays NaN; it is no dark hour of a counted Night. C's own thinning (`cloud_fill_counts` in the JSON) has the same counts as J's at every site: no kept C value was NaN (`nan_from_kept` 0), and the same one Chile hour has no kept sample. The per-thinning log lines are in `logs/exp_cadence.log` on the CT (288 warnings, all that one hour).
 
 ## Masked levels and clipped cells
 
@@ -179,6 +179,8 @@ Counted in the site model series (product, Osborn–Sarazin; notebook for all): 
 - **The nearest-sample fill is a sensitivity, not a candidate.** D59 fixed linear interpolation as the method; whether a nearest-sample (or other) fill of C would pass the rule is a question for gate 2, not answered here. With it, 18 cases still fail.
 - **The cloud is ERA5's own cloud fraction with the maximum-random rule** (D6's default; K10d found random closer to ERA5's total cloud). Neither is checked against the sky here.
 - **The TMT boxes cover two years and 729 Nights each**, so their counts move in steps of 0.5 nights a year; one Night is 0.2 % of a site's year at Chile, 0.14 % at TMT.
+- **Tibet and Timau have identical counts at both c₀** (no cloud condition), so 80 of the 416 cases repeat others; they are kept so every site has the same 32 cases, and they change no verdict.
+- **Tibet's period starts in March 2017**, so per-Night scaling weights March–December slightly more than January–February (four of each against three). Its changes are below 1.3 nights a year in every case, so this does not touch the verdict.
 - **No interval** is given: the switch rule is on point values, as D59 fixed it.
 - **Δ % is undefined** when hourly has no good night; it never happened here (hourly counts are 191–365 a year).
 
@@ -192,7 +194,7 @@ By the rule fixed before the run: **hourly.** The rule is not met: 223 of 416 ca
 
 ## Provenance
 
-- **Commit:** `f6e9b77ae982c749f67ad87ac865c59878448f54` (clean: True); run 2026-12-11T16:04:38+00:00 on `astro-seeing`.
+- **Commit:** `6d87014394208deab0ec88a6c0286d1b70aba172` (clean: True); run 2026-12-11T17:07:53+00:00 on `astro-seeing`. Later commits on the branch change only this report and `docs/decisions.md`.
 - **Settings hash** (SHA-256 of the canonical settings, `experiment_settings()`): `7f325d9af61a3c4b9f9b0ec3dfdbb0f399e53523b1de6f3536bdc9c1b4f3a70c`.
 - **Software:** python 3.13.15, astroseeing 0.1.0, numpy 2.5.3, scipy 1.18.1, xarray 2026.7.0, zarr 3.4.0, numcodecs 0.16.5, eccodes 2.48.0, cfgrib 0.9.15.1, skyfield 1.54, cdsapi 0.7.7, ecmwf-datastores-client 0.5.3, eccodes-library 2.49.0.
 - **Inputs:** 445 stores. Every one has a successful ingest row in the manifest whose content hash equals the store's own (`manifest_sha256_equal`).
