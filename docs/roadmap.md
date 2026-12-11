@@ -29,8 +29,6 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K10c` · **needs-you** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag (Kerber's method gives 64% cloud-free on the Nights it can score, but the hourly flag still gives 77%: which to keep? see #138) · [#138](https://github.com/rrweller/Astro-seeing/issues/138)
 
-- `K10e` · **review** · CT · Experiment: hourly versus 3-hourly profiles · [#140](https://github.com/rrweller/Astro-seeing/issues/140) · PR [#200](https://github.com/rrweller/Astro-seeing/pull/200)
-
 - `K10f` · **blocked** · CT · Experiment: terrain-aware versus cell-average seeing · [#141](https://github.com/rrweller/Astro-seeing/issues/141)
 
 - `K10g` · **blocked** · CT · Experiment: cloud above Paranal's height versus total cloud, against the cloud flag · [#142](https://github.com/rrweller/Astro-seeing/issues/142)
@@ -62,7 +60,6 @@ flowchart LR
     K9c["K9c · Bi, 7 sites #111"]
     K9d["K9d · O&S, Paranal #112"]
     K10c["K10c · ESO rows, cloud flag #138"]
-    K10e["K10e · Hourly vs 3-hourly #140"]
     K10f["K10f · Terrain experiment #141"]
     K10g["K10g · Cloud vs observations #142"]
     K10h["K10h · Levels experiment #143"]
@@ -113,8 +110,6 @@ flowchart LR
   %% ---
   class K10c needsyou
   %% ---
-  class K10e review
-  %% ---
   class K10f blocked
   %% ---
   class K10g blocked
@@ -164,7 +159,6 @@ F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it e
 | K9c | — | no |
 | K9d | K9c | no |
 | K10c | — | no (ESO only) |
-| K10e | — | no |
 | K10f | K13 (stage 1's matched tables and fit) | no |
 | K10g | K10c | no |
 | K10h | K11, K13 | no (the download is K11's) |
@@ -280,20 +274,6 @@ Skills: this message starts implement, and ticket #138 is its spec. Build any ne
 You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #138 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work talks only to ESO's archive, anonymously and with a generic client name: it submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
 
 Task: work ticket #138. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Set the flag's thresholds on odd-numbered days from the data's own structure, and run the 50–70% check on even-numbered days; look at no model cloud value in this ticket. If the check fails, stop, set K10c to needs-you and ask Riley in plain language (CLAUDE.md, "Asking Riley questions"); the once-a-second table needs his OK before any fetch. Log non-trivial choices as D122 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #138. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
-```
-
-### K10e. Experiment: hourly versus 3-hourly profiles
-
-Ticket [#140](https://github.com/rrweller/Astro-seeing/issues/140). Doesn't need you. Its result is a recommendation for gate 2. Can run alongside K10c and K10d.
-
-```text
-/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K10e.
-
-Skills: this message starts implement, and ticket #140 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
-
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #140 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
-
-Task: work ticket #140. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Interpolate J and C only, never seeing. Sites without cloud fraction carry the label "dark and good seeing" wherever their counts appear. Log non-trivial choices as D124 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #140. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```
 
 ### K10f. Experiment: terrain-aware versus cell-average seeing
