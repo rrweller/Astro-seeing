@@ -24,7 +24,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K4` · **in-progress** · CT · One model-level (ERA5 complete) test request · [#16](https://github.com/rrweller/Astro-seeing/issues/16)
 
-- `K6` · **in-progress** · CT · Surface-request cost check, then the raw GRIB archive move · ticket: none yet
+- `K6` · **in-progress** · CT · Surface-request cost check (done: passed, sl default now 3 months, #183), then the raw GRIB archive move (running since 2026-12-10 21:15 UTC in tmux `k6-archive`; its final numbers go in a follow-up report PR) · ticket: none yet
 
 - `K7` · **blocked** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · ticket: none yet
 
@@ -36,15 +36,15 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K9e` · **review** · CT · Haslebacher (b): Table 4 starting levels from surface pressure · [#113](https://github.com/rrweller/Astro-seeing/issues/113) · PR [#187](https://github.com/rrweller/Astro-seeing/pull/187)
 
-- `K9f` · **ready** · CT · Haslebacher (a) at Mauna Kea and San Pedro Mártir · [#114](https://github.com/rrweller/Astro-seeing/issues/114)
+- `K9f` · **review** · CT · Haslebacher (a) at Mauna Kea and San Pedro Mártir · [#114](https://github.com/rrweller/Astro-seeing/issues/114) · PR [#189](https://github.com/rrweller/Astro-seeing/pull/189)
 
 - `K9g` · **blocked** · CT · Haslebacher (c): the written account · [#115](https://github.com/rrweller/Astro-seeing/issues/115)
 
-- `K10a` · **in-progress** · CT · Fetch surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites, 2021–2025 · [#136](https://github.com/rrweller/Astro-seeing/issues/136)
+- `K10a` · **review** · CT · Fetch surface pressure, 2 m temperature, total cloud and boundary-layer height at the Chile sites, 2021–2025 · [#136](https://github.com/rrweller/Astro-seeing/issues/136) · PR [#188](https://github.com/rrweller/Astro-seeing/pull/188)
 
 - `K10b` · **needs-you** · CT · GLO-30 tiles and site heights for the experiment sites · needs you: choose how to fix five Chile site positions (heights 90–370 m low), PR [#185](https://github.com/rrweller/Astro-seeing/pull/185) · [#137](https://github.com/rrweller/Astro-seeing/issues/137)
 
-- `K10c` · **ready** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag (asks you if its check fails) · [#138](https://github.com/rrweller/Astro-seeing/issues/138)
+- `K10c` · **needs-you** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag · needs you: the flag found 77% cloud-free nights, outside 50–70%; choose how to go on (question on #138) · [#138](https://github.com/rrweller/Astro-seeing/issues/138)
 
 - `K10d` · **ready** · CT · Experiment: which overlap rule matches ERA5's total cloud; it ends with a question for you · [#139](https://github.com/rrweller/Astro-seeing/issues/139)
 
@@ -163,15 +163,15 @@ flowchart LR
   %% ---
   class K9e review
   %% ---
-  class K9f ready
+  class K9f review
   %% ---
   class K9g blocked
   %% ---
-  class K10a in-progress
+  class K10a review
   %% ---
   class K10b needs-you
   %% ---
-  class K10c ready
+  class K10c needs-you
   %% ---
   class K10d ready
   %% ---

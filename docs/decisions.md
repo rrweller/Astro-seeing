@@ -2185,3 +2185,12 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
   5. **La Silla's points:** (a) fetch the configured 20 points now; (b) wait for Riley's answer on site positions (K10b, PR #185). **(a):** the ticket's points come from the listed positions, and the experiments need the data. La Silla's listed position lies on the −29.25° parallel, so it has 2 points. If its corrected position moves off that parallel, W070.75_S29.50 and W070.50_S29.50 are added: 8 more requests, 22 points in all, within the ticket's bound of 24. The fetcher then plans only the new points; nothing stored is rewritten.
   6. **Raw files stay on `/staging/timeseries/`** (42 MB), as D134 item 3 has it.
 - **Who:** agent (provisional), within roadmap K10a (Riley's prompt) and D113.
+
+## 2026-12-10 — CT session: the single-level cost check and the raw GRIB archive move (roadmap K6)
+
+### D136. The CDS charges only the real dates of a months × days request; single levels default to 3-month requests (follows D63 item 7)
+- **Context:** D63 item 7: single levels default to 3 months per request once `astro cost-check` passes (Riley, 2026-11-27). K6 ran the check on the CT.
+- **Evidence:** `astro cost-check global --kinds sl --start 2023-01-01 --end 2024-12-31 --months 3` on 2026-12-10 21:12 UTC (`reports/cds_cost_check_multi_month.json`, `reports/cds_cost_check_multi_month.md`): 8 estimates, all read, exit 0. Every CDS cost equals our real-date count (36,720 for Q1 2023, 90 days; 37,128 for Q1 2024, 91 days; 37,536 for 92-day quarters), never the named product (37,944 = 17 × 24 × 93). Limit 121,000 on every answer. Verdict "counts only the real dates".
+- **Choice:** the check passed as D63 item 7 defines it, so `configs/era5.yaml` `request.default_months_per_request.sl` is now 3 (Riley's decision of 2026-11-27, applied). Planning keeps checking the limit against the whole product (D63 item 3): conservative by at most 3 days of fields per request, about 31 % of the limit used, so no change there. Pressure levels and static fields stay at 1. `--months 1` still plans monthly.
+- **Uncertain:** the CDS's costing could change; re-run the check before a large campaign. The estimator was checked, not a submitted multi-month request (the first real one will show whether the job is billed the same way).
+- **Who:** Riley (2026-11-27, the rule); agent (2026-12-10, ran the check and applied it).
