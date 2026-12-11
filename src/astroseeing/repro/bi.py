@@ -156,7 +156,11 @@ class BottomJ:
     or how each slab was treated (all counted, nothing filled)."""
 
     J: np.ndarray  # (ntime,), m^(1/3)
-    masked: np.ndarray  # (ntime,) levels left out under the bottom
+    #: (ntime,) levels left out wholly: at or below the model ground (main, B), at or
+    #: below the higher of the model ground and the site (C), none (A). Under B the
+    #: levels between the model ground and the site still bound the partial slab, so they
+    #: aren't counted as masked.
+    masked: np.ndarray
     nonfinite: np.ndarray  # (ntime,) levels with a non-finite z, T, u or v
     troposphere_slabs: np.ndarray  # (ntime,) contributing slabs on the troposphere formula
     stratosphere_slabs: np.ndarray  # (ntime,) contributing slabs on the stratosphere formula
@@ -389,50 +393,41 @@ def paper_results(
                                {**asdict(v), "name": v.name}))  # fmt: skip
 
     first = VARIANT_GRID[0]
-    for s in sites:
-        hs = first.hours_for(s.kind)
-        cols = read(s, s.printed_lat, s.printed_lon, s.first_month, s.last_month)
-        run = _SiteRun(s, cols, *cols.points[0])
-        extra = {"name": NEAREST_CELL, "rule": "the grid point nearest the printed coordinates"}
-        out.append(
-            _result(
-                s,
-                NEAREST_CELL,
-                cols,
-                first.bottom,
-                hs,
-                run.statistics(first.bottom, hs),
-                {**asdict(first), **extra},
-            )
-        )
-        if s.alt_first_month is not None:
-            cols = read(s, s.lat, s.lon, s.alt_first_month, s.alt_last_month or s.last_month)
-            run = _SiteRun(s, cols, s.lat, s.lon)
-            extra = {"name": HAIKOU_PERIOD, "period": f"{s.alt_first_month} to {s.alt_last_month}"}
-            out.append(
-                _result(
-                    s,
-                    HAIKOU_PERIOD,
-                    cols,
-                    first.bottom,
-                    hs,
-                    run.statistics(first.bottom, hs),
-                    {**asdict(first), **extra},
-                )
-            )
 
-    n = len(sites)
-    counts = match_counts(out, n)
+    def add_sensitivity(s: BiSite, name: str, cols: SiteColumns, lat: float, lon: float,
+                        **extra: str) -> None:  # fmt: skip
+        hs = first.hours_for(s.kind)
+        stats = _SiteRun(s, cols, lat, lon).statistics(first.bottom, hs)
+        variant = {**asdict(first), "name": name, **extra}
+        out.append(_result(s, name, cols, first.bottom, hs, stats, variant))
+
+    for s in sites:
+        cols = read(s, s.printed_lat, s.printed_lon, s.first_month, s.last_month)
+        add_sensitivity(s, NEAREST_CELL, cols, *cols.points[0],
+                        rule="the grid point nearest the printed coordinates")  # fmt: skip
+        if s.alt_first_month is not None:
+            last = s.alt_last_month or s.last_month
+            cols = read(s, s.lat, s.lon, s.alt_first_month, last)
+            add_sensitivity(s, HAIKOU_PERIOD, cols, s.lat, s.lon,
+                            period=f"{s.alt_first_month} to {last}")  # fmt: skip
+
+    counts = match_counts(out)
     g = gating_variant_index(counts)
+    n = len(sites)
     note = f"The gating variant: {counts[g]} of {n} sites matched, the most of any variant" + (
         " (ties broken by the preference order)" if counts.count(counts[g]) > 1 else ""
     )
-    for i in range(g * n, (g + 1) * n):
-        out[i] = dataclasses.replace(out[i], status="gating", note=note)
-    return out
+    gating = VARIANT_GRID[g].name
+    return [
+        dataclasses.replace(r, status="gating", note=note) if r.variant == gating else r
+        for r in out
+    ]
 
 
-def match_counts(results: Sequence[GoldenResult], n_sites: int = len(SITES)) -> list[int]:
-    """Sites matched per variant, in the preference order (from :func:`paper_results`)."""
-    return [sum(bool(meets_target(r)) for r in results[i * n_sites : (i + 1) * n_sites])
-            for i in range(len(VARIANT_GRID))]  # fmt: skip
+def match_counts(results: Sequence[GoldenResult]) -> list[int]:
+    """Sites matched per variant of the grid, in the preference order (sensitivities ignored)."""
+    matched: dict[str, int] = {v.name: 0 for v in VARIANT_GRID}
+    for r in results:
+        if r.variant in matched and meets_target(r):
+            matched[r.variant] += 1
+    return [matched[v.name] for v in VARIANT_GRID]

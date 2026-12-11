@@ -8,8 +8,28 @@ data. The golden test recomputes every result from the NAS stores.
 from __future__ import annotations
 
 import dataclasses
+from pathlib import Path
 
-from astroseeing.repro.bi import SITES, VARIANT_GRID
+import numpy as np
+import pytest
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
+
+from astroseeing.repro import HourGrid as _HourGrid
+from astroseeing.repro import Nearest, check_golden, load_golden, read_site
+from astroseeing.repro.bi import (
+    HAIKOU_PERIOD,
+    NEAREST_CELL,
+    SITES,
+    VARIANT_GRID,
+    best_variant_index,
+    column_j,
+    gating_variant_index,
+    paper_results,
+)
+from astroseeing.synthetic import std_atmosphere_height
+
+from repro_stores import axis, hourly, write_pl_store, write_static_store
 
 # --- the grid, fixed before the first real-data run -----------------------------------------
 
@@ -62,25 +82,12 @@ def test_the_seven_sites_are_bis_listed_points_periods_altitudes_and_table_3():
 
 
 def test_a_variant_outside_the_grid_is_refused():
-    import pytest
-
     with pytest.raises(ValueError, match="bottom"):
         dataclasses.replace(VARIANT_GRID[0], bottom="D")
 
 
 # --- the bottom of the column: new maths (ticket #111) ---------------------------------------
 
-import numpy as np  # noqa: E402
-import pytest  # noqa: E402
-from hypothesis import HealthCheck, given, settings  # noqa: E402
-from hypothesis import strategies as st  # noqa: E402
-
-from astroseeing.repro import HourGrid as _HourGrid  # noqa: E402
-from astroseeing.repro import Nearest, read_site  # noqa: E402
-from astroseeing.repro.bi import column_j  # noqa: E402
-from astroseeing.synthetic import std_atmosphere_height  # noqa: E402
-
-from repro_stores import axis, hourly, write_pl_store, write_static_store  # noqa: E402
 
 COL_LAT = axis(33.0, 7, -0.25)  # 33.00 … 31.50, holds Ali's listed 32.25
 COL_LON = axis(79.25, 7, 0.25)  # 79.25 … 80.75, holds 80.00
@@ -117,6 +124,21 @@ def test_bottom_b_adds_the_partial_slab_under_the_first_level_above_the_site(tmp
     c = column_j(cols, "C", h).J
     want = _hand_cn2(850.0, 825.0) * (z825 - h)
     assert b - c == pytest.approx(np.full(3, want), rel=1e-5)
+
+
+def test_bottom_b_is_the_hand_integral_above_the_site(tmp_path):
+    # Isothermal: the WMO tropopause is the first level at or above 500 hPa, so slabs
+    # from 500 hPa up take the stratosphere's a₁ = 0.757, those below the troposphere's 0.362.
+    cols = _isothermal_still(tmp_path)
+    p = cols.p_hpa
+    z = std_atmosphere_height(p)
+    h = z[list(p).index(850.0)] + 100.0
+    want = 0.0
+    for i in range(len(p) - 1):
+        a1 = 0.757 if p[i] <= 500.0 else 0.362
+        cn2 = _hand_cn2(p[i], p[i + 1]) * 10.0 ** (a1 - 0.362)
+        want += cn2 * max(0.0, z[i + 1] - max(h, z[i]))
+    assert pytest.approx(np.full(3, want), rel=1e-5) == column_j(cols, "B", h).J
 
 
 def test_bottoms_b_and_c_agree_for_a_site_exactly_on_a_level(tmp_path):
@@ -176,13 +198,6 @@ def _std_columns(tmp_path_factory):
 
 # --- the results on synthetic stores -------------------------------------------------------------
 
-from astroseeing.repro.bi import (  # noqa: E402
-    HAIKOU_PERIOD,
-    NEAREST_CELL,
-    best_variant_index,
-    gating_variant_index,
-    paper_results,
-)
 
 HOURS8 = _HourGrid(day_step=8)  # days 1, 9, 17, 25 of each month, all 24 UTC hours
 
@@ -290,6 +305,23 @@ def test_the_nearest_cell_sensitivity_reads_the_printed_coordinates(box):
     assert r.statistics["median"] == box[("ali", VARIANT_GRID[0].name)].statistics["median"]
 
 
+def test_the_nearest_cell_sensitivity_moves_with_printed_coordinates_in_another_cell(tmp_path):
+    # The synthetic wind grows with longitude, so the cell east of the listed point
+    # (printed 80.20E snaps to 80.25E) has other seeing.
+    root = tmp_path
+    a = np.datetime64("2023-02-01T00:00", "s")
+    times = HOURS8.times(int(a.astype(np.int64)), int(a.astype(np.int64)) + 28 * 86400)
+    write_pl_store(root / "era5" / "pl" / "testbox" / "2023-02.zarr",
+                   times=times.astype("datetime64[s]"), lat=COL_LAT, lon=COL_LON)  # fmt: skip
+    write_static_store(root / "era5" / "static" / "testbox" / "2023-01-01.zarr", lat=COL_LAT,
+                       lon=COL_LON, orography_m=300.0)  # fmt: skip
+    site = dataclasses.replace(_test_sites()[0], first_month="2023-02", printed_lon=80.20)
+    res = {r.variant: r for r in paper_results([site], data_root=root)}
+    near, listed = res[NEAREST_CELL], res[VARIANT_GRID[0].name]
+    assert near.settings["site"] == {"lat": 32.31, "lon": 80.2}
+    assert near.statistics["median"] != listed.statistics["median"]
+
+
 # --- the gating variant and each site's best -------------------------------------------------
 
 
@@ -313,9 +345,6 @@ def test_a_sites_best_variant_has_the_smallest_worst_deviation_ties_by_the_order
 
 # --- the golden file ------------------------------------------------------------------------------
 
-from pathlib import Path  # noqa: E402
-
-from astroseeing.repro import check_golden, load_golden  # noqa: E402
 
 GOLDEN = Path(__file__).parent / "golden" / "bi2023.json"
 

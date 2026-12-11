@@ -35,9 +35,9 @@ Each variant combines three axes. The pass is judged on one variant across all s
 2. **DIMM-site hours** (Ali, Daocheng, Muztagh-ata, Lenghu): all hours, or the night mask (Sun below −12°, D8).
 3. **Balloon-site hours** (Da Qaidam, Haikou, Rongcheng): all hours, the night mask, or local mean solar time 19–23 h or 04–07 h (D57 item 3).
 
-That gives 4 × 2 × 4 = 32 variants, in this preference order (slowest axis first). A site under `B` or `C` that sits below the model ground (Haikou, Da Qaidam) or below the first level (Rongcheng) gets the `main` column. The new maths has tests on synthetic stores: known answers (B − C is exactly the partial slab, worked by hand on an isothermal, windless column; A − main is exactly the underground slabs) and a property test (J above the site never increases as the site rises; C ≤ B ≤ main).
+That gives 4 × 2 × 4 = 32 variants, in this preference order (slowest axis first). Masked-level counts mean levels left out wholly: under `B` the levels between the model ground and the site still bound the partial slab, so `B` counts the same masked levels as `main`, while `C` also counts those up to the site. A site under `B` or `C` that sits below the model ground (Haikou, Da Qaidam) or below the first level (Rongcheng) gets the `main` column. The new maths has tests on synthetic stores: known answers (B − C is exactly the partial slab, worked by hand on an isothermal, windless column; A − main is exactly the underground slabs) and a property test (J above the site never increases as the site rises; C ≤ B ≤ main).
 
-**Sensitivities (informational):** the grid point nearest the printed site coordinates (the same point as the listed one at all seven sites, so the values are identical), and Haikou over March–April 2018 (0.586″ [0.567, 0.604], 1,464 h, against 0.581″ for April).
+**Sensitivities (informational):** the grid point nearest the printed site coordinates. It is the same point as the listed one at all seven sites, so its values are identical and it tells us nothing new; a unit test checks that it does move when the printed coordinates fall in another cell. Also Haikou over March–April 2018 (0.586″ [0.567, 0.604], 1,464 h, against 0.581″ for April).
 
 ## 3. Results against the target
 
@@ -106,7 +106,7 @@ How the axes move the median:
 
 - **DIMM wavelengths:** the Ali and NIAOT DIMMs measured at 500 nm and the French DIMM (Muztagh-ata's main source) at 550 nm, without wavelength scaling (Feng et al. 2020 Table 3; Cao et al. 2020 Table 2, from the Bi altitudes research note). Lenghu's DIMM reports at 550 nm (Deng et al. 2021). Bi label everything 550 nm. The difference is (550/500)^(−1/5) = 0.981, about 2% (~0.02″ at 1″). It concerns their "measured" column, not our target.
 - **Bi's "measured" medians are not the campaign papers' numbers:** Ali 1.08″ and Muztagh-ata 0.82″ in Bi's Table 3, against 1.17″ and 0.90″ in Feng et al. 2020 Table 6 (two-year averages of monthly medians, a different statistic); Daocheng agrees at 1.01″. Context only: our target is Bi's ERA5 column.
-- **The tropopause switch is ours** (WMO lapse-rate rule). A tropopause was found in every hour at every site. Share of contributing slabs on the stratosphere formula (gating variant): Ali 27%, Daocheng 18%, Muztagh-ata 37%, Lenghu 33%, Da Qaidam 13%, Haikou 7%, Rongcheng 23%.
+- **The tropopause switch is ours** (WMO lapse-rate rule). A tropopause was found in every hour at every site. Share of contributing slabs on the stratosphere formula, for the gating variant (every variant's counts are in the appendix and the golden file): Ali 27%, Daocheng 18%, Muztagh-ata 37%, Lenghu 33%, Da Qaidam 13%, Haikou 7%, Rongcheng 23%.
 - **`constants.py`'s Bi note** now says the PDF was checked (D35). No value changed.
 
 ## 5. Masked, non-finite and unstable-layer counts
@@ -173,3 +173,90 @@ Under that reading (`r1`), for each bottom, all hours:
 - **Why it's a question (D61 item 4):** the miss points at the shared Tatarskii + HMNSP99 physics, and testing the explanations needs variants outside the committed grid (`r1`) or a new download (model levels at a Bi site). The question is on #111. The options are in the PR and on the ticket.
 
 The golden file is written either way (D61 item 7): `tests/golden/bi2023.json`, 232 results, one gating result per site. `tests/test_repro_bi.py::test_the_golden_file_recomputes_from_the_nas_stores` recomputes all 232 from the NAS stores (marked `data`; skipped without `/data`).
+
+## Appendix: every distinct result
+
+A DIMM site's result depends only on the bottom and the DIMM hour set, a balloon site's only on the bottom and the balloon hour set; each of the 224 site-variant results in the golden file is one of these rows. Counts are summed over the hours used.
+
+| Site | Bottom | Hours set | Median [Q1, Q3]″ | Hours | Masked levels | Troposphere slabs | Stratosphere slabs | Slabs ∂θ/∂z ≤ 0 |
+|---|---|---|---|---|---|---|---|---|
+| ali | A | all | 0.562 [0.535, 0.593] | 17520 | 0 | 423398 | 67162 | 2769 |
+| ali | A | night | 0.572 [0.545, 0.600] | 7958 | 0 | 191290 | 31534 | 52 |
+| ali | B | all | 0.322 [0.298, 0.354] | 17520 | 245280 | 178118 | 67162 | 2741 |
+| ali | B | night | 0.330 [0.307, 0.360] | 7958 | 111412 | 79878 | 31534 | 30 |
+| ali | C | all | 0.306 [0.284, 0.336] | 17520 | 261781 | 161617 | 67162 | 477 |
+| ali | C | night | 0.311 [0.288, 0.339] | 7958 | 118971 | 72319 | 31534 | 21 |
+| ali | main | all | 0.323 [0.298, 0.357] | 17520 | 245280 | 178118 | 67162 | 2741 |
+| ali | main | night | 0.332 [0.308, 0.364] | 7958 | 111412 | 79878 | 31534 | 30 |
+| da_qaidam | A | all | 0.523 [0.492, 0.559] | 744 | 0 | 19302 | 1530 | 324 |
+| da_qaidam | A | lmst_04_07 | 0.544 [0.519, 0.573] | 93 | 0 | 2413 | 191 | 9 |
+| da_qaidam | A | lmst_19_23 | 0.515 [0.485, 0.557] | 124 | 0 | 3223 | 249 | 9 |
+| da_qaidam | A | night | 0.532 [0.501, 0.565] | 293 | 0 | 7614 | 590 | 23 |
+| da_qaidam | B | all | 0.357 [0.339, 0.382] | 744 | 8928 | 10374 | 1530 | 324 |
+| da_qaidam | B | lmst_04_07 | 0.374 [0.356, 0.391] | 93 | 1116 | 1297 | 191 | 9 |
+| da_qaidam | B | lmst_19_23 | 0.350 [0.335, 0.384] | 124 | 1488 | 1735 | 249 | 9 |
+| da_qaidam | B | night | 0.363 [0.342, 0.385] | 293 | 3516 | 4098 | 590 | 23 |
+| da_qaidam | C | all | 0.357 [0.339, 0.382] | 744 | 8928 | 10374 | 1530 | 324 |
+| da_qaidam | C | lmst_04_07 | 0.374 [0.356, 0.391] | 93 | 1116 | 1297 | 191 | 9 |
+| da_qaidam | C | lmst_19_23 | 0.350 [0.335, 0.384] | 124 | 1488 | 1735 | 249 | 9 |
+| da_qaidam | C | night | 0.363 [0.342, 0.385] | 293 | 3516 | 4098 | 590 | 23 |
+| da_qaidam | main | all | 0.357 [0.339, 0.382] | 744 | 8928 | 10374 | 1530 | 324 |
+| da_qaidam | main | lmst_04_07 | 0.374 [0.356, 0.391] | 93 | 1116 | 1297 | 191 | 9 |
+| da_qaidam | main | lmst_19_23 | 0.350 [0.335, 0.384] | 124 | 1488 | 1735 | 249 | 9 |
+| da_qaidam | main | night | 0.363 [0.342, 0.385] | 293 | 3516 | 4098 | 590 | 23 |
+| daocheng | A | all | 0.570 [0.545, 0.600] | 17520 | 0 | 444886 | 45674 | 3049 |
+| daocheng | A | night | 0.581 [0.556, 0.609] | 8049 | 0 | 204112 | 21260 | 80 |
+| daocheng | B | all | 0.349 [0.326, 0.386] | 17520 | 229780 | 215106 | 45674 | 2781 |
+| daocheng | B | night | 0.360 [0.332, 0.393] | 8049 | 105594 | 98518 | 21260 | 46 |
+| daocheng | C | all | 0.341 [0.315, 0.377] | 17520 | 245280 | 199606 | 45674 | 211 |
+| daocheng | C | night | 0.350 [0.318, 0.382] | 8049 | 112686 | 91426 | 21260 | 43 |
+| daocheng | main | all | 0.359 [0.337, 0.396] | 17520 | 229780 | 215106 | 45674 | 2781 |
+| daocheng | main | night | 0.372 [0.346, 0.406] | 8049 | 105594 | 98518 | 21260 | 46 |
+| haikou | A | all | 0.581 [0.565, 0.596] | 720 | 0 | 18732 | 1428 | 47 |
+| haikou | A | lmst_04_07 | 0.584 [0.571, 0.594] | 90 | 0 | 2340 | 180 | 0 |
+| haikou | A | lmst_19_23 | 0.589 [0.578, 0.600] | 120 | 0 | 3123 | 237 | 1 |
+| haikou | A | night | 0.587 [0.575, 0.599] | 316 | 0 | 8222 | 626 | 1 |
+| haikou | B | all | 0.581 [0.565, 0.596] | 720 | 0 | 18732 | 1428 | 47 |
+| haikou | B | lmst_04_07 | 0.584 [0.571, 0.594] | 90 | 0 | 2340 | 180 | 0 |
+| haikou | B | lmst_19_23 | 0.589 [0.578, 0.600] | 120 | 0 | 3123 | 237 | 1 |
+| haikou | B | night | 0.587 [0.575, 0.599] | 316 | 0 | 8222 | 626 | 1 |
+| haikou | C | all | 0.581 [0.565, 0.596] | 720 | 0 | 18732 | 1428 | 47 |
+| haikou | C | lmst_04_07 | 0.584 [0.571, 0.594] | 90 | 0 | 2340 | 180 | 0 |
+| haikou | C | lmst_19_23 | 0.589 [0.578, 0.600] | 120 | 0 | 3123 | 237 | 1 |
+| haikou | C | night | 0.587 [0.575, 0.599] | 316 | 0 | 8222 | 626 | 1 |
+| haikou | main | all | 0.581 [0.565, 0.596] | 720 | 0 | 18732 | 1428 | 47 |
+| haikou | main | lmst_04_07 | 0.584 [0.571, 0.594] | 90 | 0 | 2340 | 180 | 0 |
+| haikou | main | lmst_19_23 | 0.589 [0.578, 0.600] | 120 | 0 | 3123 | 237 | 1 |
+| haikou | main | night | 0.587 [0.575, 0.599] | 316 | 0 | 8222 | 626 | 1 |
+| lenghu | A | all | 0.571 [0.534, 0.603] | 19752 | 0 | 444995 | 108061 | 3074 |
+| lenghu | A | night | 0.584 [0.553, 0.613] | 9043 | 0 | 201556 | 51648 | 55 |
+| lenghu | B | all | 0.368 [0.345, 0.391] | 19752 | 228034 | 207514 | 108061 | 3029 |
+| lenghu | B | night | 0.370 [0.347, 0.393] | 9043 | 104402 | 92803 | 51648 | 48 |
+| lenghu | C | all | 0.363 [0.340, 0.386] | 19752 | 257233 | 187762 | 108061 | 795 |
+| lenghu | C | night | 0.364 [0.341, 0.388] | 9043 | 117796 | 83760 | 51648 | 43 |
+| lenghu | main | all | 0.399 [0.367, 0.430] | 19752 | 228034 | 216961 | 108061 | 3055 |
+| lenghu | main | night | 0.408 [0.380, 0.435] | 9043 | 104402 | 97154 | 51648 | 49 |
+| muztagh_ata | A | all | 0.574 [0.552, 0.598] | 17520 | 0 | 396859 | 93701 | 2378 |
+| muztagh_ata | A | night | 0.581 [0.562, 0.603] | 7784 | 0 | 174405 | 43547 | 611 |
+| muztagh_ata | B | all | 0.342 [0.320, 0.363] | 17520 | 237322 | 159537 | 93701 | 1338 |
+| muztagh_ata | B | night | 0.347 [0.327, 0.367] | 7784 | 105643 | 68762 | 43547 | 75 |
+| muztagh_ata | C | all | 0.334 [0.313, 0.354] | 17520 | 245280 | 151579 | 93701 | 1141 |
+| muztagh_ata | C | night | 0.337 [0.318, 0.356] | 7784 | 108976 | 65429 | 43547 | 75 |
+| muztagh_ata | main | all | 0.344 [0.321, 0.366] | 17520 | 237322 | 159537 | 93701 | 1338 |
+| muztagh_ata | main | night | 0.350 [0.328, 0.370] | 7784 | 105643 | 68762 | 43547 | 75 |
+| rongcheng | A | all | 0.616 [0.591, 0.645] | 720 | 0 | 15532 | 4628 | 407 |
+| rongcheng | A | lmst_04_07 | 0.632 [0.606, 0.656] | 90 | 0 | 1916 | 604 | 28 |
+| rongcheng | A | lmst_19_23 | 0.607 [0.588, 0.645] | 120 | 0 | 2598 | 762 | 56 |
+| rongcheng | A | night | 0.621 [0.594, 0.649] | 376 | 0 | 8083 | 2445 | 142 |
+| rongcheng | B | all | 0.616 [0.591, 0.645] | 720 | 0 | 15532 | 4628 | 407 |
+| rongcheng | B | lmst_04_07 | 0.632 [0.606, 0.656] | 90 | 0 | 1916 | 604 | 28 |
+| rongcheng | B | lmst_19_23 | 0.607 [0.588, 0.645] | 120 | 0 | 2598 | 762 | 56 |
+| rongcheng | B | night | 0.621 [0.594, 0.649] | 376 | 0 | 8083 | 2445 | 142 |
+| rongcheng | C | all | 0.616 [0.591, 0.645] | 720 | 0 | 15532 | 4628 | 407 |
+| rongcheng | C | lmst_04_07 | 0.632 [0.606, 0.656] | 90 | 0 | 1916 | 604 | 28 |
+| rongcheng | C | lmst_19_23 | 0.607 [0.588, 0.645] | 120 | 0 | 2598 | 762 | 56 |
+| rongcheng | C | night | 0.621 [0.594, 0.649] | 376 | 0 | 8083 | 2445 | 142 |
+| rongcheng | main | all | 0.616 [0.591, 0.645] | 720 | 0 | 15532 | 4628 | 407 |
+| rongcheng | main | lmst_04_07 | 0.632 [0.606, 0.656] | 90 | 0 | 1916 | 604 | 28 |
+| rongcheng | main | lmst_19_23 | 0.607 [0.588, 0.645] | 120 | 0 | 2598 | 762 | 56 |
+| rongcheng | main | night | 0.621 [0.594, 0.649] | 376 | 0 | 8083 | 2445 | 142 |
