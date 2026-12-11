@@ -98,7 +98,9 @@ def _site(key: str, entry: dict) -> Site:
         return Site(key, float(entry["lat"]), float(entry["lon"]), entry.get("elevation"))
     if not obs.get("source"):
         raise TerrainError(f"site {key!r}: observatory_position has no source")
-    return Site(key, float(obs["lat"]), float(obs["lon"]), obs.get("elevation"),
+    if obs.get("elevation") is None:  # the paper's would compare unlike with unlike
+        raise TerrainError(f"site {key!r}: observatory_position has no elevation")
+    return Site(key, float(obs["lat"]), float(obs["lon"]), float(obs["elevation"]),
                 position_source=str(obs["source"]))  # fmt: skip
 
 

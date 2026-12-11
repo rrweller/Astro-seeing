@@ -40,6 +40,11 @@ def test_committed_height_reproduces_from_the_stored_tile(site):
         return store / f"{tile.name}.tif"
 
     pos = entry["site_position"]
+    [site_now] = [s for s in load_terrain_settings().sites if s.key == site]
+    # read where configs/sites.yaml puts the site now, so an edited position shows up
+    assert (pos["lat"], pos["lon"], pos["source"]) == (
+        site_now.lat, site_now.lon, site_now.position_source)  # fmt: skip
+    assert entry["published_m"] == site_now.published_m
     r = read_height(pos["lat"], pos["lon"], tile_file)
 
     assert r.tile.name == entry["tile"]

@@ -647,3 +647,13 @@ def test_the_heights_file_names_the_position_source(world, settings):
     entry = _read(s.heights_file)["sites"]["test/paranal"]
     assert entry["site_position"] == {"lat": -24.6279483, "lon": -70.40479659,
                                       "source": "ESO VLTI page"}  # fmt: skip
+
+
+def test_an_observatory_position_without_an_elevation_is_refused(sites_config):
+    """No silent fallback to the paper's elevation, nor a silently missing flag."""
+    path = sites_config({"paper": {"summit": {
+        "lat": -24.63, "lon": -70.40, "elevation": 2635,
+        "observatory_position": {"lat": -24.6279483, "lon": -70.40479659, "source": "ESO"},
+    }}})  # fmt: skip
+    with pytest.raises(TerrainError, match=r"paper/summit.*elevation"):
+        load_terrain_settings(path)
