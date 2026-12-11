@@ -599,6 +599,7 @@ Fetch each file, check it opens, and record SHA-256 hashes in `papers/INDEX.md`.
 | hickson2013_eureka.pdf | https://arxiv.org/pdf/1305.0615 |
 | aristidi_pml.pdf | https://arxiv.org/pdf/2002.04947 |
 | copernicus_dem_handbook.pdf | (link in §7) |
+| kerber2014_lhatpro_irt.pdf (K10c, D122) | https://arxiv.org/pdf/1408.1752 |
 
 - **Racine 2005** (DOI 10.1086/429307) isn't on arXiv; Riley adds it by hand if he can get it.
 - **Haslebacher's code:** `git clone -b code https://github.com/CarolineHaslebacher/Astroclimate-future-project external/haslebacher`
