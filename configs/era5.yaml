@@ -114,12 +114,17 @@ request:
     pl: 1
     sl: 3
     static: 1
+    # Model levels: a month per request (ECMWF: one month of one level type is on one
+    # tape), except z and lnsp (26 fields a day at 13 hours), whose whole year may be one
+    # request (K11, D139). No size limit is known (max_fields.ml is null).
+    ml: 12
   # Months per request `astro plan-area` uses unless `--months` is given. Single levels
   # are 3 since the cost check passed (Riley, 2026-11-27; D63 item 7; D136).
   default_months_per_request:
     pl: 1
     sl: 3
     static: 1
+    ml: 1
   # CDS time for the estimates printed when planning (D63, replacing D40's single
   # fields_per_s). At one job at a time (D39) each request takes its queue wait, then
   # run_overhead_s + fields / run_fields_per_s at the CDS, then idle_s before the next
@@ -134,3 +139,7 @@ request:
       sl: {queue_wait_h: [2.76, 3.25, 4.63], run_fields_per_s: 17, run_overhead_s: 22.5}
       # requested from the single-levels dataset
       static: {queue_wait_h: [2.76, 3.25, 4.63], run_fields_per_s: 17, run_overhead_s: 22.5}
+      # ERA5 complete: only K4's two requests (waits 3.66 and 5.21 h, run 38.7 fields/s;
+      # reports/k4_model_level_test.md, D137). Not percentiles: the shorter wait, the
+      # longer wait, and November's longest wait on this account (6.75 h). K11 re-measures.
+      ml: {queue_wait_h: [3.66, 5.21, 6.75], run_fields_per_s: 38.7, run_overhead_s: 0}
