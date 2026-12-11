@@ -3457,5 +3457,98 @@
    "hours_both_labelled": 925,
    "disagreement_rate": 0.12972972972972974
   }
+ },
+ "dfa": {
+  "nights_fetched": 1095,
+  "nights_with_alpha": 488,
+  "all": {
+   "nights": 488,
+   "share_clear": 0.6454918032786885,
+   "alpha_percentiles_10_25_50_75_90": [
+    0.007926037069045436,
+    0.009794809774519072,
+    0.01538910015109364,
+    0.34881960645027005,
+    0.6374832966942089
+   ],
+   "by_year_of_the_morning": {
+    "2021": {
+     "nights": 191,
+     "share_clear": 0.6963350785340314
+    },
+    "2023": {
+     "nights": 297,
+     "share_clear": 0.6127946127946128
+    },
+    "2025": {
+     "nights": 0,
+     "share_clear": null
+    }
+   },
+   "vs_combined_flag": {
+    "both_clear": 288,
+    "dfa_clear_flag_cloudy": 7,
+    "dfa_cloudy_flag_clear": 58,
+    "both_cloudy": 86,
+    "nights": 439,
+    "agreement": 0.8519362186788155
+   },
+   "vs_radiometer1_flag": {
+    "both_clear": 277,
+    "dfa_clear_flag_cloudy": 8,
+    "dfa_cloudy_flag_clear": 6,
+    "both_cloudy": 98,
+    "nights": 389,
+    "agreement": 0.9640102827763496
+   }
+  },
+  "even": {
+   "nights": 235,
+   "share_clear": 0.6425531914893617,
+   "alpha_percentiles_10_25_50_75_90": [
+    0.007716084737230337,
+    0.009647459645586604,
+    0.014512211861421948,
+    0.32277893763424376,
+    0.6278594436722401
+   ],
+   "by_year_of_the_morning": {
+    "2021": {
+     "nights": 92,
+     "share_clear": 0.6847826086956522
+    },
+    "2023": {
+     "nights": 143,
+     "share_clear": 0.6153846153846154
+    },
+    "2025": {
+     "nights": 0,
+     "share_clear": null
+    }
+   },
+   "vs_combined_flag": {
+    "both_clear": 140,
+    "dfa_clear_flag_cloudy": 2,
+    "dfa_cloudy_flag_clear": 30,
+    "both_cloudy": 41,
+    "nights": 213,
+    "agreement": 0.8497652582159625
+   },
+   "vs_radiometer1_flag": {
+    "both_clear": 134,
+    "dfa_clear_flag_cloudy": 3,
+    "dfa_cloudy_flag_clear": 3,
+    "both_cloudy": 48,
+    "nights": 188,
+    "agreement": 0.9680851063829787
+   }
+  },
+  "kerber_table1_percentiles_10_25_50_75_90": [
+   0.045,
+   0.05,
+   0.083,
+   0.338,
+   0.561
+  ]
  }
 }
