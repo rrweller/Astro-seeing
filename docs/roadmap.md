@@ -20,7 +20,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `F1-22` · **in-progress** · CT · CT: the 28-night run, size report and reports/f1.md · [#71](https://github.com/rrweller/Astro-seeing/issues/71)
 
-- `K3` · **needs-you** · CT · TMT login · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
+- `K3` · **in-progress** · CT · TMT login · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
 - `K7` · **in-progress** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · ticket: none yet
 
@@ -122,7 +122,7 @@ flowchart LR
   %% Status lines: one per item, each followed by a `%% ---` spacer. Sessions change only the last word.
   class F1_22 inprogress
   %% ---
-  class K3 needsyou
+  class K3 inprogress
   %% ---
   class K7 in-progress
   %% ---
