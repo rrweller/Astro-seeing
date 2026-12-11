@@ -2152,6 +2152,25 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
   3. **The raw files stay on `/staging/timeseries/`** (35.5 MB): the fetcher leaves verified files there (`download/timeseries.py`, `_fetch`), nothing needs the space, and they are the evidence the stores were checked against. Deleting them later needs no [ASK] (they are not under `/data`), but nothing gains from it. Nothing was written to `/data` except the 8 new stores (11.6 MB); nothing there was overwritten.
 - **Who:** agent (provisional), within roadmap K5 (Riley's prompt).
 
+## 2026-12-10 — CT session: ESO's 2021–2025 rows (roadmap K8)
+
+### D135. ESO's 2021–2025 DIMM and MASS rows are stored as fetched; La Silla's rows from May 2025 are RINGSS, not DIMM2 (follows D65 item 10)
+- **Context:** roadmap K8 ran D65's bulk fetch, `astro eso bulk --from 2021-01 --to 2025-12`, on 2026-12-10: 180 monthly files under `/data/astro/validation/eso-asm/`, all first tries, SHA-256 checked again afterwards (`reports/eso_2021_2025.md`). La Silla had no rows from October 2023 to April 2025, and its rows from May 2025 look different (median seeing 0.82″ against 1.13–1.23″, airmass now filled, cadence 68 s against 61 s).
+- **Evidence:** ESO's La Silla query form (https://archive.eso.org/wdb/wdb/asm/ambient_lasilla/form, read 2026-12-10): "The DIMM2 seeing monitor has been decommissioned in September 2023"; "No ambient data taken between 30 September 2023 and November 2024 after the decommission of the DIMM2 monitor"; "The RINGSS turbulence monitor was installed in November 2024 on the same tower of the DIMM2"; RINGSS rows from November 2024 to 1 May 2025 "are at the moment not available in the ESO Archive"; the form serves RINGSS seeing since 2 May 2025 under the same `DIMM Seeing` column. The stored rows agree: last DIMM2 row 2023-09-29 08:57:44 UTC, first RINGSS row 2025-05-02 02:31:43 UTC.
+- **Options:** (a) keep the files as stored, and leave the instrument split to whoever uses them; (b) re-fetch La Silla into two tables (`lasilla-dimm`, `lasilla-ringss`) split at the gap; (c) drop the RINGSS months.
+- **Choice (agent, provisional):** (a). The raw files are ESO's answers byte for byte and write-once (D65 item 4); the split is a fact about dates, not about the files, so a second copy would add nothing and (c) would throw away data. **Any use of `lasilla-dimm` must treat rows up to 2023-09-30 (DIMM2) and from 2025-05-02 (RINGSS) as two instruments**, and must not pool them until it is checked that their seeing is defined the same way (zenith or line of sight, ground-layer sensitivity). Paranal DIMM and MASS are unaffected. The table name and `configs/eso.yaml` stay as they are; the forecast's nightly step fetches only Paranal.
+- **Also noted for K13 (not decided here):** Paranal MASS `MASS Turb Altitude` has 124 values above 30 km (up to 172.8 km), and its yearly median moves from 7.2–7.6 km (2021–2022) to 9.1 km (2023–2025); La Silla has 240 seeing values of exactly 0 (left out as `nonpositive` by D89 item 2's hour values). Nothing is clipped.
+- **Who:** agent (provisional), within roadmap K8.
+
+## 2026-12-10 — CT session: the single-level cost check and the raw GRIB archive move (roadmap K6)
+
+### D136. The CDS charges only the real dates of a months × days request; single levels default to 3-month requests (follows D63 item 7)
+- **Context:** D63 item 7: single levels default to 3 months per request once `astro cost-check` passes (Riley, 2026-11-27). K6 ran the check on the CT.
+- **Evidence:** `astro cost-check global --kinds sl --start 2023-01-01 --end 2024-12-31 --months 3` on 2026-12-10 21:12 UTC (`reports/cds_cost_check_multi_month.json`, `reports/cds_cost_check_multi_month.md`): 8 estimates, all read, exit 0. Every CDS cost equals our real-date count (36,720 for Q1 2023, 90 days; 37,128 for Q1 2024, 91 days; 37,536 for 92-day quarters), never the named product (37,944 = 17 × 24 × 93). Limit 121,000 on every answer. Verdict "counts only the real dates".
+- **Choice:** the check passed as D63 item 7 defines it, so `configs/era5.yaml` `request.default_months_per_request.sl` is now 3 (Riley's decision of 2026-11-27, applied). Planning keeps checking the limit against the whole product (D63 item 3): conservative by at most 3 days of fields per request, about 31 % of the limit used, so no change there. Pressure levels and static fields stay at 1. `--months 1` still plans monthly.
+- **Uncertain:** the CDS's costing could change; re-run the check before a large campaign. The estimator was checked, not a submitted multi-month request (the first real one will show whether the job is billed the same way).
+- **Who:** Riley (2026-11-27, the rule); agent (2026-12-10, ran the check and applied it).
+
 ## 2026-12-10 — CT session: Haslebacher (b), Table 4's start levels (roadmap K9e, ticket #113)
 
 ### D101. Haslebacher (b): their level rule read from the code, the grid, the La Palma site-table check, and where the results live (ticket #113; follows D19, D27, D28 (b), D57 item 4, D61, D134)
