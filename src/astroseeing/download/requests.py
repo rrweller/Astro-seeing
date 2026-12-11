@@ -160,7 +160,7 @@ class RequestSpec:
     def check_cost_limit(self) -> None:
         """Raise if ``cds_cost`` is over the CDS limit for the kind (:func:`max_fields`).
 
-        No limit is known for model levels (the CDS's estimator fails, D128): not checked.
+        A null limit is not checked. Model levels' is a planning cap (D128, D139).
         """
         limit = max_fields(self.kind)
         if limit is not None and self.cds_cost > limit:
@@ -339,7 +339,7 @@ def mars_fields(request: dict[str, Any]) -> int:
 
 def max_fields(kind: str) -> int | None:
     """CDS per-request cost limit for a dataset kind (configs/era5.yaml, D23); None where
-    it is unknown (model levels: the CDS's cost estimator fails for them, D128)."""
+    the config leaves it null (unknown). For model levels it is a planning cap (D139)."""
     limit = load_config("era5")["request"]["max_fields"][kind]
     return None if limit is None else int(limit)
 
@@ -451,9 +451,8 @@ def plan_requests(
 
     Model levels (``ml``, ERA5 complete; K11, D139) take the default t, q, u, v on levels
     49–137 (:func:`model_levels`; z and lnsp only on level 1, as a request of their own).
-    No cost limit is known for them (``request.max_fields.ml`` is null, D128), so their
-    requests are never split: a month stays one request, and the CDS's answer to the first
-    one is the test of the size (D137 item 4).
+    Their CDS limit is unknown (D128); a month of a 5 x 5 box was refused, so
+    ``request.max_fields.ml`` is a planning cap that splits months into halves (D139).
     """
     if day_step < 1:
         raise ValueError("day_step must be >= 1")
