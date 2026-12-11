@@ -102,6 +102,14 @@ class LandCells:
         return cls(iy, ix, lat, lon, keep.shape[0], keep.shape[1], source)
 
 
+def grid_axes(expected: dict[str, Any]) -> tuple[np.ndarray, np.ndarray]:
+    """Latitudes (north → south) and longitudes (west → east) of a request's grid."""
+    grid = expected["grid"]
+    lat = np.linspace(grid["lat_first"], grid["lat_last"], grid["nlat"])
+    lon = grid["lon_first"] + grid["step"] * np.arange(grid["nlon"])
+    return lat, lon
+
+
 def landmask_path(data_root: Path) -> Path:
     cfg = load_config("landmask")
     return Path(data_root) / cfg["store_dir"] / cfg["stores"]["era5_cells"]
@@ -114,9 +122,7 @@ def load_land_cells(data_root: Path, expected: dict[str, Any]) -> LandCells:
     path = landmask_path(data_root)
     g = zarr.open_group(str(path), mode="r", zarr_format=3)
     lat, lon, keep = g["latitude"][...], g["longitude"][...], g["keep"][...]
-    eg = expected["grid"]
-    want_lat = np.linspace(eg["lat_first"], eg["lat_last"], eg["nlat"])
-    want_lon = eg["lon_first"] + eg["step"] * np.arange(eg["nlon"])
+    want_lat, want_lon = grid_axes(expected)
     if (
         lat.shape != want_lat.shape
         or lon.shape != want_lon.shape
@@ -124,7 +130,10 @@ def load_land_cells(data_root: Path, expected: dict[str, Any]) -> LandCells:
         or not np.allclose(np.mod(lon, 360.0), want_lon, atol=1e-6)
     ):
         raise ValueError(f"land mask {path} grid {lat.size}x{lon.size} differs from the request")
-    source = {"store": str(path), "content_sha256": g.attrs.get("content_sha256")}
+    digest = g.attrs.get("content_sha256")
+    if not digest:  # provenance must name the exact input (AGENTS.md)
+        raise ValueError(f"land mask {path} has no content_sha256 attribute")
+    source = {"store": str(path), "content_sha256": digest}
     return LandCells.from_keep(want_lat, want_lon, keep, source)
 
 
@@ -180,12 +189,20 @@ def index_grib(path: Path, expected: dict[str, Any]) -> GribIndex:
                     raise ValueError("unexpected GRIB point order")
                 if (ec.codes_get(h, "Nj"), ec.codes_get(h, "Ni")) != (g["nlat"], g["nlon"]):
                     raise ValueError("unexpected GRIB grid size")
+                first = (
+                    ec.codes_get(h, "latitudeOfFirstGridPointInDegrees"),
+                    ec.codes_get(h, "longitudeOfFirstGridPointInDegrees") % 360.0,
+                )
+                if abs(first[0] - g["lat_first"]) > 1e-6 or abs(first[1] - g["lon_first"]) > 1e-6:
+                    raise ValueError(f"unexpected GRIB first grid point {first}")
                 sn = ec.codes_get(h, "shortName")
                 d, tt = ec.codes_get(h, "validityDate"), ec.codes_get(h, "validityTime")
                 key = dt.datetime.strptime(f"{d:08d}{tt:04d}", "%Y%m%d%H%M").strftime(
                     "%Y-%m-%dT%H:%M"
                 )
                 lv = int(ec.codes_get(h, "level")) if levels != [None] else None
+                if sn not in offsets or key not in t_index or lv not in l_index:
+                    raise ValueError(f"unexpected GRIB message {sn} {key} level {lv}")
                 ti, li = t_index[key], l_index[lv]
                 if offsets[sn][ti, li] >= 0:
                     raise ValueError(f"duplicate GRIB message {sn} {key} level {lv}")
@@ -285,6 +302,9 @@ def write_global_store(
             QCCounts.from_dict(g.attrs["qc"]),
             g.attrs.get("provenance"),
         )
+    stale = sorted(final.parent.glob(f".{final.name}.tmp-*")) if final.parent.exists() else []
+    for p in stale:  # never deleted here: a person removes them once no run is active
+        log.warning("stale temp store from an earlier run: %s", p)
     idx = index_grib(grib, expected)
     coords = _coords(expected, cells)
     times = request_times(expected)
@@ -338,7 +358,7 @@ def write_global_store(
                     back = a[t0:t1]
                     if not np.array_equal(back, block, equal_nan=True):
                         raise OSError(f"read-back of {tmp} {var}[{t0}:{t1}] differs")
-                    h.update(np.ascontiguousarray(block).tobytes())
+                    h.update(memoryview(np.ascontiguousarray(block)))
                     log.info("%s: %s hours %d-%d written and read back", final.name, var, t0, t1)
                     del block, back
         digest = h.hexdigest()
@@ -367,22 +387,32 @@ def write_global_store(
     return WriteResult(final, digest, False, qc, attrs.get("provenance"))
 
 
+COORD_NAMES = ("time", "level", "cell_lat", "cell_lon", "cell_index")
+
+
+def _store_parts(g) -> tuple[Any, list[str]]:
+    """A hasher already fed the store's coordinates, and its data variable names."""
+    names = {n for n, _ in g.arrays()}
+    coords = {
+        n: (tuple(g[n].metadata.dimension_names), g[n][...]) for n in COORD_NAMES if n in names
+    }
+    h = hashlib.sha256()
+    _hash_coords(h, coords)
+    return h, sorted(names - set(COORD_NAMES))
+
+
 def _store_hash(path: Path) -> str:
     """The store's content hash, read one slice of one variable at a time."""
     import zarr
 
     g = zarr.open_group(str(path), mode="r", zarr_format=3)
-    names = {n for n, _ in g.arrays()}
-    coord_names = [n for n in ("time", "level", "cell_lat", "cell_lon", "cell_index") if n in names]
-    coords = {n: (tuple(g[n].metadata.dimension_names), g[n][...]) for n in coord_names}
-    h = hashlib.sha256()
-    _hash_coords(h, coords)
+    h, variables = _store_parts(g)
     step = int(g.attrs["slice_hours"])
-    for var in sorted(names - set(coord_names)):
+    for var in variables:
         a = g[var]
         h.update(var.encode())
         for t0, t1 in _slices(a.shape[0], step):
-            h.update(np.ascontiguousarray(a[t0:t1]).tobytes())
+            h.update(memoryview(np.ascontiguousarray(a[t0:t1])))
     return h.hexdigest()
 
 
@@ -415,11 +445,10 @@ def compare_global_store(
     if g.attrs.get("layout") != LAYOUT:
         return [f"{path} is not a {LAYOUT} store"]
     idx_flat = g["cell_index"][...]
-    eg = expected["grid"]
-    iy, ix = np.divmod(idx_flat, eg["nlon"])
-    lat_axis = np.linspace(eg["lat_first"], eg["lat_last"], eg["nlat"])
-    lon_axis = eg["lon_first"] + eg["step"] * np.arange(eg["nlon"])
-    keep_grid = np.zeros((eg["nlat"], eg["nlon"]), bool)
+    nlat, nlon = expected["grid"]["nlat"], expected["grid"]["nlon"]
+    iy, ix = np.divmod(idx_flat, nlon)
+    lat_axis, lon_axis = grid_axes(expected)
+    keep_grid = np.zeros((nlat, nlon), bool)
     keep_grid[iy, ix] = True
     cells = LandCells.from_keep(lat_axis, lon_axis, keep_grid, {})
     if not np.array_equal(cells.index, idx_flat):
@@ -435,10 +464,24 @@ def compare_global_store(
     step = int(slice_hours or g.attrs["slice_hours"])
     idx = index_grib(grib, expected)
     qc = QCCounts()
-    names = {n for n, _ in g.arrays()}
-    if not set(expected["short_names"]) <= names:
-        problems.append(f"variables {sorted(names)} lack some of {expected['short_names']}")
-        return problems
+    h, variables = _store_parts(g)
+    if variables != sorted(expected["short_names"]):
+        return [*problems, f"variables {variables} != {sorted(expected['short_names'])}"]
+    with open(grib, "rb") as f:
+        for var in variables:
+            a = g[var]
+            h.update(var.encode())
+            for t0, t1 in _slices(times.size, step):
+                block = apply_night(
+                    read_slice(f, idx, var, t0, t1, cells, qc), keep[t0:t1], var, qc
+                )
+                got = a[t0:t1]
+                if not np.array_equal(got, block, equal_nan=True):
+                    problems.append(f"{var}[{t0}:{t1}]: values differ")
+                h.update(memoryview(np.ascontiguousarray(got)))
+    if g.attrs.get("content_sha256") != h.hexdigest():
+        problems.append("content_sha256 attribute mismatch")
+    return problems
     with open(grib, "rb") as f:
         for var in sorted(expected["short_names"]):
             a = g[var]

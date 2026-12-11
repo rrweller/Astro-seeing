@@ -198,16 +198,19 @@ def _ingest_global(m: Manifest, req: Request, data_root: Path, config: dict, out
                 "rule": "kept when the Sun is below this at any minute of [t-30 min, t+30 min)",
             },
         }
-        res = write_global_store(store_path(data_root, req), Path(f["path"]), req.expected,
-                                 cells, attrs)  # fmt: skip
+        final = store_path(data_root, req)
+        res = write_global_store(final, Path(f["path"]), req.expected, cells, attrs)
     except Exception as e:
         log.exception("ingest %s failed", req.key)
         m.fail(req.id, ["verified"], f"ingest: {e}")
         out["failed"] += 1
         return
     res.qc.log(log, context=f"{req.key} ")
-    report = {"already_present": res.already_present, "layout": GLOBAL_LAYOUT,
-              "qc": res.qc.as_dict()}  # fmt: skip
+    report = {
+        "already_present": res.already_present,
+        "layout": GLOBAL_LAYOUT,
+        "qc": res.qc.as_dict(),
+    }
     m.add_ingest(f["id"], res.path, True, report, res.provenance or prov, res.content_sha256)
     m.transition(req.id, ["verified"], "ingested", detail=str(res.path))
     out["already_present" if res.already_present else "ingested"] += 1
@@ -252,12 +255,13 @@ def store_problems(
     store = Path(ing["store_path"])
     layout = json.loads(ing["report_json"]).get("layout", "grid")
     if layout == GLOBAL_LAYOUT:  # checked slice by slice, never loaded whole (D138)
-        req = m.get(request_id)
         if raw_path is None:
-            return read(f"self-check {store}",
-                        lambda: self_check_global_store(store, ing["content_sha256"]))  # fmt: skip
-        return read(f"compare {store}",
-                    lambda: compare_global_store(store, Path(raw_path), req.expected))  # fmt: skip
+            digest = ing["content_sha256"]
+            return read(f"self-check {store}", lambda: self_check_global_store(store, digest))
+        expected = m.get(request_id).expected
+        return read(
+            f"compare {store}", lambda: compare_global_store(store, Path(raw_path), expected)
+        )
     if raw_path is None:
         return read(f"self-check {store}", lambda: self_check_store(store, ing["content_sha256"]))
     if layout != "grid" and mask_fn is None:

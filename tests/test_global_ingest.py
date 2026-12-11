@@ -224,3 +224,30 @@ def test_a_missing_message_fails_the_ingest_and_leaves_no_temp(world):
         write_global_store(final, short, spec.expected(), cells, {})
     assert not final.exists()
     assert not final.parent.exists() or not list(final.parent.iterdir())
+
+
+def test_the_content_hash_is_the_same_as_the_whole_array_cells_layout_hash(world, ephemeris):
+    """Hashing slice by slice gives the hash `prepare` gives for the whole arrays."""
+    from astroseeing.ingest.store import prepare
+
+    m, rid, data_root = world["m"], world["rid"], world["data_root"]
+    ingest_pending(m, data_root, {})
+    req = m.get(rid)
+    _, attrs = read_store(store_path(data_root, req))
+    iy, ix = np.nonzero(land_keep())
+    lat, lon = np.linspace(90.0, -90.0, 7)[iy], (np.arange(12) * GRID)[ix]
+    night = expected_night(world["spec"], ephemeris, lat, lon)
+    whole = prepare(decode_grib(world["grib"], req.expected), land_keep(), night)
+    assert attrs["content_sha256"] == whole.content_sha256()
+
+
+def test_a_land_mask_without_a_content_hash_is_refused(world):
+    import zarr
+
+    m, rid, data_root = world["m"], world["rid"], world["data_root"]
+    from astroseeing.ingest.globalstore import landmask_path
+
+    g = zarr.open_group(str(landmask_path(data_root)), mode="r+", zarr_format=3)
+    del g.attrs["content_sha256"]
+    assert ingest_pending(m, data_root, {})["failed"] == 1
+    assert "content_sha256" in m.get(rid).last_error
