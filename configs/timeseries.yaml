@@ -27,13 +27,23 @@ surface_pressure_points:
 # A setting names either `sites` (a configs/sites.yaml group, each site at its nearest
 # grid point, as above) or `point_group` (one of these). `points: surrounding` asks for
 # the ERA5 grid points around each site: four inside a 0.25° cell, two on a grid line,
-# one on a grid node. A point serving two sites is fetched and stored once, and its
-# store names both. Stores: <store_dir>/<group>/<point>/<short_name>_<start>-<end>.zarr,
-# the point named like W070.50_S24.75.
+# one on a grid node; `points: nearest` asks for each site's era5_point, else its nearest
+# grid point (D120a). Sites come from `validation_area` or a `sites` list. A point serving
+# two sites is fetched and stored once, and its store names both. Stores:
+# <store_dir>/<store_group>/<point>/<short_name>_<start>-<end>.zarr, the point named like
+# W070.50_S24.75; `store_group` defaults to the group's own name. Two settings may share
+# a store group, point and variable when their periods don't overlap (D120a).
 point_groups:
   chile:
     validation_area: chile  # the six sites of configs/validation_areas.yaml
     points: surrounding
+  # K10a's check month (D120a): Paranal's nearest point only (`points: nearest` takes each
+  # site's era5_point), filed in the Chile tree (`store_group`) beside that point's
+  # 2021-2025 stores, so K5's Haslebacher folder holds only K5's stores.
+  chile_check_month:
+    sites: [haslebacher2022/paranal]
+    points: nearest
+    store_group: chile
 
 # The Chile validation area's surface fields for 2021–2025 (D59 item 5, D69 item 4;
 # fetched on the CT by K10a, #136). One variable per setting and per request. CDS names
@@ -94,18 +104,19 @@ chile_boundary_layer_height:
   chunk_years: 5
   store_dir: era5/sl_timeseries
 
-# --- K10a's check month (ticket #136 step 3, D120) --------------------------------------
+# --- K10a's check month (ticket #136 step 3, D120, D120a) -------------------------------
 # The four variables above for 2017-06 at Paranal's nearest grid point (its era5_point,
 # W070.50_S24.75), to compare hour by hour with the gridded Paranal single-level store
-# (era5/sl/paranal, 2016-04 to 2018-01). Run with `--sites paranal`: the group has 8 sites.
-# Stores: era5/sl_timeseries/haslebacher2022/paranal/<short>_20170601-20170630.zarr.
+# (era5/sl/paranal, 2016-04 to 2018-01).
+# Stores: era5/sl_timeseries/chile/W070.50_S24.75/<short>_20170601-20170630.zarr (moved
+# there from K5's haslebacher2022/paranal/ folder on 2026-12-11, D120a).
 check_month_surface_pressure:
   dataset: reanalysis-era5-single-levels-timeseries
   variable: surface_pressure
   short_name: sp
   units: Pa
   data_format: netcdf
-  sites: haslebacher2022
+  point_group: chile_check_month
   start: 2017-06-01
   end: 2017-06-30
   chunk_years: 1
@@ -117,7 +128,7 @@ check_month_2m_temperature:
   short_name: t2m
   units: K
   data_format: netcdf
-  sites: haslebacher2022
+  point_group: chile_check_month
   start: 2017-06-01
   end: 2017-06-30
   chunk_years: 1
@@ -129,7 +140,7 @@ check_month_total_cloud:
   short_name: tcc
   units: (0 - 1)
   data_format: netcdf
-  sites: haslebacher2022
+  point_group: chile_check_month
   start: 2017-06-01
   end: 2017-06-30
   chunk_years: 1
@@ -142,7 +153,7 @@ check_month_boundary_layer_height:
   short_name: blh
   units: m
   data_format: netcdf
-  sites: haslebacher2022
+  point_group: chile_check_month
   start: 2017-06-01
   end: 2017-06-30
   chunk_years: 1

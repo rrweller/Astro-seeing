@@ -2164,7 +2164,7 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 
 ## 2026-12-10 — CT session: four surface variables at the Chile sites, 2021–2025 (roadmap K10a, ticket #136)
 
-### D120. K10a's point fetch: settings confirmed unchanged, the check month as four small settings, the checks module, four stores flagged dirty, and La Silla's two points (ticket #136; follows D62, D69 item 4, D113, D134)
+### D120. K10a's point fetch: settings confirmed unchanged, the check month as four small settings, the checks module, four stores flagged dirty, and La Silla's two points (ticket #136; follows D62, D69 item 4, D113, D134) *(The check-month stores of item 2 were moved to the Chile tree by D120a.)*
 - **Context:** ticket #136 fetches surface pressure, 2 m temperature, total cloud and boundary-layer height from `reanalysis-era5-single-levels-timeseries` at the 20 grid points around the six Chile sites for 2021–2025 with #129's fetcher (D113), checks one month against our gridded data and checks total cloud against low, mid and high cloud. D113 left the NetCDF names and units strings of t2m, tcc and blh to this item's first requests.
 - **Evidence (2026-12-10, `reports/point_fetch_chile.md`, `reports/point_fetch_chile.json`):**
   - The first requests were sent one at a time at W070.50_S24.75, and each file was opened by hand. They returned `t2m` in `K` (paramId 167), `tcc` in `(0 - 1)` (164) and `blh` in `m` (159): 43,824 hours each, no NaN, the requested point. K5 had already confirmed `sp` in `Pa` (D134).
@@ -2185,6 +2185,27 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
   5. **La Silla's points:** (a) fetch the configured 20 points now; (b) wait for Riley's answer on site positions (K10b, PR #185). **(a):** the ticket's points come from the listed positions, and the experiments need the data. La Silla's listed position lies on the −29.25° parallel, so it has 2 points. If its corrected position moves off that parallel, W070.75_S29.50 and W070.50_S29.50 are added: 8 more requests, 22 points in all, within the ticket's bound of 24. The fetcher then plans only the new points; nothing stored is rewritten.
   6. **Raw files stay on `/staging/timeseries/`** (42 MB), as D134 item 3 has it.
 - **Who:** agent (provisional), within roadmap K10a (Riley's prompt) and D113.
+
+### D120a. K10a's check-month stores moved from K5's Haslebacher folder to the Chile tree, and a `nearest` point-group kind (follows D120 item 2; asked by K9e)
+- **Context:** D120 item 2 fetched the check month with settings on the `haslebacher2022` site group, so the four stores landed in `era5/sl_timeseries/haslebacher2022/paranal/` beside K5's 1979–2020 store (D134). K9e found that a glob of that folder reads hours twice, and fixed its own reader to open files by name.
+- **Options:**
+  - (a) leave the stores where they are, and have every reader open by name;
+  - (b) move them into the Chile tree and fix the settings so that a rerun writes there.
+- **Evidence:** `reports/point_fetch_chile.md` addendum. Each copy was byte-identical to the original and matched the manifest's content hash. K5's store in that folder still checks. With the fix, `--plan-only` plans nothing for the four settings.
+- **Choice:** (b), approved by Riley on 2026-12-11.
+  - The stores are now `chile/W070.50_S24.75/<short>_20170601-20170630.zarr`, next to that point's 2021–2025 stores.
+  - The manifest's `ts_stores` and `ts_requests` rows 89–92 now name group `chile` and point `W070.50_S24.75`, with a `store_moved` event each. The manifest was backed up first.
+  - The stores' bytes, including the attributes that still name `haslebacher2022/paranal`, were not rewritten.
+  - Code: point groups gain `points: nearest` (each site's `era5_point`, else its nearest grid point) and an optional `store_group` (the folder and key group, defaulting to the group's name). The check-month settings use the new point group `chile_check_month` (Paranal, nearest, `store_group: chile`), so no `--sites` is needed and a rerun cannot write to the Haslebacher folder.
+  - **Two periods of one point and variable** (found by `mattpocock-skills:code-review`): the check month now shares `(chile, W070.50_S24.75, <short>)` with the 2021–2025 series, as it shared K5's `sp` key before. The fetcher assumed one series per point and variable, and that assumption broke three ways:
+    - planning one series while the other was unfinished raised `PlanConflict`;
+    - with `--replan`, it cancelled the other series' chunks;
+    - verified chunks of both were joined into one store and refused as not contiguous.
+
+    Fixed: a planned chunk counts as stale only if it overlaps the setting's period, and the store writer groups chunks into contiguous runs, one store each. Limit: two settings whose periods touch end to end (one ends the day before the other starts) would still be joined; none do.
+  - Point helpers: `surrounding_points` and `nearest_points` share one helper (`_points_of_sites`), and `era5_point`-else-nearest is one function.
+- **Note:** decided on 2026-12-11, filed under D120's 2026-12-10 heading as its letter.
+- **Who:** Riley (the move, 2026-12-11); agent (how it was done, and the point-group kind).
 
 ## 2026-12-10 — CT session: the single-level cost check and the raw GRIB archive move (roadmap K6)
 
