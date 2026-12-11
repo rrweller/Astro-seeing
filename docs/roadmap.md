@@ -33,7 +33,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K10b` · **in-progress** · CT · GLO-30 tiles and site heights for the experiment sites · PR [#185](https://github.com/rrweller/Astro-seeing/pull/185) · [#137](https://github.com/rrweller/Astro-seeing/issues/137)
 
-- `K10c` · **needs-you** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag · needs you: the flag found 77% cloud-free nights, outside 50–70%; choose how to go on (question on #138) · [#138](https://github.com/rrweller/Astro-seeing/issues/138)
+- `K10c` · **in-progress** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag (fetching the once-a-second rows, your option 1 of 2026-12-11) · [#138](https://github.com/rrweller/Astro-seeing/issues/138)
 
 - `K10d` · **needs-you** · CT · Experiment: which overlap rule matches ERA5's total cloud; needs you: answer the overlap-rule question on PR [#190](https://github.com/rrweller/Astro-seeing/pull/190) (random wins by the agreed rule; recommendation: carry random into K10g, decide after it) · [#139](https://github.com/rrweller/Astro-seeing/issues/139)
 
@@ -134,7 +134,7 @@ flowchart LR
   %% ---
   class K10b in-progress
   %% ---
-  class K10c needs-you
+  class K10c in-progress
   %% ---
   class K10d needs-you
   %% ---
