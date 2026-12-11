@@ -121,16 +121,26 @@ class SunTable:
         eph,
         ts,
         step_minutes: float = 10.0,
+        chunk_samples: int = 52_560,
     ) -> SunTable:
-        """Tabulate from ``start`` to ``end`` (inclusive, padded by one step each side)."""
+        """Tabulate from ``start`` to ``end`` (inclusive, padded by one step each side).
+
+        Skyfield is called ``chunk_samples`` samples at a time (default: a year at
+        10 min), which bounds its memory on long tables; each sample is computed on its
+        own, so the table doesn't depend on the chunking.
+        """
         step = step_minutes * 60.0
         t0 = float(to_unix(start)) - step
         n = int(np.ceil((float(to_unix(end)) + step - t0) / step)) + 1
         u = t0 + step * np.arange(n)
-        t = unix_to_time(ts, u)
-        ra, dec, _ = eph["earth"].at(t).observe(eph["sun"]).apparent().radec(epoch="date")
-        gha = (t.gast - ra.hours) * 15.0
-        return cls(t0=t0, step=step, gha_unwrapped=np.unwrap(gha, period=360.0), dec=dec.degrees)
+        gha = np.empty(n)
+        dec = np.empty(n)
+        for a in range(0, n, chunk_samples):
+            t = unix_to_time(ts, u[a : a + chunk_samples])
+            ra, d, _ = eph["earth"].at(t).observe(eph["sun"]).apparent().radec(epoch="date")
+            gha[a : a + chunk_samples] = (t.gast - ra.hours) * 15.0
+            dec[a : a + chunk_samples] = d.degrees
+        return cls(t0=t0, step=step, gha_unwrapped=np.unwrap(gha, period=360.0), dec=dec)
 
     @property
     def t_end(self) -> float:
