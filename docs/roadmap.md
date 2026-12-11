@@ -39,7 +39,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K10h` · **blocked** · CT · Experiment: pressure levels versus model levels at Paranal 2023 (after K11) · [#143](https://github.com/rrweller/Astro-seeing/issues/143)
 
-- `K11` · **blocked** · CT · Model-level download, Paranal 2023 (~1.70 M fields, after your [ASK]) · ticket: none yet
+- `K11` · **in-progress** · CT · Model-level download, Paranal 2023 (~1.70 M fields, after your [ASK]) · ticket: none yet
 
 - `K12` · **blocked** · CT · TMT DIMM/MASS fetcher and first-data checks (after the TMT login, K3) · [#121](https://github.com/rrweller/Astro-seeing/issues/121)
 
@@ -127,7 +127,7 @@ flowchart LR
   %% ---
   class K10h blocked
   %% ---
-  class K11 blocked
+  class K11 inprogress
   %% ---
   class K12 blocked
   %% ---
