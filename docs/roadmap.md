@@ -31,7 +31,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K10b` · **in-progress** · CT · GLO-30 tiles and site heights for the experiment sites · PR [#185](https://github.com/rrweller/Astro-seeing/pull/185) · [#137](https://github.com/rrweller/Astro-seeing/issues/137)
 
-- `K10c` · **in-progress** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag (fetching the once-a-second rows, your option 1 of 2026-12-11) · [#138](https://github.com/rrweller/Astro-seeing/issues/138)
+- `K10c` · **needs-you** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag (Kerber's method gives 64% cloud-free on the Nights it can score, but the hourly flag still gives 77%: which to keep? see #138) · [#138](https://github.com/rrweller/Astro-seeing/issues/138)
 
 - `K10e` · **blocked** · CT · Experiment: hourly versus 3-hourly profiles · [#140](https://github.com/rrweller/Astro-seeing/issues/140)
 
@@ -125,7 +125,7 @@ flowchart LR
   %% ---
   class K10b in-progress
   %% ---
-  class K10c in-progress
+  class K10c needs-you
   %% ---
   class K10e blocked
   %% ---
