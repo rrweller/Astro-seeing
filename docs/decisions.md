@@ -2164,7 +2164,7 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
 
 ## 2026-12-10 — CT session: four surface variables at the Chile sites, 2021–2025 (roadmap K10a, ticket #136)
 
-### D120. K10a's point fetch: settings confirmed unchanged, the check month as four small settings, the checks module, four stores flagged dirty, and La Silla's two points (ticket #136; follows D62, D69 item 4, D113, D134)
+### D120. K10a's point fetch: settings confirmed unchanged, the check month as four small settings, the checks module, four stores flagged dirty, and La Silla's two points (ticket #136; follows D62, D69 item 4, D113, D134) *(The check-month stores of item 2 were moved to the Chile tree by D120a.)*
 - **Context:** ticket #136 fetches surface pressure, 2 m temperature, total cloud and boundary-layer height from `reanalysis-era5-single-levels-timeseries` at the 20 grid points around the six Chile sites for 2021–2025 with #129's fetcher (D113), checks one month against our gridded data and checks total cloud against low, mid and high cloud. D113 left the NetCDF names and units strings of t2m, tcc and blh to this item's first requests.
 - **Evidence (2026-12-10, `reports/point_fetch_chile.md`, `reports/point_fetch_chile.json`):**
   - The first requests were sent one at a time at W070.50_S24.75, and each file was opened by hand. They returned `t2m` in `K` (paramId 167), `tcc` in `(0 - 1)` (164) and `blh` in `m` (159): 43,824 hours each, no NaN, the requested point. K5 had already confirmed `sp` in `Pa` (D134).
