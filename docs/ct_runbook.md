@@ -454,3 +454,22 @@ deleted by the code. Remove them by hand once no run is active. If the final fil
 exists and has the same size, the temp name may be a second name of the same file
 (a crash right after the hard link); removing it leaves the final file intact.
 
+
+## 11. TMT site-testing login (K3, ticket #14)
+
+TMT's DIMM/MASS database (sitedata.tmt.org) needs a free account; TMT assigns the
+password. Only Riley types it, in his own terminal on the CT:
+
+```bash
+cd /home/astro-seeing && bash scripts/tmt_login_wizard.sh   # register, store, check
+python3 scripts/tmt_login_check.py                           # check again later
+```
+
+The wizard writes `/root/.config/astro/tmt.env` (mode 600, both lines in one rename) as
+raw `TMT_USER=` and `TMT_PASSWORD=` lines: everything after the first `=` is the value,
+with no shell quoting, so read it with `read_env` in `scripts/tmt_login_check.py`, never
+`source` it. The check makes one HTTP Basic-auth request to TMT's data page and prints
+only the result and the HTTP status (exit 0 OK, 1 refused, 2 file or network problem).
+Nothing prints, logs or commits the values. Usage terms (D36, re-read 2026-12-11 on
+sitedata.tmt.org/usage.html): cite Schöck et al. 2009, PASP 121, 384; emailing TMT about
+publications is voluntary.
