@@ -1,0 +1,172 @@
+{
+  "checked_utc": "2026-12-10T21:12:38+00:00",
+  "plan": {
+    "area": "global",
+    "box": null,
+    "hours": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ],
+    "start": "2023-01-01",
+    "end": "2024-12-31",
+    "kinds": "sl",
+    "months": 3
+  },
+  "verdict": "real",
+  "requests": [
+    {
+      "key": "sl/global/2023-01_2023-03",
+      "dataset": "reanalysis-era5-single-levels",
+      "real_fields": 36720,
+      "named_fields": 37944,
+      "cds_cost": 36720,
+      "cds_limit": 121000,
+      "counts": "real",
+      "over_limit": false,
+      "error": null,
+      "answer": {
+        "id": "size",
+        "cost": 36720.0,
+        "limit": 121000.0
+      }
+    },
+    {
+      "key": "sl/global/2023-04_2023-06",
+      "dataset": "reanalysis-era5-single-levels",
+      "real_fields": 37128,
+      "named_fields": 37944,
+      "cds_cost": 37128,
+      "cds_limit": 121000,
+      "counts": "real",
+      "over_limit": false,
+      "error": null,
+      "answer": {
+        "id": "size",
+        "cost": 37128.0,
+        "limit": 121000.0
+      }
+    },
+    {
+      "key": "sl/global/2023-07_2023-09",
+      "dataset": "reanalysis-era5-single-levels",
+      "real_fields": 37536,
+      "named_fields": 37944,
+      "cds_cost": 37536,
+      "cds_limit": 121000,
+      "counts": "real",
+      "over_limit": false,
+      "error": null,
+      "answer": {
+        "id": "size",
+        "cost": 37536.0,
+        "limit": 121000.0
+      }
+    },
+    {
+      "key": "sl/global/2023-10_2023-12",
+      "dataset": "reanalysis-era5-single-levels",
+      "real_fields": 37536,
+      "named_fields": 37944,
+      "cds_cost": 37536,
+      "cds_limit": 121000,
+      "counts": "real",
+      "over_limit": false,
+      "error": null,
+      "answer": {
+        "id": "size",
+        "cost": 37536.0,
+        "limit": 121000.0
+      }
+    },
+    {
+      "key": "sl/global/2024-01_2024-03",
+      "dataset": "reanalysis-era5-single-levels",
+      "real_fields": 37128,
+      "named_fields": 37944,
+      "cds_cost": 37128,
+      "cds_limit": 121000,
+      "counts": "real",
+      "over_limit": false,
+      "error": null,
+      "answer": {
+        "id": "size",
+        "cost": 37128.0,
+        "limit": 121000.0
+      }
+    },
+    {
+      "key": "sl/global/2024-04_2024-06",
+      "dataset": "reanalysis-era5-single-levels",
+      "real_fields": 37128,
+      "named_fields": 37944,
+      "cds_cost": 37128,
+      "cds_limit": 121000,
+      "counts": "real",
+      "over_limit": false,
+      "error": null,
+      "answer": {
+        "id": "size",
+        "cost": 37128.0,
+        "limit": 121000.0
+      }
+    },
+    {
+      "key": "sl/global/2024-07_2024-09",
+      "dataset": "reanalysis-era5-single-levels",
+      "real_fields": 37536,
+      "named_fields": 37944,
+      "cds_cost": 37536,
+      "cds_limit": 121000,
+      "counts": "real",
+      "over_limit": false,
+      "error": null,
+      "answer": {
+        "id": "size",
+        "cost": 37536.0,
+        "limit": 121000.0
+      }
+    },
+    {
+      "key": "sl/global/2024-10_2024-12",
+      "dataset": "reanalysis-era5-single-levels",
+      "real_fields": 37536,
+      "named_fields": 37944,
+      "cds_cost": 37536,
+      "cds_limit": 121000,
+      "counts": "real",
+      "over_limit": false,
+      "error": null,
+      "answer": {
+        "id": "size",
+        "cost": 37536.0,
+        "limit": 121000.0
+      }
+    }
+  ],
+  "git": {
+    "commit": "548672dd6764c6c6d07dbefa3603d56ccb628499",
+    "dirty": false
+  }
+}
