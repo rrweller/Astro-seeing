@@ -22,7 +22,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K3` · **needs-you** · CT · TMT login · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
-- `K6` · **in-progress** · CT · Surface-request cost check (done: passed, sl default now 3 months, #183), then the raw GRIB archive move (running since 2026-12-10 21:15 UTC in tmux `k6-archive`; its final numbers go in a follow-up report PR) · ticket: none yet
+- `K6` · **review** · CT · Surface-request cost check (done: passed, sl default now 3 months, #183), then the raw GRIB archive move (running since 2026-12-10 21:15 UTC in tmux `k6-archive`; its final numbers go in a follow-up report PR) · ticket: none yet · PR [#193](https://github.com/rrweller/Astro-seeing/pull/193)
 
 - `K7` · **blocked** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · ticket: none yet
 
@@ -128,7 +128,7 @@ flowchart LR
   %% ---
   class K3 needsyou
   %% ---
-  class K6 in-progress
+  class K6 review
   %% ---
   class K7 blocked
   %% ---
