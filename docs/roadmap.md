@@ -22,7 +22,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K3` · **needs-you** · CT · TMT login · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
-- `K7` · **in-progress** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · ticket: none yet
+- `K7` · **needs-you** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · needs you: how to ingest a global request (no code for it yet; the download runs meanwhile) · ticket: none yet
 
 - `K9b` · **needs-you** · CT · Priyatikanto at Timau: the 48-variant grid · needs you: missed 0.79″ with no bug found, choose how to close it on #110, PR [#186](https://github.com/rrweller/Astro-seeing/pull/186) · [#110](https://github.com/rrweller/Astro-seeing/issues/110)
 
@@ -124,7 +124,7 @@ flowchart LR
   %% ---
   class K3 needsyou
   %% ---
-  class K7 in-progress
+  class K7 needs-you
   %% ---
   class K9b needs-you
   %% ---
