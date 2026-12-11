@@ -6,11 +6,11 @@ Ticket #16 asks whether a small model-level request on `reanalysis-era5-complete
   1. `ml/measure-paranal/2023-06-21` (manifest id 860): t, q, u, v on model levels 49–137, 13 night hours (00–11 and 23 UTC), 5 × 5 box N −24.25, W −71, S −25.25, E −70 at 0.25°. 4 × 89 × 13 = **4,628 fields**.
   2. `ml/measure-paranal-zlnsp/2023-06-21` (id 861): z and lnsp on model level 1, the same hours and box. 2 × 13 = **26 fields**. Planned only after request 1 ended `measured` (D128 item 2).
 - **Where it ran:** the download loop (`scripts/run_boxes.sh`) ran from the session's worktree (`/root/wt-K4`, at `dev`), in tmux, not as `astro-boxes.service`. The service runs from the live checkout, which predates the model-level code (C26, PR #177) and must not be pulled until F1's run ends (D92 item 7). See D137 item 1.
-- **Numbers:** from the live manifest, read-only (`mode=ro`), and the loop's log. Times are the CDS's own job timestamps; `submitted_at` is the CT's clock.
+- **Numbers:** from the live manifest, read-only (`mode=ro`), and the loop's log (`/root/wt-K4/logs/run_boxes_k4.log`, not in git). Times are the CDS's own job timestamps; `submitted_at` is the CT's clock.
 
 ## Summary
 
-- **The request format works.** The CDS accepted D128's MARS-form request at once (no format key, `grid` and `area` as lists, `levelist` written out) and delivered GRIB. Both requests verified with no missing, extra or duplicated field and no NaN or missing value.
+- **The licence is accepted and the request format works.** The CDS accepted D128's MARS-form request at once (no format key, `grid` and `area` as lists, `levelist` written out) and delivered GRIB. Both requests verified with no missing, extra or duplicated field and no NaN or missing value.
 - **What came back:** GRIB edition 2 messages on level type `hybrid`, shortNames `t`, `q`, `u`, `v` (and `z`, `lnsp`, see §1), on a regular 5 × 5 grid at 0.25°, from −24.25 to −25.25 N and 289.0 to 290.0 E (that is, −71 to −70), 16-bit simple packing. So D128's open points are settled: u and v are served on model levels with `grid` set, and ecCodes reads the level type as `hybrid`.
 - **Queue wait: 5 h 12 min** for request 1, then **2 min 0 s** of running; **3 h 40 min** for request 2, then **14 s**. That is about the wait pressure-level requests had in November (median 4.0 h for ~45,000-field requests, `reports/cds_throughput_one_job.md`), and at the short end of ECMWF's "several hours to several days" for tape requests. The estimates below use the longer 5.2 h.
 - **Rate while running: 39 fields/s** (4,628 fields in 119.5 s), a little faster than pressure levels' ~29 fields/s. A whole tape month may run slower; this request read one day.
@@ -18,7 +18,7 @@ Ticket #16 asks whether a small model-level request on `reanalysis-era5-complete
 - **Cost limit: still unknown.** The CDS cost estimator answers HTTP 500 for this dataset, and a 4,628-field request is far below any limit seen on the other datasets. Request 2 (26 fields) adds nothing on this.
 - **z and lnsp came back as D128 expected:** 26 messages, shortNames `z` and `lnsp`, level type `hybrid`, level 1. The surface heights from z (−63 to 2,248 m) and pressures from lnsp (778–1,022 hPa) are plausible for a box that runs from the Pacific coast inland towards Paranal.
 - **Shared slot: not tested.** Testing it needs a second job queued at the same time, and the ticket allows only these requests. The gate keeps assuming that ERA5 complete shares the one-job slot (D128 item 8).
-- **K11 (Paranal 2023, 23–11 UTC):** 1,698,710 fields, **2.29 GB** (D59 said 0.26 GB). At one month per request: 12 t, q, u, v requests of ~141,000 fields plus 1–12 small z, lnsp requests, **about 3–6 days** of the CDS slot if the queue wait stays near 5 h and a month runs at the measured rate. At one day per request (the only size measured): 730 requests, **about 5 months**. So K11's real question is whether a month-sized request is accepted (§4).
+- **K11 (Paranal 2023, 23–11 UTC):** 1,698,710 fields, **2.29 GB** (D59 said 0.26 GB). At one month per request: 12 t, q, u, v requests of ~141,000 fields plus 1–12 small z, lnsp requests, **about 3–6 days** of the CDS slot if the queue wait stays near 5 h and a month runs at the measured rate. At half-months or thirds (if the limit is lower): about 11–16 days. At one day per request (the only size measured): 730 requests, **about 5 months**. So K11's real question is whether a month-sized request is accepted (§4).
 
 ## 1. The two requests
 
@@ -61,7 +61,7 @@ Per box: t, q, u, v on 89 levels plus z, lnsp on level 1, 13 night hours, so 4,6
 | One year, 3 boxes, z, lnsp per box-month as well | 72 | 5,096,100 | 6.9 GB | 374 h + 36.6 h ≈ **17 days** |
 | One year, 3 boxes, one request per box-day | 2,190 | 5,096,100 | 6.9 GB | ≈ **16 months** |
 
-- A month of t, q, u, v for one box is 4,628 × 30–31 = 138,840–143,468 fields. Whether the CDS accepts that many in one request is unknown (the limit for pressure levels is 60,000, for single levels 121,000). If the limit is like pressure levels', each month takes 3 requests and the month-sized rows above about double.
+- A month of t, q, u, v for one box is 4,628 × 30–31 = 138,840–143,468 fields. Whether the CDS accepts that many in one request is unknown (the limit for pressure levels is 60,000, for single levels 121,000). If the limit is like pressure levels', each month takes 3 requests: the 3-box month then needs 12 requests instead of 6 (about 2.7 days), and the year 111 instead of 39 (about 26 days).
 - z and lnsp for a whole year are 26 × 365 = 9,490 fields per box, small enough for one request if the CDS allows a year's date range; ECMWF's tape advice (one month per request) argues for one per month.
 
 ## 4. K11's size, recomputed (for Riley's decision)
@@ -76,7 +76,8 @@ K11 is D59 item 2: the Paranal 5 × 5 box, all of 2023, 23–11 UTC (13 hours), 
 |---|---|---|
 | One month of t, q, u, v + one month of z, lnsp per request | 24 | 125 h + 12.2 h ≈ **5.7 days** |
 | One month of t, q, u, v + one year of z, lnsp | 13 | 68 h + 12.2 h ≈ **3.3 days** |
-| Half-months (if ~70,000 fields is the limit) | 48 | ≈ **11 days** |
+| Half-months (up to ~75,000 fields each; enough if the limit is at least that) | 48 | ≈ **11 days** |
+| Thirds of a month (~47,000 fields; if the limit is like pressure levels' 60,000) | 72 | 374 h + 12.2 h ≈ **16 days** |
 | Days (the only size measured) | 730 | ≈ **5.2 months** |
 
 - **Why it is still an [ASK]:** D59 put K11 to Riley because it holds the one CDS slot for more than 24 h (AGENTS.md's [ASK] rule for downloads expected to exceed 50 GB or 24 h). Every plan above does, so it needs Riley's yes whichever size works.
