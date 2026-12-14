@@ -29,7 +29,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K10f` · **blocked** · CT · Experiment: terrain-aware versus cell-average seeing · [#141](https://github.com/rrweller/Astro-seeing/issues/141)
 
-- `K10g` · **in-progress** · CT · Experiment: cloud above Paranal's height versus total cloud, against the cloud flag · [#142](https://github.com/rrweller/Astro-seeing/issues/142)
+- `K10g` · **review** · CT · Experiment: cloud above Paranal's height versus total cloud, against the cloud flag · [#142](https://github.com/rrweller/Astro-seeing/issues/142) · PR [#203](https://github.com/rrweller/Astro-seeing/pull/203)
 
 - `K10h` · **blocked** · CT · Experiment: pressure levels versus model levels at Paranal 2023 (after K11) · [#143](https://github.com/rrweller/Astro-seeing/issues/143)
 
@@ -106,7 +106,7 @@ flowchart LR
   %% ---
   class K10f blocked
   %% ---
-  class K10g inprogress
+  class K10g review
   %% ---
   class K10h blocked
   %% ---
