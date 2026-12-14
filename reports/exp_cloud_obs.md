@@ -39,6 +39,8 @@ Notebook: `notebooks/exp_cloud_obs.ipynb`. Every number: `reports/exp_cloud_obs.
 
 For the nightly label, a year's coverage counts the dark hours of the Nights that have a label (D126 item 3). Every Night in the scored years had a model label (no hour missing), so no Night was dropped on the model side. 2021's hourly reference falls under half, so the hourly reference is scored on 2023 only.
 
+Labelled hours outside astronomical darkness (Sun between −18° and −12° at hh:00) are counted and not scored (D126 item 4): for the hourly reference, 38 (2021) and 53 (2023); for radiometer 1's flag, 280, 259 and 145 (2021, 2023, 2025); radiometer 2's 23, 285, 147; radiometer 3's 23, 213, 163; the combined flag 281, 295, 250.
+
 ## The 2×2 tables and scores, pooled over the scored years
 
 Columns: both clear, false clear (model clear, flag cloudy), missed clear (model cloudy, flag clear), both cloudy. "Cloudy" is the number of flag-cloudy rows the score rests on.
@@ -150,7 +152,7 @@ The differences between overlap rules are small (0.002–0.020 in Heidke). They 
 
 ## Inputs and provenance
 
-- **Commit** `8c76733af0105ddb177c8b57fdcc65929207977a` (clean). **Settings hash** `138f68b5144aa41576f470e466da4089bd622ae800deab0e06343fae396f6e02` (`cloudobs.experiment_settings()`). Run on CT 350 on 2026-12-14 at 13:51 UTC, 181 s, one process.
+- **Commit** `aaecea33c759d9b5fe888b424f2222a058bac3b0` (clean). **Settings hash** `e87983da052850e756f0bd63dae17f1135498c73478a3e262f6f47fdeeb8b999` (`cloudobs.experiment_settings()`). Run on CT 350 on 2026-12-14 at 14:05 UTC, 183 s, one process. The first run (commit `8c76733`, before the review's fixes) gave the same numbers: every table, score, interval, coverage and disagreement count, and all 235 golden statistics, are identical. Only the settings changed (one key renamed).
 - **Software:** Python 3.13.15, astroseeing 0.1.0, numpy 2.5.3, scipy 1.18.1, xarray 2026.7.0, zarr 3.4.0, numcodecs 0.16.5, eccodes 2.48.0 (library 2.49.0), cfgrib 0.9.15.1, skyfield 1.54.
 - **Pressure-level stores** (`era5/pl/chile/`, manifest ingest ids): 2021-01 to 2021-12 ids 75–86 (requests 255–266); 2023-01 to 2023-12 ids 99–110 (requests 279–290); 2025-01 to 2025-12 ids 123–134 (requests 303–314). **Static store** `era5/static/chile/2023-01-01.zarr`, ingest id 70 (request 250). Each store's content SHA-256 equals the manifest's; every hash is listed under "Input store hashes" at the end, and in `reports/exp_cloud_obs.json` (`input_records.gridded`).
 - **Total-cloud point stores** (`era5/sl_timeseries/chile/<point>/tcc_20210101-20251231.zarr`, manifest `ts_stores` ids; content SHA-256 equal to the manifest's):
@@ -166,4 +168,48 @@ The differences between overlap rules are small (0.002–0.020 in Heidke). They 
 - **QC counts** (per year and rule, in the JSON): no cloud fraction outside [0, 1], no non-finite level, no observer clipped. Levels below a cell's model ground were masked and counted (about 129,500 of 550,420 level-cell-hours a year, 29 levels × 4 cells × each stored hour; the two western cells' model ground is near 1,050 m).
 - **Credit:** contains modified Copernicus Climate Change Service information (ERA5, CC BY 4.0). Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. ESO ambient data, CC BY 4.0 (D28).
 
-**Golden results:** 235 informational results in `tests/golden/exp_cloud_obs.json`. A second run from the clean commit reproduced the file byte for byte, and `tests/test_experiment_cloudobs.py::test_the_golden_file_recomputes_from_the_nas_stores` (`data`, `slow`) recomputes it.
+**Golden results:** 235 informational results in `tests/golden/exp_cloud_obs.json`. Before the review's fixes, two runs reproduced the file byte for byte, and this run's statistics equal theirs;  `tests/test_experiment_cloudobs.py::test_the_golden_file_recomputes_from_the_nas_stores` (`data`, `slow`) recomputes it.
+
+## Input store hashes
+
+The pressure-level and static stores (content SHA-256, equal to the manifest's):
+
+| Store | Manifest | SHA-256 |
+|---|---|---|
+| `era5/pl/chile/2021-01.zarr` | ingest 75 | `f50996b2fd94be0eae043f124d2efe17ce0f9db230dba1132875c294d9a0f508` |
+| `era5/pl/chile/2021-02.zarr` | ingest 76 | `766de859b9f59c078b60ed3c003385f96183e7717b903955af2bb35d2a17b65b` |
+| `era5/pl/chile/2021-03.zarr` | ingest 77 | `0874ec11e43d8308af4aae85478168efe3e036e2951e1fe1964a339ec88d09c6` |
+| `era5/pl/chile/2021-04.zarr` | ingest 78 | `c0f8899c76bdd2c621e0f1d845d70b34e5d39360ba9115f9aff2c8bcb3b0b47e` |
+| `era5/pl/chile/2021-05.zarr` | ingest 79 | `7fad1225aaba171af2c4cc545f0946e4a09042df9c07092f6da484b9d83abddc` |
+| `era5/pl/chile/2021-06.zarr` | ingest 80 | `17dccb858c9699e9f81df4cf520bf93f013bebfa99cb41d0170fb9f8d9c6a1e0` |
+| `era5/pl/chile/2021-07.zarr` | ingest 81 | `d5b67f74d6441b5d5e3a0e80f454a5ae378d8ca1cde9a37d08b301f4442603ba` |
+| `era5/pl/chile/2021-08.zarr` | ingest 82 | `af7b35f7ecad68d3161416260c4f2b64911e8f967e5396ce0ed01213b525cf05` |
+| `era5/pl/chile/2021-09.zarr` | ingest 83 | `2880d5d46a7c38275a76bff55daa52f40d7b95f6e2f21debea9cc4f85fdaf3f2` |
+| `era5/pl/chile/2021-10.zarr` | ingest 84 | `dc35f742da255b3f821d5bb985f73f7e88a5bfe971b73cfd2cee57ecd35669ec` |
+| `era5/pl/chile/2021-11.zarr` | ingest 85 | `64fd87cef6b8ec5141c3c9611638d0a10993b55bb0dbe7952dbd62e5771cd4d8` |
+| `era5/pl/chile/2021-12.zarr` | ingest 86 | `16e68907e2476feda523b1261afd0c5945b72ff6bc246b1b86a792ff313649fd` |
+| `era5/static/chile/2023-01-01.zarr` | ingest 70 | `0620e539664b32c2510ed23af211cf08c1644e0e266e1c1c7af3403c9fd006c6` |
+| `era5/pl/chile/2023-01.zarr` | ingest 99 | `3c089029d057d49236099d190c900ecb0d594288b63f745dd51b0d3b6c17bfdb` |
+| `era5/pl/chile/2023-02.zarr` | ingest 100 | `2a79654b5cf2019f0bac9580427ae5a405d5c021bcb1261747f8b5beb012a988` |
+| `era5/pl/chile/2023-03.zarr` | ingest 101 | `e4122ae12ecec038ae7963c4cd40eff54956bd1bff1a06af56e5a90d2f1fdcdb` |
+| `era5/pl/chile/2023-04.zarr` | ingest 102 | `b3c78115ebec387e32749adc8977e357aec8bb0563c4a36d7c42e91fec715d6a` |
+| `era5/pl/chile/2023-05.zarr` | ingest 103 | `cb873038b9c8ccc5530bec130582060ad007d72a54ba316f88cf00d8a5e3f3e7` |
+| `era5/pl/chile/2023-06.zarr` | ingest 104 | `e20da3f207c292cd22f7fa83d432544408564a90dea1d8077ca3f25041da3b25` |
+| `era5/pl/chile/2023-07.zarr` | ingest 105 | `588bb1eb77e08b1b31957205739ff834137d9a687ba7aebba87e6a8bdecf4656` |
+| `era5/pl/chile/2023-08.zarr` | ingest 106 | `08c5355d6aff839f0f1f5e92cff3ea4657ecc958fee90d0e7888700244f8275c` |
+| `era5/pl/chile/2023-09.zarr` | ingest 107 | `77704be6b4e368c642bbdc57e14703b24de99fefcbc4a5033b219bf86fe975ca` |
+| `era5/pl/chile/2023-10.zarr` | ingest 108 | `e7621a529e371f3315972171cf528815c3fa8eeb3a9f31723f1105e4c4bc55d3` |
+| `era5/pl/chile/2023-11.zarr` | ingest 109 | `0d6c079cafe1045970901ada8dc5b48fde49b5b81ff3a16e93886661a1fe2071` |
+| `era5/pl/chile/2023-12.zarr` | ingest 110 | `4663181f3b43b200353522bb8c4ff47a3d28c48306920c369730806839527283` |
+| `era5/pl/chile/2025-01.zarr` | ingest 123 | `f30d726d25e0e0243c5dbfc2c40d9d5cc51a9a12e93bb3a29f9d140fecac9223` |
+| `era5/pl/chile/2025-02.zarr` | ingest 124 | `548e5718f90ff85e6b65bea61f10f39fb495e2a6490a64e88919cdf2471e9e1b` |
+| `era5/pl/chile/2025-03.zarr` | ingest 125 | `978680bd961003bdbe55ed2106ec490e643b39d3b0a72abf1a6b13c45fa90220` |
+| `era5/pl/chile/2025-04.zarr` | ingest 126 | `3f2d2be09ec81e49bd922cf4e878458beb49a6151021909f19aa516d21bd1117` |
+| `era5/pl/chile/2025-05.zarr` | ingest 127 | `a9ff96f5c14c2c7b9c1aef51b92e7527cf66abb0111c1798970b91bc86d83153` |
+| `era5/pl/chile/2025-06.zarr` | ingest 128 | `e37c9d3d6ef7a21e1fc6eb9d4fed2171ec803a682938eab25e19d715d66e5597` |
+| `era5/pl/chile/2025-07.zarr` | ingest 129 | `19153421eee511dfe5029d6795c4caaa114452f90e6aac23adc91407a1192acb` |
+| `era5/pl/chile/2025-08.zarr` | ingest 130 | `235bc201d779ebd39d22422ffeb552090cb6d9ed86a446f65054d431589c97d2` |
+| `era5/pl/chile/2025-09.zarr` | ingest 131 | `3562cac3d0a99241addac234b49de986153f28d4e24e558efa663d0d460071d5` |
+| `era5/pl/chile/2025-10.zarr` | ingest 132 | `380ef9203cb455dc7e90c637cbd9c5d008c27da4aad1cfac9d6b05bd8815c5a4` |
+| `era5/pl/chile/2025-11.zarr` | ingest 133 | `eb118bb523f384064c23e960793fce75ea291b7aa67ea1f2201bb1eb12187b6c` |
+| `era5/pl/chile/2025-12.zarr` | ingest 134 | `ce4b9855988ce89d27103360d12dab972768f3be8bace23465d7f76158bcc6ed` |

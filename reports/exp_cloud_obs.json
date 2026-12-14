@@ -1,11 +1,11 @@
 {
  "provenance": {
-  "created_utc": "2026-12-14T13:51:52+00:00",
+  "created_utc": "2026-12-14T14:05:46+00:00",
   "git": {
-   "commit": "8c76733af0105ddb177c8b57fdcc65929207977a",
+   "commit": "aaecea33c759d9b5fe888b424f2222a058bac3b0",
    "dirty": false
   },
-  "config_hash": "138f68b5144aa41576f470e466da4089bd622ae800deab0e06343fae396f6e02",
+  "config_hash": "e87983da052850e756f0bd63dae17f1135498c73478a3e262f6f47fdeeb8b999",
   "config": {
    "experiment": "exp_cloud_obs",
    "ticket": 142,
@@ -27,7 +27,7 @@
     0.2
    ],
    "clear": "value <= c0",
-   "night_window_utc_hours": [
+   "night_label_utc_hours": [
     0,
     1,
     2,
@@ -135,7 +135,7 @@
   },
   "host": "astro-seeing",
   "platform": "Linux-7.0.0-3-pve-x86_64-with-glibc2.43",
-  "elapsed_s": 181.2
+  "elapsed_s": 182.7
  },
  "input_records": {
   "gridded": [
@@ -467,7 +467,7 @@
    0.2
   ],
   "clear": "value <= c0",
-  "night_window_utc_hours": [
+  "night_label_utc_hours": [
    0,
    1,
    2,
@@ -1220,6 +1220,33 @@
     "share": 0.805678793256433,
     "scored": true
    }
+  }
+ },
+ "labelled_twilight_hours": {
+  "hourly-reference": {
+   "2021": 38,
+   "2023": 53,
+   "2025": 0
+  },
+  "hourly-r1": {
+   "2021": 280,
+   "2023": 259,
+   "2025": 145
+  },
+  "hourly-r2": {
+   "2021": 23,
+   "2023": 285,
+   "2025": 147
+  },
+  "hourly-r3": {
+   "2021": 23,
+   "2023": 213,
+   "2025": 163
+  },
+  "hourly-combined": {
+   "2021": 281,
+   "2023": 295,
+   "2025": 250
   }
  },
  "references": {

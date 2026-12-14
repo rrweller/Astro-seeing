@@ -212,7 +212,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -467,7 +467,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -722,7 +722,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -977,7 +977,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -1232,7 +1232,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -1487,7 +1487,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -1742,7 +1742,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -1997,7 +1997,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -2265,7 +2265,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -2533,7 +2533,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -2801,7 +2801,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -3069,7 +3069,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -3337,7 +3337,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -3605,7 +3605,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -3873,7 +3873,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -4141,7 +4141,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -4409,7 +4409,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -4677,7 +4677,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -4945,7 +4945,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -5213,7 +5213,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -5481,7 +5481,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -5749,7 +5749,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -6017,7 +6017,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -6285,7 +6285,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -6553,7 +6553,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -6821,7 +6821,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -7089,7 +7089,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -7357,7 +7357,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -7625,7 +7625,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -7893,7 +7893,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -8161,7 +8161,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -8429,7 +8429,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -8697,7 +8697,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -8965,7 +8965,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -9233,7 +9233,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -9501,7 +9501,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -9769,7 +9769,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -10037,7 +10037,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -10305,7 +10305,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -10573,7 +10573,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -10841,7 +10841,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -11109,7 +11109,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -11377,7 +11377,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -11645,7 +11645,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -11913,7 +11913,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -12181,7 +12181,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -12449,7 +12449,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -12717,7 +12717,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -12985,7 +12985,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -13253,7 +13253,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -13521,7 +13521,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -13789,7 +13789,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -14057,7 +14057,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -14325,7 +14325,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -14593,7 +14593,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -14861,7 +14861,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -15129,7 +15129,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -15397,7 +15397,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -15665,7 +15665,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -15933,7 +15933,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -16201,7 +16201,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -16469,7 +16469,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -16737,7 +16737,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -17005,7 +17005,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -17273,7 +17273,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -17541,7 +17541,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -17809,7 +17809,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -18077,7 +18077,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -18345,7 +18345,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -18613,7 +18613,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -18881,7 +18881,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -19149,7 +19149,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -19417,7 +19417,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -19685,7 +19685,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -19953,7 +19953,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -20221,7 +20221,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -20489,7 +20489,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -20757,7 +20757,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -21025,7 +21025,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -21293,7 +21293,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -21561,7 +21561,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -21829,7 +21829,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -22097,7 +22097,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -22365,7 +22365,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -22633,7 +22633,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -22901,7 +22901,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -23169,7 +23169,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -23437,7 +23437,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -23705,7 +23705,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -23973,7 +23973,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -24241,7 +24241,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -24509,7 +24509,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -24777,7 +24777,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -25045,7 +25045,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -25313,7 +25313,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -25581,7 +25581,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -25849,7 +25849,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -26117,7 +26117,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -26385,7 +26385,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -26653,7 +26653,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -26921,7 +26921,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -27189,7 +27189,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -27457,7 +27457,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -27725,7 +27725,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -27993,7 +27993,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -28261,7 +28261,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -28529,7 +28529,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -28797,7 +28797,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -29065,7 +29065,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -29333,7 +29333,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -29601,7 +29601,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -29869,7 +29869,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -30137,7 +30137,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -30405,7 +30405,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -30673,7 +30673,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -30941,7 +30941,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -31209,7 +31209,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -31477,7 +31477,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -31745,7 +31745,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -32013,7 +32013,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -32281,7 +32281,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -32549,7 +32549,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -32817,7 +32817,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -33085,7 +33085,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -33353,7 +33353,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -33621,7 +33621,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -33889,7 +33889,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -34157,7 +34157,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -34425,7 +34425,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -34693,7 +34693,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -34961,7 +34961,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -35229,7 +35229,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -35497,7 +35497,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -35765,7 +35765,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -36033,7 +36033,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -36301,7 +36301,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -36569,7 +36569,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -36837,7 +36837,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -37105,7 +37105,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -37373,7 +37373,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -37641,7 +37641,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -37909,7 +37909,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -38177,7 +38177,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -38445,7 +38445,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -38713,7 +38713,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -38981,7 +38981,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -39249,7 +39249,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -39517,7 +39517,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -39785,7 +39785,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -40053,7 +40053,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -40321,7 +40321,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -40589,7 +40589,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -40857,7 +40857,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -41125,7 +41125,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -41393,7 +41393,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -41661,7 +41661,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -41929,7 +41929,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -42197,7 +42197,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -42465,7 +42465,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -42733,7 +42733,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -43001,7 +43001,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -43269,7 +43269,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -43537,7 +43537,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -43805,7 +43805,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -44073,7 +44073,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -44341,7 +44341,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -44609,7 +44609,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -44877,7 +44877,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -45145,7 +45145,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -45413,7 +45413,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -45681,7 +45681,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -45949,7 +45949,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -46217,7 +46217,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -46485,7 +46485,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -46753,7 +46753,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -47021,7 +47021,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -47289,7 +47289,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -47557,7 +47557,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -47825,7 +47825,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -48093,7 +48093,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -48361,7 +48361,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -48629,7 +48629,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -48897,7 +48897,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -49165,7 +49165,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -49433,7 +49433,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -49701,7 +49701,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -49969,7 +49969,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -50237,7 +50237,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -50505,7 +50505,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -50773,7 +50773,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -51041,7 +51041,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -51309,7 +51309,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -51577,7 +51577,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -51845,7 +51845,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -52113,7 +52113,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -52381,7 +52381,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -52649,7 +52649,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -52917,7 +52917,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -53185,7 +53185,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -53453,7 +53453,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -53721,7 +53721,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -53989,7 +53989,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -54257,7 +54257,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -54525,7 +54525,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -54793,7 +54793,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -55061,7 +55061,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -55329,7 +55329,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -55597,7 +55597,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -55849,7 +55849,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -56101,7 +56101,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -56353,7 +56353,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -56605,7 +56605,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -56857,7 +56857,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -57109,7 +57109,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -57361,7 +57361,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -57613,7 +57613,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -57865,7 +57865,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -58117,7 +58117,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -58369,7 +58369,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -58621,7 +58621,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -58873,7 +58873,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -59125,7 +59125,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -59377,7 +59377,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -59629,7 +59629,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -59881,7 +59881,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -60133,7 +60133,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -60385,7 +60385,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -60637,7 +60637,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -60889,7 +60889,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -61141,7 +61141,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -61393,7 +61393,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -61645,7 +61645,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -61897,7 +61897,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -62149,7 +62149,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
@@ -62401,7 +62401,7 @@
           "reference": "nightly"
         },
         "min_coverage": 0.5,
-        "night_window_utc_hours": [
+        "night_label_utc_hours": [
           0,
           1,
           2,
