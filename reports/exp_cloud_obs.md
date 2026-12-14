@@ -168,7 +168,7 @@ The differences between overlap rules are small (0.002–0.020 in Heidke). They 
 - **QC counts** (per year and rule, in the JSON): no cloud fraction outside [0, 1], no non-finite level, no observer clipped. Levels below a cell's model ground were masked and counted (about 129,500 of 550,420 level-cell-hours a year, 29 levels × 4 cells × each stored hour; the two western cells' model ground is near 1,050 m).
 - **Credit:** contains modified Copernicus Climate Change Service information (ERA5, CC BY 4.0). Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. ESO ambient data, CC BY 4.0 (D28).
 
-**Golden results:** 235 informational results in `tests/golden/exp_cloud_obs.json`. Before the review's fixes, two runs reproduced the file byte for byte, and this run's statistics equal theirs;  `tests/test_experiment_cloudobs.py::test_the_golden_file_recomputes_from_the_nas_stores` (`data`, `slow`) recomputes it.
+**Golden results:** 235 informational results in `tests/golden/exp_cloud_obs.json`. Before the review's fixes, two runs reproduced the file byte for byte, and this run's statistics equal theirs. `tests/test_experiment_cloudobs.py::test_the_golden_file_recomputes_from_the_nas_stores` (`data`, `slow`) recomputes it.
 
 ## Input store hashes
 
