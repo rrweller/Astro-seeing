@@ -910,3 +910,28 @@ def test_any_row_with_another_radiometers_id_refuses_the_whole_answer(data):
         lines[i] = ",".join(f)
     with pytest.raises(eso.EsoFormatError, match=rf"{len(picked)} rows have LHATPRO ID"):
         eso.parse_csv(eso.table("paranal-lhatpro-3"), "\n".join(lines))
+
+
+# --- LHATPRO once a second: zenith rows of radiometer 1 (K10c, #138, D122) ---
+
+
+def test_the_once_a_second_table_keeps_zenith_rows_by_an_elevation_range():
+    tbl = eso.table("paranal-lhatpro-irt-1")
+    quals = {q.field: q for q in tbl.qualifiers}
+    assert (quals["lhatpro_id"].value, quals["alt"].value) == ("1", "89.5..90")
+    rows = eso.parse_csv(tbl, fixture("paranal-lhatpro-irt-1.csv"))
+    assert rows.rows == 163
+    sky = rows.series["sky_temperature"]
+    assert sky.unit == "degC"
+    assert sky.values[0] == -97.48
+    assert rows.times[0] == np.datetime64("2023-06-15T04:00:00", "s")
+
+
+def test_a_row_outside_an_elevation_range_is_refused():
+    text = fixture("paranal-lhatpro-irt-1.csv").replace(
+        "2023-06-15T04:00:00,5,1,-97.48,90.00", "2023-06-15T04:00:00,5,1,-97.48,54.53"
+    )
+    with pytest.raises(
+        eso.EsoFormatError, match=r"1 rows have Telescope Elevation \[deg\] outside"
+    ):
+        eso.parse_csv(eso.table("paranal-lhatpro-irt-1"), text)

@@ -23,6 +23,7 @@ All were fetched anonymously with `wdbo=csv` from `https://archive.eso.org/wdb/w
 | `paranal-dimm-empty.csv` | `dimm_paranal` | `2026-11-14T18:00:00..2026-11-14T18:09:59` (daytime: no rows) | `tab_fwhm`, `tab_airmass` | 200000 |
 | `paranal-dimm-truncated.csv` | `dimm_paranal` | as `paranal-dimm.csv` | `tab_fwhm`, `tab_airmass` | 3 (cut on purpose) |
 | `paranal-lhatpro-<id>-<year>.csv` (nine files: IDs 1–3; 2021, 2023, 2025) | `lhatpro_paranal`, with the qualifier `lhatpro_id=<id>` | `<year>-06-15T00:00:00..<year>-06-15T09:59:59` | `tab_irt0`, `tab_pwv0`, `tab_lwp0`, `tab_integration`, `tab_alt`, `tab_lhatpro_id` | 200000 |
+| `paranal-lhatpro-irt-1.csv` | `lhatpro_irt_paranal`, with `lhatpro_id=1` and `alt=89.5..90` (zenith rows only) | `2023-06-15T04:00:00..2023-06-15T04:04:59` | `tab_irt`, `tab_integration`, `tab_alt`, `tab_lhatpro_id` | 200000 |
 | `paranal-lhatpro-all.csv` | `lhatpro_paranal`, no qualifier (all three radiometers) | `2023-06-15T03:00:00..2023-06-15T04:59:59` | `tab_integration`, `tab_lhatpro_id`, `tab_irt0`, `tab_lwp0`, `tab_pwv0`, `tab_alt` | 200000 |
 
 The archive always adds each form's default columns, and puts extra switched-on columns
