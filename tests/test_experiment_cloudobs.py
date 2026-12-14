@@ -382,3 +382,21 @@ def test_score_experiment_judges_the_switch_rule_on_the_nightly_label(sun):
     # The overlap rules head to head: identical, so no difference.
     rules = got["references"]["nightly"]["0.2"]["max-random_vs_random"]["pooled"]
     assert rules["heidke_difference"]["difference"] == 0.0
+
+
+def test_golden_results_round_trip(sun, tmp_path):
+    from astroseeing.calibration.matching import SitePosition
+    from astroseeing.experiments.cloudobs import experiment_settings, golden_results
+    from astroseeing.repro import check_golden, load_golden, write_golden
+
+    model, flag = _experiment_inputs()
+    out = score_experiment(model, flag, site=SitePosition("paranal", *PARANAL), sun=sun,
+                           resamples=20)  # fmt: skip
+    results = golden_results(out, experiment_settings())
+    path = write_golden(tmp_path / "g.json", "exp_cloud_obs", results)
+    assert load_golden(path)[0] == "exp_cloud_obs"
+    assert check_golden(path, results) == []
+    keys = {r.variant for r in results}
+    assert "verdict/nightly/max-random_vs_tcc-blend" in keys
+    assert "nightly/c0.1/max-random_vs_tcc-blend/pooled" in keys
+    assert all(r.status == "informational" for r in results)

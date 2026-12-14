@@ -11,7 +11,7 @@ import datetime as dt
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -24,6 +24,9 @@ from astroseeing.experiments.scores import CLEAR, CLOUDY, ClearCloudyTable, Labe
 from astroseeing.repro.reader import HourGrid, SiteReadError, StoreRef, read_surface, store_id
 from astroseeing.solar.darkness import ASTRONOMICAL
 from astroseeing.solar.sun import SunTable, solar_altitude_deg
+
+if TYPE_CHECKING:
+    from astroseeing.experiments.cadence import CadenceSite
 
 #: Kerber et al.'s window, 00:00-08:00 UT, as the hh:00 hours 00 to 08 (the flag's own).
 WINDOW_UTC_HOURS = CHECK_UTC_HOURS
@@ -579,3 +582,175 @@ def score_experiment(
         "verdict": switch[NIGHTLY][HEADLINE],
         "disagreements": disagree,
     }
+
+
+# --- the experiment on the NAS stores -------------------------------------------------------
+
+#: The flag's years (D59 item 7); only years the coverage rule passes are scored.
+YEARS = (2021, 2023, 2025)
+SITE_KEY = "haslebacher2022/paranal"
+#: The Chile stores' hours (23-11 UTC, D59).
+CHILE_HOURS = HourGrid(utc_hours=(23, *range(12)))
+FLAG_DIR = Path("validation") / "cloud-flag"
+FLAG_NIGHTLY = FLAG_DIR / "paranal-lhatpro-irt-1_dfa-nights_2021-2023-2025_v1.zarr"
+FLAG_HOURLY = FLAG_DIR / "paranal-lhatpro_2021-2023-2025_v1.zarr"
+
+
+def experiment_settings() -> dict[str, Any]:
+    """The settings every result of this experiment carries (hashed into the report)."""
+    return {
+        "experiment": "exp_cloud_obs",
+        "ticket": 142,
+        "site": SITE_KEY,
+        "years": list(YEARS),
+        "estimator": "product (four cells, blended in C, at the site's GLO-30 height)",
+        "cloud_cases": [c.label for c in CLOUD_CASES],
+        "total_cloud": "point-fetch stores at C's cells: blended with C's weights; nearest alone",
+        "c0": list(C0S),
+        "clear": "value <= c0",
+        "night_window_utc_hours": list(WINDOW_UTC_HOURS),
+        "dark": f"Sun below {ASTRONOMICAL:g} deg at hh:00",
+        "min_coverage": MIN_COVERAGE,
+        "references": list(REFERENCES),
+        "comparisons": [comparison_key(a, b) for a, b in COMPARISONS],
+        "headline": {"reference": NIGHTLY, "comparison": HEADLINE},
+        "bootstrap": {"seed": SEED, "resamples": RESAMPLES, "block_nights": 7},
+        "switch_rule": SWITCH_RULE,
+        "flag_stores": [FLAG_NIGHTLY.as_posix(), FLAG_HOURLY.as_posix()],
+    }
+
+
+def _site() -> CadenceSite:
+    """Paranal, at its committed GLO-30 height (the cadence experiment's site list)."""
+    from astroseeing.experiments.cadence import experiment_sites
+
+    for _, s in experiment_sites():
+        if s.key == SITE_KEY:
+            return s
+    raise ValueError(f"{SITE_KEY}: not among the experiment sites")
+
+
+def read_model(data_root: Path, years: Sequence[int] = YEARS) -> ModelCloud:
+    """C and total cloud at Paranal's GLO-30 height for each year, laid end to end."""
+    site = _site()
+    era5 = Path(data_root) / "era5"
+    points = sorted((era5 / "sl_timeseries" / "chile").glob("*/tcc_20210101-20251231.zarr"))
+    if not points:
+        raise FileNotFoundError("no total-cloud point-fetch stores for Chile 2021-2025")
+    parts = []
+    for y in years:
+        stores = sorted((era5 / "pl" / "chile").glob(f"{y}-*.zarr"))
+        if len(stores) != 12:
+            raise FileNotFoundError(f"{len(stores)} Chile pressure-level stores for {y}, not 12")
+        parts.append(
+            model_cloud(
+                stores,
+                static_store=era5 / "static" / "chile" / "2023-01-01.zarr",
+                point_stores=points,
+                lat=site.lat,
+                lon=site.lon,
+                elevation_m=site.height_m,
+                start=dt.datetime(y, 1, 1, tzinfo=dt.UTC),
+                end=dt.datetime(y + 1, 1, 1, tzinfo=dt.UTC),
+                expected=CHILE_HOURS,
+                data_root=data_root,
+            )
+        )
+    first = parts[0]
+    for p in parts[1:]:
+        if p.cells != first.cells or p.nearest_point != first.nearest_point:
+            raise SiteReadError("the years read different cells")
+    inputs: list[StoreRef] = []
+    for p in parts:
+        inputs += [r for r in p.inputs if r not in inputs]
+    return ModelCloud(
+        times=np.concatenate([p.times for p in parts]),
+        c={k: np.concatenate([p.c[k] for p in parts]) for k in first.c},
+        tcc={k: np.concatenate([p.tcc[k] for p in parts]) for k in first.tcc},
+        cells=first.cells,
+        nearest_point=first.nearest_point,
+        inputs=tuple(inputs),
+        qc={str(y): p.qc for y, p in zip(years, parts, strict=True)},
+    )
+
+
+def run_experiment(data_root: Path, sun: SunTable | None = None) -> dict[str, Any]:
+    """The whole experiment: read the model and the flag, score everything (D126)."""
+    from astroseeing.calibration.matching import sun_table_for_nights
+
+    site = _site()
+    model = read_model(data_root)
+    flag = read_flag(data_root / FLAG_NIGHTLY, data_root / FLAG_HOURLY, data_root=data_root)
+    if sun is None:
+        sun = sun_table_for_nights([dt.date(YEARS[0] - 1, 12, 30), dt.date(YEARS[-1], 12, 31)])
+    pos = SitePosition(site.name, site.lat, site.lon)
+    out = score_experiment(model, flag, site=pos, sun=sun, years=YEARS)
+    return {
+        "settings": experiment_settings(),
+        "site": {"key": SITE_KEY, "lat": site.lat, "lon": site.lon, "height_m": site.height_m},
+        "model": {
+            "hours": int(model.times.size),
+            "cells": [c.as_dict() for c in model.cells],
+            "nearest_point": list(model.nearest_point),
+            "qc": model.qc,
+        },
+        "inputs": [r.as_dict() for r in (*model.inputs, *flag.inputs)],
+        **out,
+    }
+
+
+def _stats(prefix: str, table: dict[str, Any]) -> dict[str, float | int]:
+    keys = ("both_clear", "false_clear", "missed_clear", "both_cloudy", "hit_rate",
+            "false_clear_rate", "heidke")  # fmt: skip
+    return {f"{prefix}{k}": table[k] for k in keys if table[k] is not None}
+
+
+def golden_results(out: dict[str, Any], settings: dict[str, Any]) -> list:
+    """Headline numbers as informational golden results (``repro.golden``): per
+    reference, c₀ and comparison, the pooled tables and scores of both methods and the
+    Heidke difference with its interval; the switch rule per reference and comparison;
+    the coverage per reference and year."""
+    from astroseeing.repro.golden import GoldenResult
+
+    inputs = list(out.get("inputs", []))
+    site = out.get("site", {}).get("key", SITE_KEY)
+    results = []
+
+    def add(variant: str, stats: dict[str, float | int]) -> None:
+        results.append(
+            GoldenResult(
+                site=site,
+                variant=variant,
+                status="informational",
+                settings=dict(settings),
+                inputs=inputs,
+                statistics=stats,
+            )
+        )
+
+    for ref, per_c0 in out["references"].items():
+        for c0, per in per_c0.items():
+            for comp, res in per.items():
+                for label, r in (("pooled", res["pooled"]), *res["per_year"].items()):
+                    if r is None:
+                        continue
+                    stats: dict[str, float | int] = {"rows": r["rows"]}
+                    stats |= _stats("a_", r["a"]) | _stats("b_", r["b"])
+                    d = r["heidke_difference"] or {}
+                    for k in ("difference", "low", "high", "undefined_resamples"):
+                        if d.get(k) is not None:
+                            stats[f"heidke_{k}"] = d[k]
+                    add(f"{ref}/c{c0}/{comp}/{label}", stats)
+    for ref, per in out["switch"].items():
+        for comp, v in per.items():
+            if v is not None:
+                stats = {"beats": int(v["beats"])}
+                stats |= {f"c_higher_c{k}": int(p["c_higher"]) for k, p in v["per_c0"].items()}
+                add(f"verdict/{ref}/{comp}", stats)
+    for ref, years in out["coverage"].items():
+        stats = {}
+        for y, c in years.items():
+            stats[f"dark_hours_{y}"] = c["dark_hours"]
+            stats[f"covered_dark_hours_{y}"] = c["covered_dark_hours"]
+        add(f"coverage/{ref}", stats)
+    return results
