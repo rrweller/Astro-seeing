@@ -454,8 +454,8 @@ def nightly_check(labels: dict, parity: str = "even") -> CheckResult:
         int(v) for n, v in labels.items() if bool(odd_night(np.array([n]))[0]) == (parity == "odd")
     ]
     labelled = [v for v in picked if v != NO_DATA]
-    clear = sum(v == CLEAR for v in labelled)
-    return CheckResult(len(labelled), clear, len(picked) - len(labelled))
+    clear = sum(v == int(CLEAR) for v in labelled)
+    return CheckResult(len(labelled), int(clear), len(picked) - len(labelled))
 
 
 #: Option 1 (Riley, 2026-12-14; D122d): why a Night's hours are or aren't in the hourly
@@ -516,10 +516,9 @@ def rows_from_eso(rows) -> tuple[Rows, dict[str, int]]:
         v[np.searchsorted(times, s.times)] = s.values
         return v
 
-    order = np.argsort(times, kind="stable")
-    times = times[order]
+    times = np.sort(times, kind="stable")  # ``col`` places each value by its own time
     t, w, lwp, integ, elev = (
-        col(n)[order]
+        col(n)
         for n in (
             "sky_temperature",
             "water_vapour",

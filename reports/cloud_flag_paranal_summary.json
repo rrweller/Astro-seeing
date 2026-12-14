@@ -3550,5 +3550,547 @@
    0.338,
    0.561
   ]
+ },
+ "reference": {
+  "hourly_flag": "radiometer 1",
+  "nightly_check_even": {
+   "nights": 235,
+   "clear_nights": 151,
+   "no_alpha": 302,
+   "share": 0.6425531914893617,
+   "passed": true
+  },
+  "nightly_check_odd": {
+   "nights": 253,
+   "clear_nights": 164,
+   "no_alpha": 305,
+   "share": 0.6482213438735178,
+   "passed": true
+  },
+  "nightly_check_even_by_year": {
+   "2021": {
+    "nights": 92,
+    "clear_nights": 63,
+    "no_alpha": 87,
+    "share": 0.6847826086956522,
+    "passed": true
+   },
+   "2023": {
+    "nights": 143,
+    "clear_nights": 88,
+    "no_alpha": 36,
+    "share": 0.6153846153846154,
+    "passed": true
+   },
+   "2025": {
+    "nights": 0,
+    "clear_nights": 0,
+    "no_alpha": 179,
+    "share": null,
+    "passed": false
+   }
+  },
+  "nightly_check_even_alpha_limit": {
+   "0.050": {
+    "nights": 235,
+    "clear_nights": 145,
+    "no_alpha": 302,
+    "share": 0.6170212765957447,
+    "passed": true
+   },
+   "0.075": {
+    "nights": 235,
+    "clear_nights": 148,
+    "no_alpha": 302,
+    "share": 0.6297872340425532,
+    "passed": true
+   },
+   "0.100": {
+    "nights": 235,
+    "clear_nights": 151,
+    "no_alpha": 302,
+    "share": 0.6425531914893617,
+    "passed": true
+   },
+   "0.150": {
+    "nights": 235,
+    "clear_nights": 155,
+    "no_alpha": 302,
+    "share": 0.6595744680851063,
+    "passed": true
+   },
+   "0.200": {
+    "nights": 235,
+    "clear_nights": 158,
+    "no_alpha": 302,
+    "share": 0.6723404255319149,
+    "passed": true
+   }
+  },
+  "night_reasons": {
+   "outside": 0,
+   "agree": 375,
+   "disagree": 14,
+   "no_dfa": 607,
+   "flag_under_half": 99
+  },
+  "night_reasons_even": {
+   "outside": 0,
+   "agree": 182,
+   "disagree": 6,
+   "no_dfa": 302,
+   "flag_under_half": 47
+  },
+  "hours": {
+   "clear": 2738,
+   "cloudy": 508
+  },
+  "hourly_reference_check_even": {
+   "nights": 182,
+   "clear_nights": 134,
+   "under_half": 355,
+   "share": 0.7362637362637363
+  },
+  "lwp_vs_reference_even": {
+   "table": {
+    "both_clear": 1324,
+    "false_clear": 226,
+    "missed_clear": 4,
+    "both_cloudy": 19
+   },
+   "hours_both_labelled": 1573,
+   "disagreement_rate": 0.14621741894469167
+  }
+ },
+ "irt_files": {
+  "2020-12": {
+   "nights": 1,
+   "rows": 5291,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 0,
+   "samples_00_08": 3255,
+   "skipped_boxes": 0
+  },
+  "2021-01": {
+   "nights": 31,
+   "rows": 95235,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 2,
+   "samples_00_08": 49760,
+   "skipped_boxes": 0
+  },
+  "2021-02": {
+   "nights": 28,
+   "rows": 48883,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 0,
+   "samples_00_08": 15908,
+   "skipped_boxes": 0
+  },
+  "2021-03": {
+   "nights": 31,
+   "rows": 57393,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 0,
+   "samples_00_08": 21833,
+   "skipped_boxes": 0
+  },
+  "2021-04": {
+   "nights": 30,
+   "rows": 203999,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 4,
+   "samples_00_08": 129750,
+   "skipped_boxes": 0
+  },
+  "2021-05": {
+   "nights": 31,
+   "rows": 775305,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 28,
+   "samples_00_08": 546706,
+   "skipped_boxes": 0
+  },
+  "2021-06": {
+   "nights": 30,
+   "rows": 882798,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 28,
+   "samples_00_08": 590654,
+   "skipped_boxes": 0
+  },
+  "2021-07": {
+   "nights": 31,
+   "rows": 397645,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 15,
+   "samples_00_08": 264495,
+   "skipped_boxes": 0
+  },
+  "2021-08": {
+   "nights": 31,
+   "rows": 836835,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 30,
+   "samples_00_08": 591501,
+   "skipped_boxes": 0
+  },
+  "2021-09": {
+   "nights": 30,
+   "rows": 636264,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 22,
+   "samples_00_08": 465623,
+   "skipped_boxes": 0
+  },
+  "2021-10": {
+   "nights": 31,
+   "rows": 680056,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 27,
+   "samples_00_08": 525086,
+   "skipped_boxes": 0
+  },
+  "2021-11": {
+   "nights": 30,
+   "rows": 753469,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 29,
+   "samples_00_08": 604077,
+   "skipped_boxes": 0
+  },
+  "2021-12": {
+   "nights": 30,
+   "rows": 47257,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 6,
+   "samples_00_08": 23405,
+   "skipped_boxes": 0
+  },
+  "2022-12": {
+   "nights": 1,
+   "rows": 26912,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 1,
+   "samples_00_08": 18610,
+   "skipped_boxes": 0
+  },
+  "2023-01": {
+   "nights": 31,
+   "rows": 786262,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 26,
+   "samples_00_08": 540099,
+   "skipped_boxes": 0
+  },
+  "2023-02": {
+   "nights": 28,
+   "rows": 606474,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 0,
+   "samples_00_08": 372754,
+   "skipped_boxes": 0
+  },
+  "2023-03": {
+   "nights": 31,
+   "rows": 747831,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 18,
+   "samples_00_08": 488006,
+   "skipped_boxes": 0
+  },
+  "2023-04": {
+   "nights": 30,
+   "rows": 807996,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 27,
+   "samples_00_08": 524873,
+   "skipped_boxes": 0
+  },
+  "2023-05": {
+   "nights": 31,
+   "rows": 813694,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 29,
+   "samples_00_08": 527453,
+   "skipped_boxes": 0
+  },
+  "2023-06": {
+   "nights": 30,
+   "rows": 793169,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 25,
+   "samples_00_08": 511435,
+   "skipped_boxes": 0
+  },
+  "2023-07": {
+   "nights": 31,
+   "rows": 861818,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 27,
+   "samples_00_08": 547724,
+   "skipped_boxes": 0
+  },
+  "2023-08": {
+   "nights": 31,
+   "rows": 860097,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 30,
+   "samples_00_08": 555199,
+   "skipped_boxes": 0
+  },
+  "2023-09": {
+   "nights": 30,
+   "rows": 788626,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 30,
+   "samples_00_08": 523563,
+   "skipped_boxes": 0
+  },
+  "2023-10": {
+   "nights": 31,
+   "rows": 801388,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 28,
+   "samples_00_08": 532527,
+   "skipped_boxes": 0
+  },
+  "2023-11": {
+   "nights": 30,
+   "rows": 795986,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 27,
+   "samples_00_08": 534100,
+   "skipped_boxes": 0
+  },
+  "2023-12": {
+   "nights": 30,
+   "rows": 812616,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 29,
+   "samples_00_08": 553836,
+   "skipped_boxes": 0
+  },
+  "2024-12": {
+   "nights": 1,
+   "rows": 6785,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 0,
+   "samples_00_08": 2866,
+   "skipped_boxes": 0
+  },
+  "2025-01": {
+   "nights": 31,
+   "rows": 184964,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 0,
+   "samples_00_08": 82551,
+   "skipped_boxes": 0
+  },
+  "2025-02": {
+   "nights": 28,
+   "rows": 181067,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 0,
+   "samples_00_08": 82842,
+   "skipped_boxes": 0
+  },
+  "2025-03": {
+   "nights": 31,
+   "rows": 176361,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 0,
+   "samples_00_08": 89865,
+   "skipped_boxes": 0
+  },
+  "2025-04": {
+   "nights": 30,
+   "rows": 158601,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 0,
+   "samples_00_08": 84806,
+   "skipped_boxes": 0
+  },
+  "2025-05": {
+   "nights": 31,
+   "rows": 0,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 0,
+   "samples_00_08": 0,
+   "skipped_boxes": 0
+  },
+  "2025-06": {
+   "nights": 30,
+   "rows": 0,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 0,
+   "samples_00_08": 0,
+   "skipped_boxes": 0
+  },
+  "2025-07": {
+   "nights": 31,
+   "rows": 220906,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 0,
+   "samples_00_08": 129398,
+   "skipped_boxes": 0
+  },
+  "2025-08": {
+   "nights": 31,
+   "rows": 161001,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 0,
+   "samples_00_08": 99120,
+   "skipped_boxes": 0
+  },
+  "2025-09": {
+   "nights": 30,
+   "rows": 147285,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 0,
+   "samples_00_08": 87174,
+   "skipped_boxes": 0
+  },
+  "2025-10": {
+   "nights": 31,
+   "rows": 191290,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 0,
+   "samples_00_08": 91269,
+   "skipped_boxes": 0
+  },
+  "2025-11": {
+   "nights": 30,
+   "rows": 169197,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 0,
+   "samples_00_08": 77780,
+   "skipped_boxes": 0
+  },
+  "2025-12": {
+   "nights": 30,
+   "rows": 192574,
+   "empty": {
+    "integration_time": 0,
+    "sky_temperature": 0
+   },
+   "nights_with_alpha": 0,
+   "samples_00_08": 89204,
+   "skipped_boxes": 0
+  }
  }
 }

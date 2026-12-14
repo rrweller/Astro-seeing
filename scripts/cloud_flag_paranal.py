@@ -11,9 +11,12 @@ Take the manifest copy first (no sqlite3 CLI on the CT):
 Reads the three radiometer tables' bulk fetches for 2021, 2023 and 2025 (each file's
 SHA-256 checked against the manifest by ``eso.read_stored``), flags every hour per
 radiometer and year, combines the radiometers, and runs the check on even-numbered
-Nights. Writes the JSON summary (and figures). With ``--write-store`` it also writes the
-hourly store once under $ASTRO_DATA_ROOT/validation/cloud-flag/, and refuses to unless
-the combined check lies in 50-70% (D69 item 2: outside it, Riley decides).
+Nights. With ``--dfa`` it also runs Kerber et al.'s method on radiometer 1's
+once-a-second rows and builds the reference Riley chose (option 1, D122d). Writes the
+JSON summary (and figures). With ``--write-store`` (needs ``--dfa``) it also writes the
+nightly and the hourly store once under $ASTRO_DATA_ROOT/validation/cloud-flag/, and
+refuses to unless Kerber et al.'s nightly check on even Nights lies in 50-70% (outside
+it, Riley decides).
 """
 
 from __future__ import annotations
@@ -93,7 +96,7 @@ def run(
     summary: dict = {"inputs": {}, "files": {}, "radiometer_years": {}, "coverage": {}, "check": {}}
     flags: dict[tuple[int, int], cf.RadiometerFlag] = {}
     hours_by_year: dict[int, np.ndarray] = {}
-    rows_by: dict[tuple[int, int], cf.Rows] = {}
+    rows_by: dict[tuple[int, int], tuple[cf.Rows, np.ndarray]] = {}  # rows, Sun
     for year in YEARS:
         sun = SunTable.build(
             dt.datetime(year - 1, 12, 31, tzinfo=dt.UTC),
@@ -273,6 +276,26 @@ def run(
         summary["dfa"] = _dfa_summary(dfa_nights, all_hours, all_label, r1_all)
         reference = _reference(dfa_nights, all_hours, r1_all)
         summary["reference"] = reference["summary"]
+        r1_lwp = np.concatenate(
+            [
+                flags[(1, y)].lwp
+                if (1, y) in flags
+                else np.full(hours_by_year[y].size, cf.NO_DATA, np.int8)
+                for y in YEARS
+            ]
+        )
+        even = ~cf.odd_night(cf.evening_of(all_hours, LON))
+        t = ClearCloudyTable.from_labels(
+            cf.as_text(r1_lwp[even]), cf.as_text(reference["hourly"][even])
+        )
+        summary["reference"]["lwp_vs_reference_even"] = {
+            "table": t.counts,
+            "hours_both_labelled": t.n,
+            "disagreement_rate": (t.counts["false_clear"] + t.counts["missed_clear"]) / t.n
+            if t.n
+            else None,
+        }
+        summary["irt_files"] = _irt_monthly(dfa_nights)
     out.write_text(json.dumps(summary, indent=1, default=float))
     log.info("check (even Nights, combined): %s", check["combined_even"])
     if figures is not None:
@@ -319,7 +342,7 @@ def _nightly(r: cf.CheckResult) -> dict:
         "clear_nights": r.clear_nights,
         "no_alpha": r.under_half,
         "share": r.share,
-        "passed": r.share is not None and CHECK_BAND[0] <= r.share <= CHECK_BAND[1],
+        "passed": bool(r.share is not None and CHECK_BAND[0] <= r.share <= CHECK_BAND[1]),
     }
 
 
@@ -387,6 +410,8 @@ def _dfa_nights(db: sqlite3.Connection) -> dict:
     out = {}
     for rec in recs:
         evening = np.datetime64(rec.start.date(), "D")
+        if evening in out:
+            raise ValueError(f"{IRT_TABLE}: Night {evening} fetched twice; which one is meant?")
         day = (evening + np.timedelta64(1, "D")).astype("datetime64[s]")
         lo, hi = (
             day + np.timedelta64(DFA_WINDOW_H[0], "h"),
@@ -395,13 +420,57 @@ def _dfa_nights(db: sqlite3.Connection) -> dict:
         s = read_stored(rec).series["sky_temperature"]
         m = (s.times >= lo) & (s.times < hi)
         res = dfa_alpha(s.times[m], s.values[m])
+        cols = rec.counts.get("columns", {})
         out[evening] = {
             "alpha": res.alpha,
             "samples": int(m.sum()),
             "boxes_300s": res.boxes[KERBER_SCALES_S[-1]],
+            "skipped_boxes": int(sum(res.skipped.values())),
+            "rows": rec.counts.get("rows"),
+            "empty": {c: v.get("missing", 0) for c, v in cols.items()},
+            "path": str(rec.path),
             "sha256": rec.sha256,
+            "fetch_no": rec.fetch_no,
         }
     return out
+
+
+def _irt_monthly(dfa_nights: dict) -> dict:
+    """Per month of evenings: Nights fetched, rows, empty fields per column, Nights with
+    an alpha, samples in 00-08 UTC, and boxes skipped (under 3 samples)."""
+    out: dict = {}
+    for n, v in sorted(dfa_nights.items()):
+        m = out.setdefault(
+            str(n.astype("datetime64[M]")),
+            {"nights": 0, "rows": 0, "empty": {}, "nights_with_alpha": 0, "samples_00_08": 0},
+        )
+        m["nights"] += 1
+        m["rows"] += v["rows"] or 0
+        for c, k in v["empty"].items():
+            m["empty"][c] = m["empty"].get(c, 0) + k
+        m["nights_with_alpha"] += v["alpha"] is not None
+        m["samples_00_08"] += v["samples"]
+        m["skipped_boxes"] = m.get("skipped_boxes", 0) + v["skipped_boxes"]
+    return out
+
+
+def _dfa_config() -> dict:
+    from astroseeing.experiments import dfa
+
+    return {
+        "dfa_scales_s": dfa.KERBER_SCALES_S,
+        "dfa_max_gap_s": dfa.MAX_GAP_S,
+        "dfa_min_boxes": dfa.MIN_BOXES,
+        "dfa_alpha_clear": dfa.ALPHA_CLEAR,
+        "dfa_window_utc_h": DFA_WINDOW_H,
+    }
+
+
+def _dfa_inputs(dfa_nights: dict) -> list[dict]:
+    return [
+        {"evening": str(n), "path": v["path"], "sha256": v["sha256"], "fetch_no": v["fetch_no"]}
+        for n, v in sorted(dfa_nights.items())
+    ]
 
 
 def _table(pairs) -> dict:
@@ -471,6 +540,7 @@ def _dfa_summary(dfa_nights: dict, hours, combined, r1) -> dict:
 def _write_store(
     flags, hours_by_year, all_hours, all_label, all_reason, summary, manifest, dfa_nights, reference
 ) -> None:
+    from astroseeing.experiments.dfa import ALPHA_CLEAR
     from astroseeing.ingest.store import Prepared, write_store_atomic
     from astroseeing.paths import Paths
     from astroseeing.provenance import provenance
@@ -521,7 +591,12 @@ def _write_store(
         for c, parts in cols.items():
             data[f"{c}_r{r}"] = np.concatenate(parts)
     times = all_hours.astype("datetime64[s]").astype(np.int64)
-    prep = Prepared(dims=("time",), coords={"time": (("time",), times)}, data=data, qc=QCCounts())
+    qc = QCCounts()
+    for (r, _y), f in sorted(flags.items()):
+        for name in ("suspect_hours", "night_hours_too_few_rows", "daylight_hours"):
+            qc.add(f"r{r}_{name}", f.counts[name], f.counts["hours"])
+    qc.add_mask("reference_hours_unlabelled", reference["hourly"] == cf.NO_DATA)
+    prep = Prepared(dims=("time",), coords={"time": (("time",), times)}, data=data, qc=qc)
     sha = hashlib.sha256(Path(manifest).read_bytes()).hexdigest()
     attrs = {
         "title": "Paranal hourly cloud flag from ESO LHATPRO zenith sky temperature",
@@ -557,8 +632,13 @@ def _write_store(
                 "baseline_min_rows": cf.BASELINE_MIN_ROWS,
                 "k_suspect": cf.K_SUSPECT,
                 "line_tol_degC": cf._LINE_TOL,
+                **_dfa_config(),
             },
-            manifest_ids={"eso_inputs": summary["inputs"], "manifest_copy_sha256": sha},
+            manifest_ids={
+                "eso_inputs": summary["inputs"],
+                "eso_irt_inputs": {IRT_TABLE: _dfa_inputs(dfa_nights)},
+                "manifest_copy_sha256": sha,
+            },
         ),
     }
     attrs["reference_label"] = (
@@ -568,8 +648,8 @@ def _write_store(
     )
     attrs["reference"] = summary["reference"]
     folder = Paths.from_env().data_root / "validation" / "cloud-flag"
-    results = [write_store_atomic(folder / STORE_NAME, prep, attrs)]
-    results.append(
+    # The nightly store first: the hourly store's reference_label points to it.
+    results = [
         write_store_atomic(
             folder / NIGHT_STORE_NAME,
             _night_prepared(dfa_nights, reference),
@@ -578,13 +658,15 @@ def _write_store(
                 "title": "Paranal nightly cloud label: Kerber et al. (2014)'s DFA, LHATPRO 1",
                 "night": "evening date of the Night (00:00 UTC of it), seconds since 1970",
                 "method": "alpha over 00:00-08:00 UTC of radiometer 1's once-a-second "
-                "zenith rows; clear if alpha < 0.10 (docs/research/paranal-cloud-flag.md; D122)",
+                f"zenith rows; clear if alpha < {ALPHA_CLEAR} "
+                "(docs/research/paranal-cloud-flag.md; D122b)",
                 "reference_reason": REASON_CODES,
                 "hourly_store": STORE_NAME,
                 "reference": summary["reference"],
             },
         )
-    )
+    ]
+    results.append(write_store_atomic(folder / STORE_NAME, prep, attrs))
     for res in results:
         log.info(
             "store %s (sha %s, existed: %s)", res.path, res.content_sha256, res.already_present
@@ -621,7 +703,10 @@ def _night_prepared(dfa_nights: dict, reference: dict):
         ),
     }
     coords = {"night": (("night",), nights.astype("datetime64[s]").astype(np.int64))}
-    return Prepared(dims=("night",), coords=coords, data=data, qc=QCCounts())
+    qc = QCCounts()
+    qc.add_mask("nights_without_alpha", ~np.isfinite(alpha))
+    qc.add("boxes_skipped_under_3_samples", sum(v["skipped_boxes"] for v in dfa_nights.values()))
+    return Prepared(dims=("night",), coords=coords, data=data, qc=qc)
 
 
 def _figures(fig_dir: Path, flags, rows_by, hours_by_year, combined, check) -> None:

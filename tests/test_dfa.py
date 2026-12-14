@@ -72,3 +72,34 @@ def test_every_scale_reads_the_same_runs_those_long_enough_for_the_largest_box()
     res = dfa_alpha(np.concatenate(parts_t), np.concatenate(parts_x))
     assert res.boxes[60] == 60
     assert res.alpha == pytest.approx(0.0, abs=0.05)
+
+
+from hypothesis import given, settings  # noqa: E402
+from hypothesis import strategies as st  # noqa: E402
+
+
+@settings(max_examples=15, deadline=None)
+@given(
+    seed=st.integers(0, 2**16),
+    shift=st.floats(-120.0, 40.0),
+    scale=st.floats(0.1, 10.0),
+)
+def test_alpha_ignores_the_temperature_offset_and_scale(seed, shift, scale):
+    """Alpha is a slope of log F against log n: adding a constant (a radiometer's offset)
+    leaves F unchanged, and scaling the samples shifts log F by a constant."""
+    rng = np.random.default_rng(seed)
+    t, x = _series(np.cumsum(rng.normal(0.0, 0.05, 2 * 3600)) + rng.normal(0.0, 0.2, 2 * 3600))
+    base = dfa_alpha(t, x).alpha
+    moved = dfa_alpha(t, x * scale + shift).alpha
+    assert base is not None
+    assert moved == pytest.approx(base, abs=1e-6)
+
+
+def test_boxes_too_short_to_fit_are_counted():
+    # Samples 15 s apart form one run (no gap over 15 s); a 20 s box holds one or two
+    # samples, too few for a line and a residual: every box is skipped, and counted.
+    t0 = np.datetime64("2023-06-15T00:00:00", "s")
+    sec = np.arange(0, 600, 15)
+    res = fluctuation(t0 + sec.astype("timedelta64[s]"), np.sin(sec / 7.0), 20)
+    assert res.boxes == 0
+    assert res.skipped == (sec[-1] + 1) // 20

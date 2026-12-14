@@ -45,10 +45,12 @@ ALPHA_CLEAR = 0.10
 
 @dataclass(frozen=True)
 class Fluctuation:
-    """F(n) (the samples' unit) over ``boxes`` boxes of n seconds."""
+    """F(n) (the samples' unit) over ``boxes`` boxes of n seconds; ``skipped`` boxes held
+    under 3 samples and were left out (counted)."""
 
     value: float
     boxes: int
+    skipped: int = 0
 
 
 @dataclass(frozen=True)
@@ -58,6 +60,7 @@ class DfaResult:
     alpha: float | None
     f: dict[int, float]
     boxes: dict[int, int]
+    skipped: dict[int, int]
 
 
 def _runs(seconds: np.ndarray) -> list[tuple[int, int]]:
@@ -73,7 +76,7 @@ def fluctuation(times: np.ndarray, values: np.ndarray, n: int, min_run_s: int = 
     sec = np.asarray(times, "datetime64[s]").astype(np.int64)
     order = np.argsort(sec, kind="stable")
     sec, x = sec[order], np.asarray(values, float)[order]
-    sq, boxes = 0.0, 0
+    sq, boxes, skipped = 0.0, 0, 0
     for a, b in _runs(sec):
         s, v = sec[a:b], x[a:b]
         if s[-1] - s[0] + 1 < min_run_s:
@@ -83,6 +86,7 @@ def fluctuation(times: np.ndarray, values: np.ndarray, n: int, min_run_s: int = 
         for j in range(int(full)):
             m = k == j
             if m.sum() < 3:
+                skipped += 1
                 continue
             tt = s[m] - s[m].mean()
             vv = v[m]
@@ -90,7 +94,7 @@ def fluctuation(times: np.ndarray, values: np.ndarray, n: int, min_run_s: int = 
             resid = vv - vv.mean() - slope * tt
             sq += float((resid * resid).mean())
             boxes += 1
-    return Fluctuation(float(np.sqrt(sq / boxes)) if boxes else float("nan"), boxes)
+    return Fluctuation(float(np.sqrt(sq / boxes)) if boxes else float("nan"), boxes, skipped)
 
 
 def dfa_alpha(
@@ -100,16 +104,17 @@ def dfa_alpha(
     every scale read on the same runs: those long enough for the largest box."""
     fs = {n: fluctuation(times, values, n, min_run_s=max(scales)) for n in scales}
     boxes = {n: f.boxes for n, f in fs.items()}
+    skipped = {n: f.skipped for n, f in fs.items()}
     values_f = {n: f.value for n, f in fs.items()}
     if min(boxes.values()) < MIN_BOXES or not all(v > 0 for v in values_f.values()):
-        return DfaResult(None, values_f, boxes)
+        return DfaResult(None, values_f, boxes, skipped)
     slope = np.polyfit(np.log10(list(scales)), np.log10([values_f[n] for n in scales]), 1)[0]
-    return DfaResult(float(slope), values_f, boxes)
+    return DfaResult(float(slope), values_f, boxes, skipped)
 
 
 def night_label(alpha: float | None) -> np.int8:
     """A Night's label from its alpha: ``CLEAR`` below ``ALPHA_CLEAR`` (the paper's
-    "α < 0.10", §3.5), ``CLOUDY`` otherwise, ``NO_DATA`` without an alpha."""
-    if alpha is None:
+    "α < 0.10", §3.5), ``CLOUDY`` otherwise, ``NO_DATA`` without a finite alpha."""
+    if alpha is None or not np.isfinite(alpha):
         return NO_DATA
     return CLEAR if alpha < ALPHA_CLEAR else CLOUDY

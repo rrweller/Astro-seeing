@@ -439,3 +439,41 @@ def test_the_nightly_check_counts_labelled_nights_of_one_parity():
     assert (odd.nights, odd.clear_nights, odd.under_half) == (1, 0, 0)
     with pytest.raises(ValueError):
         nightly_check(labels, parity="all")
+
+
+def test_rows_out_of_order_in_esos_answer_keep_their_own_values():
+    from astroseeing.download import eso
+    from astroseeing.experiments.cloudflag import rows_from_eso
+
+    head = (
+        "Platform,Date time,Integration time [s],LHATPRO ID,IR temperature [Celsius],"
+        "Liquid water path [g/m**2],Precipitable Water Vapour [mm],Telescope Elevation [deg]"
+    )
+    body = [
+        "B,2023-06-15T00:10:00,60,2,-80.0,1.0,1.0,90.00",
+        "B,2023-06-15T00:00:00,60,2,-90.0,0.0,0.5,90.00",
+        "B,2023-06-15T00:20:00,60,2,-70.0,2.0,2.0,90.00",
+    ]
+    text = "\n" + head + "\n" + "\n".join(body) + "\n# A total of 3 records were found.\n"
+    r, _ = rows_from_eso(eso.parse_csv(eso.table("paranal-lhatpro-2"), text))
+    assert r.times.astype(str).tolist() == [
+        "2023-06-15T00:00:30",
+        "2023-06-15T00:10:30",
+        "2023-06-15T00:20:30",
+    ]
+    assert r.sky_temperature.tolist() == [-90.0, -80.0, -70.0]
+    assert r.water_vapour.tolist() == [0.5, 1.0, 2.0]
+    assert r.liquid_water_path.tolist() == [0.0, 1.0, 2.0]
+
+
+def test_a_nan_alpha_has_no_label():
+    from astroseeing.experiments.dfa import night_label
+
+    assert night_label(float("nan")) == NO_DATA
+
+
+def test_the_nightly_checks_counts_are_plain_integers():
+    from astroseeing.experiments.cloudflag import nightly_check
+
+    res = nightly_check({np.datetime64("2023-06-16"): CLEAR}, parity="even")
+    assert type(res.nights) is int and type(res.clear_nights) is int
