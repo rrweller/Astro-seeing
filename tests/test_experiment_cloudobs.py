@@ -400,3 +400,25 @@ def test_golden_results_round_trip(sun, tmp_path):
     assert "verdict/nightly/max-random_vs_tcc-blend" in keys
     assert "nightly/c0.1/max-random_vs_tcc-blend/pooled" in keys
     assert all(r.status == "informational" for r in results)
+
+
+# --- the golden file (CT only) ----------------------------------------------------------
+
+from pathlib import Path  # noqa: E402
+
+GOLDEN = Path(__file__).parent / "golden" / "exp_cloud_obs.json"
+
+
+@pytest.mark.data
+@pytest.mark.slow
+def test_the_golden_file_recomputes_from_the_nas_stores():
+    from astroseeing.experiments.cloudobs import experiment_settings, golden_results, run_experiment
+    from astroseeing.paths import Paths
+    from astroseeing.repro import check_golden, load_golden
+
+    paper, recorded = load_golden(GOLDEN)
+    assert paper == "exp_cloud_obs"
+    assert all(r.status == "informational" for r in recorded)
+    out = run_experiment(Paths.from_env().data_root)
+    got = golden_results(out, experiment_settings())
+    assert check_golden(GOLDEN, got) == []
