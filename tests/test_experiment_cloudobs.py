@@ -402,6 +402,79 @@ def test_golden_results_round_trip(sun, tmp_path):
     assert all(r.status == "informational" for r in results)
 
 
+# --- properties ---------------------------------------------------------------------------
+
+from hypothesis import given  # noqa: E402
+from hypothesis import strategies as st  # noqa: E402
+
+from astroseeing.experiments.scores import ClearCloudyTable  # noqa: E402
+
+CODES = st.lists(st.tuples(st.sampled_from([-1, 0, 1]), st.sampled_from([-1, 0, 1])), max_size=60)
+TEXT = {-1: None, 0: "clear", 1: "cloudy"}
+
+
+@given(pairs=CODES)
+def test_heidke_on_codes_equals_the_tested_2x2_tables_heidke(pairs):
+    m = np.array([a for a, _ in pairs], np.int8)
+    o = np.array([b for _, b in pairs], np.int8)
+    table = ClearCloudyTable.from_labels(
+        [TEXT[x] for x in m.tolist()], [TEXT[x] for x in o.tolist()]
+    )
+    want = table.scores()["heidke"]
+    got = heidke(m, o)
+    assert (got is None) == (want is None)
+    if want is not None:
+        assert got == pytest.approx(want, abs=1e-12)
+
+
+@given(
+    values=st.lists(st.floats(0.0, 1.0), min_size=9, max_size=9),
+    c0s=st.tuples(st.floats(0.0, 1.0), st.floats(0.0, 1.0)),
+)
+def test_a_looser_c0_never_turns_a_clear_model_night_cloudy(values, c0s):
+    t = _hours("2023-06-16T00:00", 9)
+    lo, hi = sorted(c0s)
+    night = np.datetime64("2023-06-15")
+    strict = model_night_labels(t, np.array(values), lo, PARANAL_LON)[night]
+    loose = model_night_labels(t, np.array(values), hi, PARANAL_LON)[night]
+    assert not (strict == "clear" and loose == "cloudy")
+    assert strict == ("clear" if max(values) <= lo else "cloudy")
+
+
+@given(rows=st.lists(st.tuples(st.sampled_from([2021, 2023]), st.booleans(), st.booleans()),
+                     max_size=50))  # fmt: skip
+def test_coverage_counts_only_dark_hours_and_its_share_lies_in_0_1(rows):
+    years = np.array([r[0] for r in rows], np.int64)
+    dark = np.array([r[1] for r in rows], bool)
+    covered = np.array([r[2] for r in rows], bool)
+    for y, c in coverage(years, dark, covered).items():
+        assert c["covered_dark_hours"] <= c["dark_hours"] == int((dark & (years == y)).sum())
+        assert c["share"] is None or 0.0 <= c["share"] <= 1.0
+        assert c["scored"] == (c["share"] is not None and c["share"] >= 0.5)
+
+
+SCORE = st.one_of(st.none(), st.floats(-1.0, 1.0))
+
+
+@given(c=st.tuples(SCORE, SCORE), t=st.tuples(SCORE, SCORE))
+def test_c_beats_exactly_when_its_heidke_is_defined_and_higher_at_both_thresholds(c, t):
+    v = switch_rule({0.1: c[0], 0.2: c[1]}, {0.1: t[0], 0.2: t[1]})
+    higher = [a is not None and b is not None and a > b for a, b in zip(c, t, strict=True)]
+    assert v["beats"] == all(higher) and v["ask_riley"] == (not all(higher))
+    assert v["outcome"] == ("beats" if all(higher) else "split" if any(higher) else "does not beat")
+
+
+@given(pairs=st.lists(st.tuples(st.sampled_from([-1, 0, 1]), st.sampled_from([-1, 0, 1]),
+                                st.sampled_from([-1, 0, 1])), max_size=60))  # fmt: skip
+def test_the_two_disagreements_are_disjoint_and_the_flag_counts_add_up(pairs):
+    c, t, o = (np.array([p[i] for p in pairs], np.int8) for i in range(3))
+    d = disagreements(c, t, o)
+    a, b = d["c_clear_tcc_cloudy"], d["tcc_clear_c_cloudy"]
+    assert a["rows"] + b["rows"] <= d["rows"] == int(((c != -1) & (t != -1)).sum())
+    for x in (a, b):
+        assert sum(x["flag"].values()) == x["rows"]
+
+
 # --- the golden file (CT only) ----------------------------------------------------------
 
 from pathlib import Path  # noqa: E402
