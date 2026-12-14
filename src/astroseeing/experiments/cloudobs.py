@@ -17,6 +17,7 @@ import numpy as np
 
 from astroseeing.calibration.matching import SitePosition
 from astroseeing.calibration.site_series import CellUse, site_model_series
+from astroseeing.experiments import cloudflag
 from astroseeing.experiments.bootstrap import RESAMPLES, paired_bootstrap_difference
 from astroseeing.experiments.cloudflag import CHECK_UTC_HOURS, evening_of
 from astroseeing.experiments.overlap import OverlapCase
@@ -30,6 +31,11 @@ if TYPE_CHECKING:
 
 #: Kerber et al.'s window, 00:00-08:00 UT, as the hh:00 hours 00 to 08 (the flag's own).
 WINDOW_UTC_HOURS = CHECK_UTC_HOURS
+
+
+def _add_new(into: list[StoreRef], refs: Sequence[StoreRef]) -> None:
+    """Append the store refs not yet in ``into``, in order."""
+    into += [r for r in refs if r not in into]
 
 
 def _utc_hour(times: np.ndarray) -> np.ndarray:
@@ -91,16 +97,23 @@ def night_year(evenings: np.ndarray) -> np.ndarray:
     return ev.astype("datetime64[Y]").astype(np.int64) + 1970
 
 
-def coverage(years: np.ndarray, dark: np.ndarray, covered: np.ndarray) -> dict[int, dict]:
+def coverage(
+    years: np.ndarray,
+    dark: np.ndarray,
+    covered: np.ndarray,
+    *,
+    report_years: Sequence[int] = (),
+) -> dict[int, dict]:
     """Per year: its dark hours, those the flag covers, the share, and whether the year
-    is scored (share ≥ :data:`MIN_COVERAGE`). One value per hour in each array."""
+    is scored (share ≥ :data:`MIN_COVERAGE`). One value per hour in each array; each of
+    ``report_years`` is reported even with no hour (no dark hour, not scored)."""
     y = np.asarray(years, np.int64)
     d = np.asarray(dark, bool)
     c = np.asarray(covered, bool)
     if not (y.shape == d.shape == c.shape):
         raise ValueError("years, dark and covered need one value per hour each")
     out: dict[int, dict] = {}
-    for year in np.unique(y).tolist():
+    for year in sorted(set(np.unique(y).tolist()) | {int(r) for r in report_years}):
         n = int((d & (y == year)).sum())
         k = int((d & c & (y == year)).sum())
         share = k / n if n else None
@@ -115,8 +128,12 @@ def coverage(years: np.ndarray, dark: np.ndarray, covered: np.ndarray) -> dict[i
 
 # --- scores ------------------------------------------------------------------------------
 
-#: Label codes as the flag stores hold them (``cloudflag.CLEAR``, ``CLOUDY``, ``NO_DATA``).
-CODE_CLEAR, CODE_CLOUDY, CODE_NONE = 0, 1, -1
+#: Label codes as the flag stores hold them (``cloudflag``).
+CODE_CLEAR, CODE_CLOUDY, CODE_NONE = (int(x) for x in (cloudflag.CLEAR, cloudflag.CLOUDY,
+                                                        cloudflag.NO_DATA))  # fmt: skip
+#: A code's label (``scores``: "clear", "cloudy", None) and back.
+_TEXT: dict[int, Label] = {CODE_CLEAR: CLEAR, CODE_CLOUDY: CLOUDY, CODE_NONE: None}
+_CODE = {text: code for code, text in _TEXT.items()}
 
 
 def heidke(method: np.ndarray, observed: np.ndarray) -> float | None:
@@ -133,9 +150,6 @@ def heidke(method: np.ndarray, observed: np.ndarray) -> float | None:
     d = int((~mc & ~oc).sum())
     den = (a + c) * (c + d) + (a + b) * (b + d)
     return None if den == 0 else 2.0 * (a * d - b * c) / den
-
-
-_TEXT = {CODE_CLEAR: CLEAR, CODE_CLOUDY: CLOUDY, CODE_NONE: None}
 
 
 def _table(method: np.ndarray, observed: np.ndarray) -> dict[str, Any]:
@@ -266,7 +280,6 @@ CLOUD_CASES = (
     OverlapCase("random"),
     OverlapCase("exp-random", 2000.0),
 )
-HEADLINE_CASE = CLOUD_CASES[0].label
 TCC_BLEND, TCC_NEAREST = "blend", "nearest"
 
 
@@ -334,11 +347,13 @@ def model_cloud(
             times, cells = sms.times, sms.cells
         elif not np.array_equal(times, sms.times) or cells != sms.cells:
             raise SiteReadError(f"overlap case {case.label} read other hours or cells")
-        assert sms.cloud_above_observer is not None  # a named rule makes C required
+        if sms.cloud_above_observer is None:
+            raise SiteReadError(f"overlap case {case.label} gave no cloud above the site")
         c[case.label] = sms.cloud_above_observer
         qc[case.label] = sms.qc.as_dict()
-        inputs += [r for r in sms.inputs if r not in inputs]
-    assert times is not None and cells is not None
+        _add_new(inputs, sms.inputs)
+    if times is None or cells is None:
+        raise ValueError("model_cloud needs at least one overlap case")
 
     per_cell = []
     for cell in cells:
@@ -351,7 +366,7 @@ def model_cloud(
         if not np.array_equal(sv.times[take], times):
             raise SiteReadError(f"total cloud at {cell.point} lacks some of C's hours")
         per_cell.append(np.asarray(sv.values["total_cloud_cover"], np.float64)[take])
-        inputs += [r for r in sv.inputs if r not in inputs]
+        _add_new(inputs, sv.inputs)
     weights = np.array([cell.weight for cell in cells])
     values = np.stack(per_cell)
     near = _nearest([cell.point for cell in cells], lat, lon)
@@ -436,18 +451,22 @@ HOURLY_REFERENCES = {f"hourly-{k}": k for k in HOURLY_FLAGS}
 REFERENCES = (NIGHTLY, NIGHTLY_DARK, *HOURLY_REFERENCES)
 #: The comparisons, method A against method B (D126 item 5); the first is the headline.
 TCC_KEYS = {TCC_BLEND: "tcc-blend", TCC_NEAREST: "tcc-nearest"}
+#: Each case of C against blended total cloud, then the headline case against the nearest
+#: point alone, then maximum-random against random.
 COMPARISONS = (
-    ("max-random", "tcc-blend"),
-    ("random", "tcc-blend"),
-    ("exp-random/2km", "tcc-blend"),
-    ("max-random", "tcc-nearest"),
-    ("max-random", "random"),
+    *((case.label, TCC_KEYS[TCC_BLEND]) for case in CLOUD_CASES),
+    (CLOUD_CASES[0].label, TCC_KEYS[TCC_NEAREST]),
+    (CLOUD_CASES[0].label, CLOUD_CASES[1].label),
 )
-HEADLINE = f"{COMPARISONS[0][0]}_vs_{COMPARISONS[0][1]}"
+#: The references whose disagreements are counted: the nightly label and two hourly flags.
+DISAGREEMENT_REFERENCES = (NIGHTLY, *(f"hourly-{k}" for k in ("reference", "r1")))
 
 
 def comparison_key(a: str, b: str) -> str:
     return f"{a}_vs_{b}"
+
+
+HEADLINE = comparison_key(*COMPARISONS[0])
 
 
 def _codes(values: np.ndarray, c0: float) -> np.ndarray:
@@ -458,10 +477,14 @@ def _codes(values: np.ndarray, c0: float) -> np.ndarray:
 
 
 def _at(times: np.ndarray, flag_hours: np.ndarray, codes: np.ndarray) -> np.ndarray:
-    """The flag's codes at ``times`` (no label where the flag has no such hour)."""
-    i = np.clip(np.searchsorted(flag_hours, times), 0, max(flag_hours.size - 1, 0))
-    present = flag_hours.size > 0 and (flag_hours[i] == times)
-    return np.where(present, codes[i], CODE_NONE).astype(np.int8)
+    """The flag's codes at ``times`` (no label where the flag has no such hour). The
+    flag's hours must be strictly increasing."""
+    if flag_hours.size == 0:
+        return np.full(times.shape, CODE_NONE, np.int8)
+    if not (np.diff(flag_hours) > np.timedelta64(0, "s")).all():
+        raise ValueError("the flag's hours are not strictly increasing")
+    i = np.clip(np.searchsorted(flag_hours, times), 0, flag_hours.size - 1)
+    return np.where(flag_hours[i] == times, codes[i], CODE_NONE).astype(np.int8)
 
 
 def _compare_years(
@@ -513,7 +536,12 @@ def score_experiment(
     covered[NIGHTLY_DARK] = covered[NIGHTLY]
     covered.update({name: codes != CODE_NONE for name, codes in hourly_flags.items()})
     cov = {
-        ref: coverage(yr_h[in_years], dark[in_years], covered[ref][in_years]) for ref in REFERENCES
+        ref: coverage(yr_h[in_years], dark[in_years], covered[ref][in_years], report_years=years)
+        for ref in REFERENCES
+    }
+    twilight = {
+        name: {y: int((in_years & ~dark & (codes != CODE_NONE) & (yr_h == y)).sum()) for y in years}
+        for name, codes in hourly_flags.items()
     }
     scored = {ref: [y for y in years if cov[ref][y]["scored"]] for ref in REFERENCES}
 
@@ -522,15 +550,14 @@ def score_experiment(
     night_yr = night_year(night_ev)
     night_rows = np.isin(night_yr, years)
     references: dict[str, dict] = {}
-    disagree: dict[str, dict] = {NIGHTLY: {}, "hourly-reference": {}, "hourly-r1": {}}
+    disagree: dict[str, dict] = {ref: {} for ref in DISAGREEMENT_REFERENCES}
     for c0 in C0S:
         key = f"{c0:g}"
         nightly_codes: dict[str, dict[str, np.ndarray]] = {NIGHTLY: {}, NIGHTLY_DARK: {}}
         for q, v in quantity.items():
             for ref, keep in ((NIGHTLY, None), (NIGHTLY_DARK, dark)):
                 lab = model_night_labels(t, v, c0, site.lon_deg, keep=keep)
-                code = {CLEAR: CODE_CLEAR, CLOUDY: CODE_CLOUDY, None: CODE_NONE}
-                nightly_codes[ref][q] = np.array([code[lab.get(n)] for n in night_ev], np.int8)
+                nightly_codes[ref][q] = np.array([_CODE[lab.get(n)] for n in night_ev], np.int8)
         hourly_codes = {q: _codes(v, c0) for q, v in quantity.items()}
         for ref in REFERENCES:
             per: dict[str, Any] = {}
@@ -554,7 +581,7 @@ def score_experiment(
             flag.night_label[night_rows],
         )
         rows = in_years & dark
-        for ref in ("hourly-reference", "hourly-r1"):
+        for ref in DISAGREEMENT_REFERENCES[1:]:
             disagree[ref][key] = disagreements(
                 hourly_codes[head_a][rows], hourly_codes[head_b][rows], hourly_flags[ref][rows]
             )
@@ -562,7 +589,7 @@ def score_experiment(
     switch: dict[str, dict] = {}
     for ref in REFERENCES:
         for a, b in COMPARISONS:
-            if not b.startswith("tcc"):
+            if b not in TCC_KEYS.values():
                 continue
             k = comparison_key(a, b)
             pooled = {c0: references[ref][f"{c0:g}"][k]["pooled"] for c0 in C0S}
@@ -577,6 +604,7 @@ def score_experiment(
         "years": years,
         "scored_years": scored,
         "coverage": cov,
+        "labelled_twilight_hours": twilight,
         "references": references,
         "switch": switch,
         "verdict": switch[NIGHTLY][HEADLINE],
@@ -608,7 +636,7 @@ def experiment_settings() -> dict[str, Any]:
         "total_cloud": "point-fetch stores at C's cells: blended with C's weights; nearest alone",
         "c0": list(C0S),
         "clear": "value <= c0",
-        "night_window_utc_hours": list(WINDOW_UTC_HOURS),
+        "night_label_utc_hours": list(WINDOW_UTC_HOURS),
         "dark": f"Sun below {ASTRONOMICAL:g} deg at hh:00",
         "min_coverage": MIN_COVERAGE,
         "references": list(REFERENCES),
@@ -662,7 +690,7 @@ def read_model(data_root: Path, years: Sequence[int] = YEARS) -> ModelCloud:
             raise SiteReadError("the years read different cells")
     inputs: list[StoreRef] = []
     for p in parts:
-        inputs += [r for r in p.inputs if r not in inputs]
+        _add_new(inputs, p.inputs)
     return ModelCloud(
         times=np.concatenate([p.times for p in parts]),
         c={k: np.concatenate([p.c[k] for p in parts]) for k in first.c},

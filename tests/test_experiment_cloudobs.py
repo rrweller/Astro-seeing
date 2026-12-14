@@ -10,6 +10,7 @@ the comments.
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 
 import numpy as np
@@ -382,6 +383,55 @@ def test_score_experiment_judges_the_switch_rule_on_the_nightly_label(sun):
     # The overlap rules head to head: identical, so no difference.
     rules = got["references"]["nightly"]["0.2"]["max-random_vs_random"]["pooled"]
     assert rules["heidke_difference"]["difference"] == 0.0
+
+
+def test_labelled_hours_outside_darkness_are_counted_not_scored(sun):
+    from astroseeing.calibration.matching import SitePosition
+
+    model, flag = _experiment_inputs()
+    got = score_experiment(model, flag, site=SitePosition("paranal", *PARANAL), sun=sun,
+                           resamples=20)  # fmt: skip
+    # The flag labels all 14 x 13 = 182 hours; in June the first and last of each Night's
+    # 23-11 UTC hours are twilight. Every labelled hour is scored (dark) or counted here.
+    twilight = got["labelled_twilight_hours"]["hourly-reference"][2023]
+    scored = got["references"]["hourly-reference"]["0.1"]["max-random_vs_tcc-blend"]["pooled"]
+    assert twilight > 0 and scored["rows"] + twilight == 182
+
+
+def test_a_flag_with_no_hourly_labels_scores_no_hourly_reference(sun):
+    from astroseeing.calibration.matching import SitePosition
+
+    model, flag = _experiment_inputs()
+    empty = np.array([], np.int8)
+    flag = dataclasses.replace(flag, hours=np.array([], "datetime64[s]"),
+                               hourly={k: empty for k in flag.hourly})  # fmt: skip
+    got = score_experiment(model, flag, site=SitePosition("paranal", *PARANAL), sun=sun,
+                           resamples=20)  # fmt: skip
+    assert got["scored_years"]["hourly-reference"] == []
+    assert got["references"]["hourly-reference"]["0.1"]["max-random_vs_tcc-blend"]["pooled"] is None
+    assert got["verdict"]["outcome"] == "beats"
+
+
+def test_flag_hours_out_of_order_are_refused(sun):
+    from astroseeing.calibration.matching import SitePosition
+
+    model, flag = _experiment_inputs()
+    flag = dataclasses.replace(flag, hours=flag.hours[::-1])
+    with pytest.raises(ValueError, match="increasing"):
+        score_experiment(model, flag, site=SitePosition("paranal", *PARANAL), sun=sun,
+                         resamples=20)  # fmt: skip
+
+
+def test_a_year_without_model_hours_is_reported_with_no_dark_hours_and_not_scored(sun):
+    from astroseeing.calibration.matching import SitePosition
+
+    model, flag = _experiment_inputs()
+    got = score_experiment(model, flag, site=SitePosition("paranal", *PARANAL), sun=sun,
+                           years=(2021, 2023), resamples=20)  # fmt: skip
+    assert got["coverage"]["nightly"][2021] == {
+        "dark_hours": 0, "covered_dark_hours": 0, "share": None, "scored": False
+    }  # fmt: skip
+    assert got["scored_years"]["nightly"] == [2023]
 
 
 def test_golden_results_round_trip(sun, tmp_path):
