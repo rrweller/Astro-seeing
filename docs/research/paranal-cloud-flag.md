@@ -62,10 +62,16 @@ ESO Data Access Policy (https://archive.eso.org/cms/eso-data-access-policy.html,
    - Hours in Nights with a disturbed baseline get no label.
    - The three radiometers are combined: if they agree, that label; if only one has a label, that one; if they disagree, no label.
 2. **Kerber et al.'s DFA on the once-a-second zenith rows** of radiometer 1, 00–08 UT, with the paper's threshold α < 0.10.
+3. **The reference (Riley's option 1, D122d):** Kerber et al.'s nightly label, plus radiometer 1's hourly flag at 00–08 UTC of the Nights where the two agree.
 
 ## Findings
 
-(Filled in after the full run; see `reports/cloud_flag_paranal.md`.)
+Details and tables are in `reports/cloud_flag_paranal.md`.
+
+- **The hourly flag fails the check.** 77.4% of even-numbered Nights are cloud-free (362 of 468), against 50–70%. Moving the level threshold by −2 °C gives 61.6%, but choosing that would be tuning towards the target, which the rule forbids.
+- **Kerber et al.'s method passes it.** On radiometer 1's once-a-second rows, 64.3% of even Nights are cloud-free (151 of 235), and 61.7–67.2% for alpha limits from 0.05 to 0.20. It scores no Night of 2025.
+- **Where the hourly flag goes wrong.** It agrees with Kerber et al.'s method on 96% of the Nights both score, so its hours are mostly right. But it can't score many cloudy Nights (a disturbed baseline, too few labelled hours), and combining radiometers drops cloudy hours where they disagree.
+- **The reference (Riley's choice, D122d):** Kerber et al.'s nightly label first, then radiometer 1's hourly flag on the 375 Nights where the two agree. The hourly part leans clear (73.6% of its even Nights are cloud-free), so K10g scores the nightly label first.
 
 ## Open questions
 
