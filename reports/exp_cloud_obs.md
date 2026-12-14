@@ -1,0 +1,161 @@
+# Cloud above Paranal's height versus total cloud, against the cloud flag (roadmap K10g, ticket #142)
+
+**Result.** Against Kerber et al. (2014)'s nightly label (the main reference Riley chose, D122d), **C at Paranal's height beats ERA5's total cloud at both thresholds**, so **the switch rule is met** and the product's method stands. On 2021 and 2023 pooled (488 Nights, 173 of them cloudy), the Heidke skill score is **0.462 against 0.205 at c₀ = 0.1** and **0.422 against 0.396 at c₀ = 0.2**. Every sensitivity gives the same verdict: random and exponential-random overlap, total cloud at the nearest grid point alone, dark-only Nights, the hourly reference, and each radiometer's own hourly flag.
+
+The margin at c₀ = 0.1 is large and its 90% interval excludes 0 (+0.257, [+0.163, +0.348]). **At c₀ = 0.2 the margin is small and its interval includes 0** (+0.026, [−0.045, +0.097]). In 2021 alone, total cloud scores slightly higher at c₀ = 0.2 (0.762 against 0.731). The rule is judged on the years pooled, and the interval informs without deciding (D69 item 9). Even so, "C beats total cloud" rests mostly on the stricter threshold.
+
+Notebook: `notebooks/exp_cloud_obs.ipynb`. Every number: `reports/exp_cloud_obs.json`. Code: `astroseeing.experiments.cloudobs`. Choices: D126. Golden results: `tests/golden/exp_cloud_obs.json`. No CDS request was made, and nothing was written under `/data`.
+
+## The metric and the switch rule, as fixed before the run
+
+- **D59 item 7** (Riley, 2026-11-24): "on dark hours: score C(at Paranal's GLO-30 elevation) and `tcc` against the flag at c₀ = 0.1 and 0.2: hit rate, false-clear rate and Heidke skill score. Report the number of cloudy hours the score rests on." **Switch rule:** "if C(h) doesn't beat `tcc` on the Heidke score, that's an [ASK] before the global run."
+- **D69 item 9:** "'beats' means a higher Heidke score at both thresholds on the three years pooled; a split result goes to Riley. A year whose flag covers under half of the dark hours is reported, not scored." The difference's 90% paired-bootstrap interval "informs and does not decide" (ticket #142).
+- **The reference (D122d, Riley's option 1, 2026-12-14):** Kerber et al.'s nightly label (radiometer 1, 2021 and 2023; 2025 has none) as the main reference, and radiometer 1's hourly flag on the Nights where the two agree.
+- **D126** (committed in `b208895`, before any model value was scored) applies the rule to that reference. The rule is judged on the nightly label. A model Night is clear when none of its 00–08 UTC hours is above c₀, the way the flag judges a Night. Coverage is counted in dark hours. The hourly scores are reported beside the verdict.
+
+**Was the rule met? Yes.** C under maximum-random has a higher Heidke score than blended total cloud at c₀ = 0.1 and at c₀ = 0.2, on 2021 and 2023 pooled.
+
+## Method
+
+- **C:** the site model series (`calibration.site_model_series`, #134) with the `product` estimator. That is C above Paranal's GLO-30 height (2636.0 m; D121) in each of the four surrounding ERA5 cells, read from the Chile 2021, 2023 and 2025 pressure-level stores (23–11 UTC, 29 levels with cloud fraction), then blended in C with bilinear weights. The four cells' model grounds are 1040–2069 m, so the site is above all of them and no observer was clipped. Three overlap rules: maximum-random (the code's default, D6; the headline), random (the overlap check's winner, D123), and exponential-random at 2 km (informational).
+- **Total cloud:** ERA5's `tcc` from the point-fetch stores (K10a, #136) at the same four grid points, blended with the same weights. As a sensitivity, the nearest grid point alone (W070.50_S24.75).
+- **Clear:** a value ≤ c₀. Model hours are paired with flag hours on hh:00. A model Night's label uses its 00–08 UTC hours (D126 item 2). Dark means the Sun is below −18° at hh:00.
+- **Intervals:** blocks of 7 Nights within a year, 1,000 resamples, 5th–95th percentile, seed 142 (`experiments.bootstrap`, D68).
+
+## Coverage: dark hours, hours with a flag, hours scored, per year
+
+| Reference | Year | Dark hours | Covered | Share | Scored | Rows scored |
+|---|---|---|---|---|---|---|
+| Nightly label (headline) | 2021 | 3,381 | 1,817 | 53.7% | yes | 191 Nights |
+| | 2023 | 3,382 | 2,762 | 81.7% | yes | 297 Nights |
+| | 2025 | 3,381 | 0 | 0% | no | – |
+| Hourly reference | 2021 | 3,381 | 1,453 | 43.0% | **no** | – |
+| | 2023 | 3,382 | 1,702 | 50.3% | yes | 1,702 hours |
+| | 2025 | 3,381 | 0 | 0% | no | – |
+| Radiometer 1's flag | 2021 / 2023 / 2025 | | | 80.7% / 75.4% / 44.5% | yes / yes / no | 2,728 / 2,550 / – |
+| Radiometer 2's flag | 2021 / 2023 / 2025 | | | 9.1% / 87.3% / 49.5% | no / yes / no | – / 2,953 / – |
+| Radiometer 3's flag | 2021 / 2023 / 2025 | | | 10.4% / 74.9% / 51.6% | no / yes / yes | – / 2,534 / 1,745 |
+| Combined flag | 2021 / 2023 / 2025 | | | 83.8% / 87.0% / 80.6% | yes / yes / yes | 2,834 / 2,944 / 2,724 |
+
+For the nightly label, a year's coverage counts the dark hours of the Nights that have a label (D126 item 3). Every Night in the scored years had a model label (no hour missing), so no Night was dropped on the model side. 2021's hourly reference falls under half, so the hourly reference is scored on 2023 only.
+
+## The 2×2 tables and scores, pooled over the scored years
+
+Columns: both clear, false clear (model clear, flag cloudy), missed clear (model cloudy, flag clear), both cloudy. "Cloudy" is the number of flag-cloudy rows the score rests on.
+
+**Nightly label, 2021 + 2023, 488 Nights (173 cloudy):**
+
+| c₀ | Quantity | Both clear | False clear | Missed clear | Both cloudy | Hit rate | False-clear rate | Heidke |
+|---|---|---|---|---|---|---|---|---|
+| 0.1 | C, maximum-random | 289 | 85 | 26 | 88 | 0.917 | 0.491 | **0.462** |
+| 0.1 | C, random | 286 | 82 | 29 | 91 | 0.908 | 0.474 | 0.466 |
+| 0.1 | C, exp-random 2 km | 288 | 84 | 27 | 89 | 0.914 | 0.486 | 0.463 |
+| 0.1 | Total cloud, blended | 172 | 55 | 143 | 118 | 0.546 | 0.318 | **0.205** |
+| 0.1 | Total cloud, nearest point | 244 | 70 | 71 | 103 | 0.775 | 0.405 | 0.369 |
+| 0.2 | C, maximum-random | 296 | 97 | 19 | 76 | 0.940 | 0.561 | **0.422** |
+| 0.2 | C, random | 294 | 93 | 21 | 80 | 0.933 | 0.538 | 0.437 |
+| 0.2 | C, exp-random 2 km | 295 | 95 | 20 | 78 | 0.937 | 0.549 | 0.429 |
+| 0.2 | Total cloud, blended | 254 | 72 | 61 | 101 | 0.806 | 0.416 | **0.396** |
+| 0.2 | Total cloud, nearest point | 262 | 76 | 53 | 97 | 0.832 | 0.439 | 0.405 |
+
+**Hourly reference, 2023, 1,702 dark hours (233 cloudy):**
+
+| c₀ | Quantity | Both clear | False clear | Missed clear | Both cloudy | Hit rate | False-clear rate | Heidke |
+|---|---|---|---|---|---|---|---|---|
+| 0.1 | C, maximum-random | 1,366 | 137 | 103 | 96 | 0.930 | 0.588 | 0.364 |
+| 0.1 | Total cloud, blended | 1,125 | 119 | 344 | 114 | 0.766 | 0.511 | 0.181 |
+| 0.2 | C, maximum-random | 1,395 | 151 | 74 | 82 | 0.950 | 0.648 | 0.350 |
+| 0.2 | Total cloud, blended | 1,309 | 133 | 160 | 100 | 0.891 | 0.571 | 0.305 |
+
+The other rules and the nearest point on the hourly reference, and every radiometer's tables, are in the notebook and the JSON.
+
+**How the two differ.** Total cloud calls many Nights cloudy that the camera saw as clear (143 missed-clear Nights at c₀ = 0.1, against 26 for C). C calls many Nights clear that the camera saw as cloudy (false-clear rate 0.49 at c₀ = 0.1, against 0.32). So C is better at recognising clear Nights at the summit. Both miss a lot of the cloud the camera sees, and C misses more. See "What is uncertain".
+
+## The Heidke difference (C − total cloud) with its 90% interval
+
+Headline comparison (C under maximum-random against blended total cloud):
+
+| Reference | c₀ | Pooled | 2021 | 2023 |
+|---|---|---|---|---|
+| Nightly label | 0.1 | **+0.257 [+0.163, +0.348]** | +0.240 [+0.124, +0.353] | +0.282 [+0.168, +0.399] |
+| Nightly label | 0.2 | **+0.026 [−0.045, +0.097]** | −0.031 [−0.110, +0.052] | +0.066 [−0.029, +0.167] |
+| Hourly reference | 0.1 | +0.183 [+0.108, +0.273] | not scored | +0.183 [+0.108, +0.273] |
+| Hourly reference | 0.2 | +0.045 [−0.009, +0.118] | not scored | +0.045 [−0.009, +0.118] |
+
+Per year, the Heidke scores themselves differ a lot. On the nightly label, C scores 0.789 (2021) and 0.265 (2023) at c₀ = 0.1, and total cloud 0.549 and −0.017. At c₀ = 0.2, C scores 0.731 and 0.240, total cloud 0.762 and 0.173. So in 2021 total cloud is slightly ahead at c₀ = 0.2, and 2023 is the harder year for both. The 2021 Nights are the ones radiometer 1 stared at zenith long enough for Kerber et al.'s method (191 of 365), so they are not a random sample of 2021.
+
+## The switch rule on every sensitivity
+
+Each is judged on its own scored years pooled. All give **"beats"**:
+
+| Reference | C max-random vs total cloud blended | C random vs blended | C exp-random 2 km vs blended | C max-random vs nearest point |
+|---|---|---|---|---|
+| Nightly label | 0.462 / 0.205; 0.422 / 0.396 | 0.466 / 0.205; 0.437 / 0.396 | 0.463 / 0.205; 0.429 / 0.396 | 0.462 / 0.369; 0.422 / 0.405 |
+| Nightly, dark hours only | 0.454 / 0.205; 0.426 / 0.396 | 0.463 / 0.205; 0.441 / 0.396 | 0.456 / 0.205; 0.433 / 0.396 | 0.454 / 0.368; 0.426 / 0.405 |
+| Hourly reference (2023) | 0.364 / 0.181; 0.350 / 0.305 | 0.372 / 0.181; 0.359 / 0.305 | 0.361 / 0.181; 0.347 / 0.305 | 0.364 / 0.318; 0.350 / 0.310 |
+| Radiometer 1 (2021, 2023) | 0.534 / 0.341; 0.524 / 0.472 | 0.544 / 0.341; 0.540 / 0.472 | 0.540 / 0.341; 0.534 / 0.472 | 0.534 / 0.456; 0.524 / 0.461 |
+| Radiometer 2 (2023) | 0.547 / 0.282; 0.527 / 0.426 | 0.544 / 0.282; 0.547 / 0.426 | 0.544 / 0.282; 0.534 / 0.426 | 0.547 / 0.417; 0.527 / 0.430 |
+| Radiometer 3 (2023, 2025) | 0.495 / 0.297; 0.473 / 0.414 | 0.498 / 0.297; 0.492 / 0.414 | 0.501 / 0.297; 0.480 / 0.414 | 0.495 / 0.401; 0.473 / 0.404 |
+| Combined (2021, 2023, 2025) | 0.596 / 0.385; 0.589 / 0.525 | 0.605 / 0.385; 0.606 / 0.525 | 0.602 / 0.385; 0.599 / 0.525 | 0.596 / 0.501; 0.589 / 0.513 |
+
+Each cell gives the Heidke score of C, then of total cloud, at c₀ = 0.1, then at c₀ = 0.2. The per-radiometer and combined flags failed the 50–70% check (D122), so they are sensitivities only. Total cloud at the nearest grid point alone (W070.50_S24.75, model ground 1,040 m) scores better than the four-point blend, but still below C at both thresholds on every reference. Why the blend does worse was not examined.
+
+## C clear while total cloud is not (the case the method exists for)
+
+Headline quantities (C under maximum-random, blended total cloud):
+
+| Rows | c₀ | Rows with both values | C clear, total cloud not | Flag: clear | Flag: cloudy | Flag: none |
+|---|---|---|---|---|---|---|
+| Nights of 2021, 2023, 2025 (nightly label) | 0.1 | 1,095 | 368 (33.6%) | 117 | 30 | 221 |
+| | 0.2 | 1,095 | 192 (17.5%) | 42 | 25 | 125 |
+| Dark hours of 2021, 2023, 2025 (hourly reference) | 0.1 | 10,144 | 1,737 (17.1%) | 366 | 54 | 1,317 |
+| | 0.2 | 10,144 | 922 (9.1%) | 126 | 56 | 740 |
+| Dark hours of 2021, 2023, 2025 (radiometer 1's flag) | 0.1 | 10,144 | 1,737 (17.1%) | 999 | 152 | 586 |
+| | 0.2 | 10,144 | 922 (9.1%) | 419 | 136 | 367 |
+
+Where the flag has a label, it mostly agrees with C. At c₀ = 0.1, 117 of 147 such Nights (80%) and 999 of 1,151 such hours of radiometer 1 (87%) were clear. **The reverse never happened:** total cloud was never clear while C was not, at either threshold. That is what cloud above a summit at 2,636 m should do, since cloud lower down counts in total cloud and not in C.
+
+## Overlap rule: evidence for the final choice (D6, D123)
+
+Riley decides the final overlap rule after this experiment (D123). On every reference, random overlap scores slightly higher than maximum-random. The difference (maximum-random − random) on the nightly label is −0.005 [−0.025, +0.015] at c₀ = 0.1 and −0.015 [−0.035, +0.005] at c₀ = 0.2. On radiometer 1's flag it is −0.010 [−0.020, −0.000] and −0.016 [−0.033, −0.001], and on the combined flag −0.009 [−0.018, −0.000] and −0.017 [−0.031, −0.005]. Exponential-random at 2 km falls between the two. The differences are small (about 0.01–0.02 in Heidke). They point the same way as the overlap check, which picked random against ERA5's own total cloud (D123), but they are about ten times smaller than C's lead over total cloud. Nothing in the code changes here: the default stays maximum-random until Riley decides.
+
+## What is uncertain
+
+- **The reference is one radiometer, two years and half the Nights.** Kerber et al.'s method scored 191 Nights of 2021 and 297 of 2023 (radiometer 1 must stare at zenith for 5 minutes or more), and none of 2025. The scored Nights are not a random sample. The 2021 Nights in particular come from the parts of the year when radiometer 1 stared, and that year's scores (C 0.789, total cloud 0.549 at c₀ = 0.1) are far above 2023's (0.265 and −0.017).
+- **The c₀ = 0.2 result is narrow.** Pooled, C leads by 0.026 with an interval from −0.045 to +0.097, and total cloud leads in 2021 alone. The rule as fixed is met, but at that threshold the data can't tell the two apart with confidence.
+- **What the camera calls cloud.** Kerber et al.'s method sees "very cold and very thin, even sub-visual, cirrus clouds" in the zenith sky temperature (their abstract). ERA5's cloud fraction may count such cloud as a small fraction or not at all. This is the likely cause of the high false-clear rates of both quantities (0.49 for C at c₀ = 0.1). So the scores measure agreement with a very sensitive detector at one point overhead, not the photometric quality of a Night.
+- **A point against a cell.** The flag looks at the zenith above one platform. C and total cloud describe fractions of 31 km cells blended over four cells. Partial cloud elsewhere in a cell can make the model cloudy while the zenith is clear, and the reverse.
+- **A Night against an hour.** The headline compares one label per Night (00–08 UTC). A model Night is cloudy if any of its nine hours is above c₀, so one cloudy model hour decides it. The hourly reference covers only the Nights where the hourly flag and Kerber et al.'s label agree, a clear-leaning sample (73.6% of its even Nights are cloud-free, against 64.3% for the nightly label; `reports/cloud_flag_paranal.md`).
+- **The flag's own limits** (`docs/research/paranal-cloud-flag.md`, `reports/cloud_flag_paranal.md`):
+  - The paper's "about 60%" cloud-free Nights is a figure from its abstract for 2012–2014, with one radiometer.
+  - Our clear Nights come out smoother (lower α) than the paper's, for reasons not known.
+  - The hourly flag failed its own 50–70% check (77.4%), which is why it is a detail here.
+  - ESO's licence for ambient data is inferred from the archive-wide policy (CC BY 4.0), not stated for this table.
+- **Pressure levels.** C is built from 29 pressure levels and ERA5's total cloud from 137 model levels (D59 item 6; D123's residual). Part of C's lead could be that its levels miss some thin cloud, which would also explain its higher false-clear rate.
+- **One site.** Paranal sits well above its model cells (1,040–2,069 m), where cloud above a height should help most. Mauna Kea is deferred to the post-gate check with CFHT SkyProbe (D59 item 7).
+
+## Recommendation
+
+- **Keep cloud above a pixel's height for the clear-night count** (AGENTS.md's decision stands). The switch rule is met, and every sensitivity agrees. No question about the method goes to Riley.
+- **For the final overlap rule** (Riley's call, D6, D123): random overlap is the small but consistent winner here and in the overlap check. Changing the default is a separate decision, and this experiment changes nothing.
+- **Gate 1 note:** quote the c₀ = 0.2 interval and the 2021 split with the verdict. The good-night proposal (AGENTS.md phase 1 step 6) should treat c₀ = 0.1 as the better-supported threshold for the cloud condition.
+
+## Inputs and provenance
+
+- **Commit** `8c76733af0105ddb177c8b57fdcc65929207977a` (clean). **Settings hash** `138f68b5144aa41576f470e466da4089bd622ae800deab0e06343fae396f6e02` (`cloudobs.experiment_settings()`). Run on CT 350 on 2026-12-14 at 13:51 UTC, 181 s, one process.
+- **Software:** Python 3.13.15, astroseeing 0.1.0, numpy 2.5.3, scipy 1.18.1, xarray 2026.7.0, zarr 3.4.0, numcodecs 0.16.5, eccodes 2.48.0 (library 2.49.0), cfgrib 0.9.15.1, skyfield 1.54.
+- **Pressure-level stores** (`era5/pl/chile/`, manifest ingest ids): 2021-01 to 2021-12 ids 75–86 (requests 255–266); 2023-01 to 2023-12 ids 99–110 (requests 279–290); 2025-01 to 2025-12 ids 123–134 (requests 303–314). **Static store** `era5/static/chile/2023-01-01.zarr`, ingest id 70 (request 250). Each store's content SHA-256 equals the manifest's; the hashes are in `reports/exp_cloud_obs.json` (`input_records.gridded`).
+- **Total-cloud point stores** (`era5/sl_timeseries/chile/<point>/tcc_20210101-20251231.zarr`, manifest `ts_stores` ids; content SHA-256 equal to the manifest's):
+  - W070.50_S24.50: id 57, `8d9509c6331ae354881e0da21c59f0df90a1c26122cefc083ceb57550687e393`
+  - W070.25_S24.50: id 59, `50fd7f8c7fc39568a49ef3a128501c2008d77fe529cd2f856e0d7a75b740422f`
+  - W070.50_S24.75: id 10, `75e9c523a923c64996bddd6174db470b1ea568fc5c8170cb5a80defc2b2d0d9c`
+  - W070.25_S24.75: id 58, `659872607024744dba19443375750637a8217b5fb5840d930b923954ccbd1842`
+- **Flag stores** (`validation/cloud-flag/`, written by K10c; not manifest rows, and their own provenance names the ESO inputs' manifest ids):
+  - nightly `paranal-lhatpro-irt-1_dfa-nights_2021-2023-2025_v1.zarr`, `3139d2d51142e6fec74a66dff7f571bf1ddf37bcbd79c900033571f3004ea24a`
+  - hourly `paranal-lhatpro_2021-2023-2025_v1.zarr`, `bf9844730688bdbbda8e3cb7e9971640a7b5a8651b65f39203c8ed36819bca0b`
+  - both written at commit `b1a68c8` (marked dirty for report edits; D122d), config hash `cdbadfe5…`
+- **Site height:** `configs/site_heights.yaml`, `haslebacher2022/paranal`, 2636.0247 m from GLO-30 tile `Copernicus_DSM_COG_10_S25_00_W071_00_DEM`.
+- **QC counts** (per year and rule, in the JSON): no cloud fraction outside [0, 1], no non-finite level, no observer clipped. Levels below a cell's model ground were masked and counted (about 129,500 of 550,420 level-cell-hours a year, 29 levels × 4 cells × each stored hour; the two western cells' model ground is near 1,050 m).
+- **Credit:** contains modified Copernicus Climate Change Service information (ERA5, CC BY 4.0). Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. ESO ambient data, CC BY 4.0 (D28).
+
+**Golden results:** 235 informational results in `tests/golden/exp_cloud_obs.json`. A second run from the clean commit reproduced the file byte for byte, and `tests/test_experiment_cloudobs.py::test_the_golden_file_recomputes_from_the_nas_stores` (`data`, `slow`) recomputes it.
