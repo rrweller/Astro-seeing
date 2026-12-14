@@ -27,7 +27,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 - `K9d` · **blocked** · CT · Osborn & Sarazin at Paranal: the agreed emulation · [#112](https://github.com/rrweller/Astro-seeing/issues/112)
 
 
-- `K10c` · **in-progress** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag · [#138](https://github.com/rrweller/Astro-seeing/issues/138)
+- `K10c` · **review** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag · [#138](https://github.com/rrweller/Astro-seeing/issues/138) · PR [#202](https://github.com/rrweller/Astro-seeing/pull/202)
 
 - `K10f` · **blocked** · CT · Experiment: terrain-aware versus cell-average seeing · [#141](https://github.com/rrweller/Astro-seeing/issues/141)
 
@@ -108,7 +108,7 @@ flowchart LR
   %% ---
   class K9d blocked
   %% ---
-  class K10c inprogress
+  class K10c review
   %% ---
   class K10f blocked
   %% ---
