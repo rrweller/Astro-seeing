@@ -2428,3 +2428,50 @@ Decisions made before this log existed are in AGENTS.md "Decisions already made
   10. **Two small changes to shared code:** `SunTable.build` calls Skyfield a year of samples at a time, because one call for 2002–2025 took over 13 GB on the CT (the first run was stopped); every sample is computed on its own, so the table is identical (a test checks it). And `thin_site_series` returns each thinned field's counts (`field_counts`), so a NaN only in C is counted too; the notebook sends the per-thinning log lines to `logs/exp_cadence.log`, and the report gives the totals from the counts (`cloud_fill_counts` in the JSON).
 - **Review (2026-12-11):** `mattpocock-skills:code-review` (standards and spec, two independent agents) before the PR. Fixed: property tests (the rule's two limits, nights-a-year linearity, fill kinds tally to counts; the first found a division by zero for an hourly count of 5e-324, now an unbounded ratio); C's own fill counts; dropped evenings logged; repeated comparison lookups (`comparison_result`); the clear-night fraction and the deciding case in the golden results; the Tibet/Timau points marked in the band figure; the edge-fill table's wording. Answered in the report rather than changed: the nested dicts of results (as JSON-ready as the overlap check's summaries), and Tibet's and Timau's identical counts at both c₀ (kept as cases so every site has the same 32).
 - **Who:** agent (provisional), within ticket #140, spec #128 and D59 item 3.
+
+## 2026-12-10 to 2026-12-14 — CT sessions: the Paranal cloud flag (roadmap K10c, ticket #138)
+
+### D122. The hourly cloud flag from ESO's averaged LHATPRO rows: the clear-sky baseline, the thresholds, the hours left out, and combining the radiometers (ticket #138; follows D28, D59 item 7, D69 item 2, D116)
+- **Context:** #138 builds the observations the cloud experiment (K10g) is scored against: a clear/cloudy/no-data label per hour at Paranal for 2021, 2023 and 2025 from ESO's block-averaged zenith sky temperature (D69 item 2). Thresholds come from the data's own structure on odd-numbered Nights; the 50–70% check runs on even-numbered Nights. No model cloud value is looked at.
+- **Evidence:** ESO's archive forms and help page, Kerber, Querel & Hanuschik (2014), Ahn et al. (2015), Kelsey et al. (2022) (`docs/research/paranal-cloud-flag.md`); the 108 monthly files on the NAS (`reports/cloud_flag_paranal.md`).
+- **Choice (agent; fixed and committed before the even-Night check ran):**
+  1. **Clear-sky baseline per radiometer and year:** `T_clear = a_N + b·w` (°C; w the rows' precipitable water vapour, mm). One slope b per radiometer-year; an offset a_N per Night from the odd-Night night rows within ±7 Nights (at least 50 rows): the half-sample mode of `T − b·w`, refined by the mean within 2 scatters. The clear scatter σ is taken from rows *below* the line only, so clouds can't widen it. A local offset is needed because the radiometers' clear level steps by up to 25 °C within a year (radiometer 1, 2021) and drifts with the season beyond what water vapour explains.
+  2. **Per hour** (rows whose mid-time, start + half the integration time, lies in [hh−0:30, hh+0:30), the calibration's window): no label under 2 rows; cloudy if the median excess over the baseline is above **3σ**, or, with at least 3 rows, if the excesses' SD is above the median + **3 robust SDs** of log10 of the clear-level hours' SDs (clear spreads are near log-normal); clear otherwise.
+  3. **Left out, each counted:** hours with the Sun at or above −12° at hh:00; hours of **suspect Nights** (no offset, or a window scatter over 2× the year's σ: the clear sky isn't defined there, e.g. radiometer 1 in August–October 2023); rows with no sky temperature, no water vapour, no integration time, integration over an hour, or an elevation given and not 90°. Negative liquid water paths are kept as ESO wrote them.
+  4. **Liquid water as a second signal:** cloudy above the median + 3 robust SDs of the hourly liquid water path of the flag's clear odd-Night hours; reported as a disagreement rate on even Nights, never used to label.
+  5. **Radiometers combined:** a label where every radiometer with one agrees or only one has one; hours where they disagree get none and are counted.
+  6. **Check:** the share of even-numbered Nights with no cloudy hour in 00–08 UTC among those with at least half of those 9 hours labelled; the level threshold moved by ±1 and ±2 °C for the sensitivity.
+- **Outcome (2026-12-10):** the check **failed**: 77.4% (362 of 468 even Nights), outside 50–70%. No store was written, and the question went to Riley (D122c).
+- **Who:** agent, within ticket #138 and D69 item 2.
+
+### D122a. The once-a-second table: radiometer 1 only, zenith rows by an elevation range, one request per Night (follows D122c's first answer; D116)
+- **Context:** Riley approved the fallback of D69 item 2 on 2026-12-11: fetch `lhatpro_irt_paranal` (once-a-second, every pointing), night zenith rows only, and run Kerber et al.'s method.
+- **Choice (agent):**
+  1. **Radiometer 1 only.** Radiometers 2 and 3 stop at zenith for about 70 s every 20 min (seen on 2023-06-15), too short for the method's 60–300 s boxes.
+  2. **Zenith by range:** the form's "Telescope Elevation" field takes ESO's `lo..hi` range; `89.5..90` is sent and every returned row is checked to lie in it (the fetcher's qualifier now accepts a range, D116's refusal rule unchanged). ESO caps elevation at 90.0 (help page).
+  3. **One request per Night**, 22:00–11:00 UTC (every dark hour in every season), the Nights whose evening runs from 31 December of the year before to 30 December, so every 00–08 UTC hour of 2021, 2023 and 2025 is covered. Anonymous, generic client name, written once under `/data/astro/validation/eso-asm/paranal-lhatpro-irt-1/`, recorded in the manifest (purpose `k10c`). 1095 Nights, 650 MB, every request first time.
+- **Who:** agent, within Riley's approval.
+
+### D122b. Kerber et al.'s detrended fluctuation analysis as the paper reads it (follows D122a)
+- **Context:** Kerber et al. (2014) call a Night (00:00–08:00 UT) cloud-free when the DFA slope α over 60–300 s is below 0.10. They don't say whether the samples are integrated first, how scan gaps are handled, or how many boxes are needed.
+- **Choice (agent):**
+  1. **No integration:** lines are fitted to the samples themselves. Only this reading matches the paper's "for Gaussian white noise, α = 0" and α = 0.5 for a random walk, and its clear-Night peak near 0.05 (Peng et al.'s textbook DFA gives white noise 0.5, where a 0.10 threshold would make no sense). Tests check both values.
+  2. **Runs and boxes:** a run of samples ends at a gap over 15 s; boxes of n s are laid from each run's start and only boxes ending inside their run count; every scale reads the same runs (those at least 300 s long), so short runs can't tilt the slope.
+  3. **Scales** 60, 75, 95, 120, 150, 190, 240, 300 s (even in log n); **no α** with fewer than 12 boxes at any scale (an hour of 300 s boxes), following "it is not possible to use 5 minutes of data and characterize the sky" (§3.5).
+  4. **Clear** if α < 0.10 (§3.5's strict form; §5 writes ≤, and no Night sits on 0.10 exactly).
+- **Outcome (2026-12-11):** α for 488 of the 1095 Nights (no 2025 Night: radiometer 1 rarely stares 5 minutes at zenith that year); 64.5% clear (even Nights 64.3%, 235 Nights); upper percentiles match the paper's Table 1, lower ones are lower (clear Nights smoother than in 2012–2014). On the 389 Nights both score, radiometer 1's hourly flag and DFA agree on 96%; DFA calls only 30% of the Nights the hourly flag can't score cloud-free, so the flag's 77% comes from the Nights it skips, not from wrong labels.
+- **Who:** agent, within Riley's approval.
+
+### D122c. The questions to Riley and his answers (2026-12-10 to 2026-12-14)
+- 2026-12-10, after D122's check failed: options (1) fetch the once-a-second table and run the paper's method, (2) accept 77% and widen the check, (3) lower the threshold 2 °C. **Riley, 2026-12-11: option 1** (D122a, D122b).
+- 2026-12-11, after D122b: which reference should K10g use? Options (1) Kerber's nightly label as the main reference, plus the hourly flag on the Nights where the two agree; (2) the hourly flag at 77%; (3) rework the hourly flag after seeing the check (forbidden without his explicit OK). **Riley, 2026-12-14: option 1** (D122d).
+- **Who:** Riley.
+
+### D122d. The reference K10g scores against (Riley's option 1)
+- **Choice (Riley chose the option; agent the details):**
+  1. **Main reference: Kerber et al.'s nightly label** (radiometer 1, D122b): clear, cloudy, or none without an α. Its check on even Nights (50–70%) gates the stores; the hourly flag's own failed check is reported, not gating.
+  2. **Hourly reference: radiometer 1's hourly flag, not the combined one.** It is the same instrument as the DFA, agrees with it more (96% against 85% for the combined flag, whose disagreement rule drops cloudy hours), and keeps as many agreeing Nights (375 against 374 on the 2026-12-11 run).
+  3. **Kept hours:** only the 00–08 UTC hours (the window both methods judge) of Nights where the flag's Night status (D122 item 6) equals the DFA label; every other hour is no data. Each Night's reason (agree, disagree, no α, flag under half labelled) is stored and counted.
+  4. **The years:** 2021 and 2023 only; 2025 has no DFA Night, so no reference. The hourly per-radiometer and combined flags of all three years stay in the store for reference, labelled as not the reference.
+  5. **Stores, written once under `/data/astro/validation/cloud-flag/`:** the hourly store (per-radiometer and combined flags, their statistics, and `reference_label`) and a nightly store (α, label, samples, 300 s box count, reason), both with provenance and ESO's credit (CC BY 4.0, D28).
+- **Who:** Riley (the option), agent (the details), 2026-12-14.

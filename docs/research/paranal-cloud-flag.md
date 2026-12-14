@@ -40,7 +40,7 @@ Can ESO's public LHATPRO archive give an hourly clear/cloudy label at Paranal fo
 ### ESO observing-conditions pages
 
 - ASM instruments (https://www.eso.org/sci/facilities/paranal/astroclimate/asm-instruments.html, loaded): ESO's own transparency estimate uses "statistical analysis of the variability in the IR temperature of the sky, measured at 13 pointing directions … in periods of 30 minutes". That product isn't in the public archive.
-- Sky transparency (https://www.eso.org/sci/facilities/paranal/astroclimate/Obsconditions.html, loaded): "The long-term (2014-2024) of the Photometric + Clear fraction at the Paranal Observatory is 77%." "Clear" there allows transparency variations up to 10% and is judged visually and from standard stars. It is a time fraction, not a share of whole cloud-free Nights.
+- Sky transparency (https://www.eso.org/sci/facilities/paranal/astroclimate/Obsconditions.html, loaded again 2026-12-14; the page was updated on 13.12.26): "The long-term (2014-2026) of the Photometric + Clear fraction at the Paranal Observatory is 76%." (On 2026-12-11 it read "(2014-2024) … 77%".) Its definition: "Clear: no visible clouds above 30 degrees from horizon, transparency variations across the sky less than 10%". "Clear" there allows transparency variations up to 10% and is judged visually and from standard stars. It is a time fraction, not a share of whole cloud-free Nights.
 
 ### Clear-sky IR level against water vapour (other sites)
 

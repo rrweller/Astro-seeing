@@ -357,3 +357,85 @@ def test_the_envelope_ignores_a_block_of_rows_off_their_calibration():
     assert env.a == pytest.approx(-100.0, abs=0.2)
     assert env.b == pytest.approx(2.3, abs=0.05)
     assert env.sigma == pytest.approx(1.0, abs=0.1)
+
+
+# Riley's option 1 (2026-12-14, #138, D122d): Kerber et al.'s nightly label is the main
+# reference; the hourly flag is kept only on Nights where it agrees with that label.
+
+
+def _night_hours(evening_day, labs):
+    """Hours 00-08 UTC of the morning after the evening 2023-06-<evening_day>."""
+    day = np.datetime64(f"2023-06-{evening_day:02d}", "D") + np.timedelta64(1, "D")
+    hours = day.astype("datetime64[s]") + np.arange(len(labs)) * H
+    return hours, np.array(labs, np.int8)
+
+
+def test_a_nights_dfa_label_is_clear_below_alpha_010_and_absent_without_alpha():
+    from astroseeing.experiments.dfa import night_label
+
+    assert night_label(0.05) == CLEAR
+    assert night_label(0.0999) == CLEAR
+    assert night_label(0.10) == CLOUDY  # the paper's "alpha < 0.10" (§3.5)
+    assert night_label(0.6) == CLOUDY
+    assert night_label(None) == NO_DATA
+
+
+def test_the_hourly_reference_keeps_only_nights_where_flag_and_dfa_agree():
+    from astroseeing.experiments.cloudflag import (
+        REF_AGREE,
+        REF_DISAGREE,
+        REF_FLAG_UNDER_HALF,
+        REF_NO_DFA,
+        reference_hours,
+    )
+
+    c, k, n = CLEAR, CLOUDY, NO_DATA
+    parts = [
+        _night_hours(16, [c] * 9),  # flag clear, DFA clear: kept
+        _night_hours(17, [c, c, k, c, c, c, n, c, c]),  # flag cloudy, DFA cloudy: kept
+        _night_hours(18, [c] * 9),  # flag clear, DFA cloudy: dropped
+        _night_hours(19, [c] * 9),  # no DFA label: dropped
+        _night_hours(20, [c, c, c, c, n, n, n, n, n]),  # under half labelled: dropped
+    ]
+    # An evening hour (23 UTC, outside 00-08) of the agreeing Night of the 16th: dropped,
+    # since the two methods were compared on 00-08 UTC only.
+    late = np.array([np.datetime64("2023-06-16T23:00", "s")])
+    hours = np.concatenate([p[0] for p in parts] + [late])
+    labels = np.concatenate([p[1] for p in parts] + [np.array([c], np.int8)])
+    ev = np.datetime64
+    dfa = {
+        ev("2023-06-16"): c,
+        ev("2023-06-17"): k,
+        ev("2023-06-18"): k,
+        ev("2023-06-20"): c,
+    }
+    ref, status = reference_hours(hours, labels, dfa, lon_deg=-70.40)
+    np.testing.assert_array_equal(ref[:9], [c] * 9)
+    np.testing.assert_array_equal(ref[9:18], [c, c, k, c, c, c, n, c, c])
+    assert (ref[18:] == NO_DATA).all()
+    assert status == {
+        ev("2023-06-16"): REF_AGREE,
+        ev("2023-06-17"): REF_AGREE,
+        ev("2023-06-18"): REF_DISAGREE,
+        ev("2023-06-19"): REF_NO_DFA,
+        ev("2023-06-20"): REF_FLAG_UNDER_HALF,
+    }
+
+
+def test_the_nightly_check_counts_labelled_nights_of_one_parity():
+    from astroseeing.experiments.cloudflag import nightly_check
+
+    ev = np.datetime64
+    labels = {
+        ev("2023-06-16"): CLEAR,
+        ev("2023-06-18"): CLEAR,
+        ev("2023-06-20"): CLOUDY,
+        ev("2023-06-22"): NO_DATA,  # no alpha: left out, counted
+        ev("2023-06-17"): CLOUDY,  # odd: not in the even check
+    }
+    even = nightly_check(labels, parity="even")
+    assert (even.nights, even.clear_nights, even.under_half) == (3, 2, 1)
+    odd = nightly_check(labels, parity="odd")
+    assert (odd.nights, odd.clear_nights, odd.under_half) == (1, 0, 0)
+    with pytest.raises(ValueError):
+        nightly_check(labels, parity="all")

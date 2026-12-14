@@ -444,6 +444,60 @@ def night_check(
     return CheckResult(nights, clear, len(picked) - nights)
 
 
+def nightly_check(labels: dict, parity: str = "even") -> CheckResult:
+    """The check on one label per Night (Kerber et al.'s, ``dfa.night_label``): the
+    share of Nights of ``parity`` labelled ``CLEAR`` among those with a label; Nights of
+    that parity without one are counted in ``under_half``."""
+    if parity not in ("even", "odd"):
+        raise ValueError(f"parity is 'even' or 'odd', got {parity!r}")
+    picked = [
+        int(v) for n, v in labels.items() if bool(odd_night(np.array([n]))[0]) == (parity == "odd")
+    ]
+    labelled = [v for v in picked if v != NO_DATA]
+    clear = sum(v == CLEAR for v in labelled)
+    return CheckResult(len(labelled), clear, len(picked) - len(labelled))
+
+
+#: Option 1 (Riley, 2026-12-14; D122d): why a Night's hours are or aren't in the hourly
+#: reference.
+REF_AGREE = "agree"  # the flag's Night status and Kerber et al.'s label agree: kept
+REF_DISAGREE = "disagree"  # they differ: dropped
+REF_NO_DFA = "no_dfa"  # Kerber et al.'s method has no alpha for the Night: dropped
+REF_FLAG_UNDER_HALF = "flag_under_half"  # under half the check hours labelled: dropped
+
+
+def reference_hours(
+    hours: np.ndarray,
+    labels: np.ndarray,
+    night_labels: dict,
+    lon_deg: float,
+    utc_hours: tuple[int, ...] = CHECK_UTC_HOURS,
+) -> tuple[np.ndarray, dict]:
+    """The hourly reference (option 1): ``labels`` kept at the ``utc_hours`` of Nights
+    where the flag's status (``night_status``) agrees with the Night's label in
+    ``night_labels`` (evening -> ``CLEAR``/``CLOUDY``/``NO_DATA``), ``NO_DATA``
+    everywhere else; and each Night's reason (``REF_*``). Hours outside ``utc_hours``
+    are dropped because the two methods are compared on those hours only."""
+    hours = np.asarray(hours, "datetime64[s]")
+    labels = np.asarray(labels, np.int8)
+    status = night_status(hours, labels, lon_deg, utc_hours)
+    reason: dict = {}
+    for night, flag_clear in status.items():
+        dfa = night_labels.get(night, NO_DATA)
+        if dfa == NO_DATA:
+            reason[night] = REF_NO_DFA
+        elif flag_clear is None:
+            reason[night] = REF_FLAG_UNDER_HALF
+        elif flag_clear == (dfa == CLEAR):
+            reason[night] = REF_AGREE
+        else:
+            reason[night] = REF_DISAGREE
+    hh = (hours.astype("datetime64[h]") - hours.astype("datetime64[D]")).astype(np.int64)
+    agreed = np.array([n for n, r in reason.items() if r == REF_AGREE], "datetime64[D]")
+    keep = np.isin(hh, utc_hours) & np.isin(evening_of(hours, lon_deg), agreed)
+    return np.where(keep, labels, NO_DATA).astype(np.int8), reason
+
+
 def rows_from_eso(rows) -> tuple[Rows, dict[str, int]]:
     """The usable rows of one radiometer's parsed ESO answer (``download.eso.EsoRows``),
     with mid-times, and a count for every row left out (step 3; D116's columns).

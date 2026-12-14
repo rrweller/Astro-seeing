@@ -271,18 +271,98 @@ def run(
         }
         r1_all = np.concatenate([r1[y] for y in YEARS])
         summary["dfa"] = _dfa_summary(dfa_nights, all_hours, all_label, r1_all)
+        reference = _reference(dfa_nights, all_hours, r1_all)
+        summary["reference"] = reference["summary"]
     out.write_text(json.dumps(summary, indent=1, default=float))
     log.info("check (even Nights, combined): %s", check["combined_even"])
     if figures is not None:
         _figures(figures, flags, rows_by, hours_by_year, combined, check)
     if write_store:
-        if not check["passed"]:
-            log.error("check outside %s: no store written (D69 item 2: Riley decides)", CHECK_BAND)
+        # Riley's option 1 (2026-12-14, #138, D122d): the main reference is Kerber et
+        # al.'s nightly label, so its check gates the store; the hourly flag's own check
+        # (failed, 77%) is reported, not gating.
+        if not dfa:
+            log.error("--write-store needs --dfa: the stores hold Kerber et al.'s labels")
+            return 1
+        if not summary["reference"]["nightly_check_even"]["passed"]:
+            log.error("nightly check outside %s: no store written (Riley decides)", CHECK_BAND)
             return 1
         _write_store(
-            flags, hours_by_year, all_hours, all_label, all_reason, summary, manifest, dfa_nights
+            flags,
+            hours_by_year,
+            all_hours,
+            all_label,
+            all_reason,
+            summary,
+            manifest,
+            dfa_nights,
+            reference,
         )
     return 0
+
+
+#: Kerber et al.'s alpha limit moved for the nightly check's sensitivity (theirs: 0.10).
+ALPHA_SHIFTS = (0.05, 0.075, 0.10, 0.15, 0.20)
+#: Night reasons as stored (nightly store's ``reference_reason``).
+REASON_CODES = {
+    "outside": 0,  # no check hour of the Night in the flag's hours
+    cf.REF_AGREE: 1,
+    cf.REF_DISAGREE: 2,
+    cf.REF_NO_DFA: 3,
+    cf.REF_FLAG_UNDER_HALF: 4,
+}
+
+
+def _nightly(r: cf.CheckResult) -> dict:
+    return {
+        "nights": r.nights,
+        "clear_nights": r.clear_nights,
+        "no_alpha": r.under_half,
+        "share": r.share,
+        "passed": r.share is not None and CHECK_BAND[0] <= r.share <= CHECK_BAND[1],
+    }
+
+
+def _reference(dfa_nights: dict, all_hours, r1_all) -> dict:
+    """Option 1 (D122d): Kerber et al.'s label per Night, its check on even Nights (with
+    the alpha limit moved), and the hourly reference: radiometer 1's flag at 00-08 UTC
+    of the Nights where its status agrees with that label."""
+    from astroseeing.experiments.dfa import night_label
+
+    labels = {n: night_label(v["alpha"]) for n, v in dfa_nights.items()}
+    ref, reason = cf.reference_hours(all_hours, r1_all, labels, LON)
+    morning_year = {n: (n + np.timedelta64(1, "D")).astype(object).year for n in labels}
+    out: dict = {
+        "hourly_flag": "radiometer 1",
+        "nightly_check_even": _nightly(cf.nightly_check(labels, "even")),
+        "nightly_check_odd": _nightly(cf.nightly_check(labels, "odd")),
+        "nightly_check_even_by_year": {
+            str(y): _nightly(
+                cf.nightly_check({n: v for n, v in labels.items() if morning_year[n] == y})
+            )
+            for y in YEARS
+        },
+        "nightly_check_even_alpha_limit": {},
+        "night_reasons": {r: sum(v == r for v in reason.values()) for r in REASON_CODES},
+        "night_reasons_even": {
+            r: sum(v == r for n, v in reason.items() if not cf.odd_night(np.array([n]))[0])
+            for r in REASON_CODES
+        },
+        "hours": {
+            "clear": int((ref == cf.CLEAR).sum()),
+            "cloudy": int((ref == cf.CLOUDY).sum()),
+        },
+        "hourly_reference_check_even": _check(all_hours, ref),
+    }
+    for limit in ALPHA_SHIFTS:
+        moved = {
+            n: cf.NO_DATA if v["alpha"] is None else (cf.CLEAR if v["alpha"] < limit else cf.CLOUDY)
+            for n, v in dfa_nights.items()
+        }
+        out["nightly_check_even_alpha_limit"][f"{limit:.3f}"] = _nightly(
+            cf.nightly_check(moved, "even")
+        )
+    return {"summary": out, "labels": labels, "hourly": ref, "reason": reason}
 
 
 IRT_TABLE = "paranal-lhatpro-irt-1"
@@ -389,15 +469,18 @@ def _dfa_summary(dfa_nights: dict, hours, combined, r1) -> dict:
 
 
 def _write_store(
-    flags, hours_by_year, all_hours, all_label, all_reason, summary, manifest, dfa_nights=None
+    flags, hours_by_year, all_hours, all_label, all_reason, summary, manifest, dfa_nights, reference
 ) -> None:
     from astroseeing.ingest.store import Prepared, write_store_atomic
     from astroseeing.paths import Paths
     from astroseeing.provenance import provenance
     from astroseeing.qc import QCCounts
 
-    n = all_hours.size
-    data: dict[str, np.ndarray] = {"label": all_label, "combine_reason": all_reason}
+    data: dict[str, np.ndarray] = {
+        "label": all_label,
+        "combine_reason": all_reason,
+        "reference_label": reference["hourly"],
+    }
     for r in RADIOMETERS:
         cols = {
             "label": [],
@@ -478,16 +561,67 @@ def _write_store(
             manifest_ids={"eso_inputs": summary["inputs"], "manifest_copy_sha256": sha},
         ),
     }
-    final = Paths.from_env().data_root / "validation" / "cloud-flag" / STORE_NAME
-    res = write_store_atomic(final, prep, attrs)
-    log.info(
-        "store %s (sha %s, existed: %s, %d hours)", res.path, res.content_sha256, res.existed, n
+    attrs["reference_label"] = (
+        "Riley's option 1 (2026-12-14, #138, D122d): radiometer 1's label at 00-08 UTC of "
+        "the Nights where its status agrees with Kerber et al.'s nightly label; -1 elsewhere. "
+        "The main reference is the nightly store " + NIGHT_STORE_NAME
     )
-    print(
-        json.dumps(
-            {"store": str(res.path), "content_sha256": res.content_sha256, "existed": res.existed}
+    attrs["reference"] = summary["reference"]
+    folder = Paths.from_env().data_root / "validation" / "cloud-flag"
+    results = [write_store_atomic(folder / STORE_NAME, prep, attrs)]
+    results.append(
+        write_store_atomic(
+            folder / NIGHT_STORE_NAME,
+            _night_prepared(dfa_nights, reference),
+            {
+                **{k: attrs[k] for k in ("credit", "licence", "provenance", "labels")},
+                "title": "Paranal nightly cloud label: Kerber et al. (2014)'s DFA, LHATPRO 1",
+                "night": "evening date of the Night (00:00 UTC of it), seconds since 1970",
+                "method": "alpha over 00:00-08:00 UTC of radiometer 1's once-a-second "
+                "zenith rows; clear if alpha < 0.10 (docs/research/paranal-cloud-flag.md; D122)",
+                "reference_reason": REASON_CODES,
+                "hourly_store": STORE_NAME,
+                "reference": summary["reference"],
+            },
         )
     )
+    for res in results:
+        log.info(
+            "store %s (sha %s, existed: %s)", res.path, res.content_sha256, res.already_present
+        )
+        print(
+            json.dumps(
+                {
+                    "store": str(res.path),
+                    "content_sha256": res.content_sha256,
+                    "existed": res.already_present,
+                }
+            )
+        )
+
+
+NIGHT_STORE_NAME = "paranal-lhatpro-irt-1_dfa-nights_2021-2023-2025_v1.zarr"
+
+
+def _night_prepared(dfa_nights: dict, reference: dict):
+    from astroseeing.ingest.store import Prepared
+    from astroseeing.qc import QCCounts
+
+    nights = np.array(sorted(dfa_nights), "datetime64[D]")
+    alpha = np.array(
+        [np.nan if dfa_nights[n]["alpha"] is None else dfa_nights[n]["alpha"] for n in nights]
+    )
+    data = {
+        "alpha": alpha,
+        "label": np.array([reference["labels"][n] for n in nights], np.int8),
+        "samples": np.array([dfa_nights[n]["samples"] for n in nights], np.int32),
+        "boxes_300s": np.array([dfa_nights[n]["boxes_300s"] for n in nights], np.int32),
+        "reference_reason": np.array(
+            [REASON_CODES[reference["reason"].get(n, "outside")] for n in nights], np.int8
+        ),
+    }
+    coords = {"night": (("night",), nights.astype("datetime64[s]").astype(np.int64))}
+    return Prepared(dims=("night",), coords=coords, data=data, qc=QCCounts())
 
 
 def _figures(fig_dir: Path, flags, rows_by, hours_by_year, combined, check) -> None:

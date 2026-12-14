@@ -150,6 +150,7 @@ URL: https://www.eso.org/sci/facilities/paranal/astroclimate/Obsconditions.html.
 - "The sky transparency is assessed at various times per night, both visually and by observations of photometric standard stars with the Omegacam instrument (VST) or FORS2 (UT1)."
 - "Photometric: no visible clouds above 30 degrees from horizon, transparency variations across the sky less than +- 2%"; "Clear: no visible clouds above 30 degrees from horizon, transparency variations across the sky less than 10%"; "Thin clouds: thin cirrus with transparency variations >10%".
 - "The long-term (2014-2024) of the Photometric + Clear fraction at the Paranal Observatory is 77%. And the usable time fraction is 90%. The long-term average of the fraction of clear skies is 75% for the winter semester April-September, and 80% for the summer semester October-March."
+- Loaded again 2026-12-14 (page updated 13.12.26): "The long-term (2014-2026) of the Photometric + Clear fraction at the Paranal Observatory is 76%. And the usable time fraction is 90%."
 
 Relevance: an independent ESO climatology to sanity-check our clear-hour fraction. Its definitions differ from the 2014 classes in §1.
 

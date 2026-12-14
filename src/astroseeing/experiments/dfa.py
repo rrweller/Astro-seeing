@@ -31,6 +31,8 @@ from itertools import pairwise
 
 import numpy as np
 
+from astroseeing.experiments.cloudflag import CLEAR, CLOUDY, NO_DATA
+
 #: Box lengths (s): 60-300 s, the paper's fit range, evenly spaced in log n.
 KERBER_SCALES_S = (60, 75, 95, 120, 150, 190, 240, 300)
 #: A run of samples ends at a gap longer than this (s).
@@ -103,3 +105,11 @@ def dfa_alpha(
         return DfaResult(None, values_f, boxes)
     slope = np.polyfit(np.log10(list(scales)), np.log10([values_f[n] for n in scales]), 1)[0]
     return DfaResult(float(slope), values_f, boxes)
+
+
+def night_label(alpha: float | None) -> np.int8:
+    """A Night's label from its alpha: ``CLEAR`` below ``ALPHA_CLEAR`` (the paper's
+    "α < 0.10", §3.5), ``CLOUDY`` otherwise, ``NO_DATA`` without an alpha."""
+    if alpha is None:
+        return NO_DATA
+    return CLEAR if alpha < ALPHA_CLEAR else CLOUDY
