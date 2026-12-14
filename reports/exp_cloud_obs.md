@@ -20,7 +20,7 @@ Notebook: `notebooks/exp_cloud_obs.ipynb`. Every number: `reports/exp_cloud_obs.
 - **C:** the site model series (`calibration.site_model_series`, #134) with the `product` estimator. That is C above Paranal's GLO-30 height (2636.0 m; D121) in each of the four surrounding ERA5 cells, read from the Chile 2021, 2023 and 2025 pressure-level stores (23–11 UTC, 29 levels with cloud fraction), then blended in C with bilinear weights. The four cells' model grounds are 1040–2069 m, so the site is above all of them and no observer was clipped. Three overlap rules: maximum-random (the code's default, D6; the headline), random (the overlap check's winner, D123), and exponential-random at 2 km (informational).
 - **Total cloud:** ERA5's `tcc` from the point-fetch stores (K10a, #136) at the same four grid points, blended with the same weights. As a sensitivity, the nearest grid point alone (W070.50_S24.75).
 - **Clear:** a value ≤ c₀. Model hours are paired with flag hours on hh:00. A model Night's label uses its 00–08 UTC hours (D126 item 2). Dark means the Sun is below −18° at hh:00.
-- **Intervals:** blocks of 7 Nights within a year, 1,000 resamples, 5th–95th percentile, seed 142 (`experiments.bootstrap`, D68).
+- **Intervals:** blocks of 7 Nights within a year, 1,000 resamples, 5th–95th percentile, seed 142 (`experiments.bootstrap`, D68). A block's year is its evening's year (D68), while a scored Night's year is that of its 00 UTC hours (D126 item 3), so the Night of 31 December 2020, scored in 2021, forms a block of its own.
 
 ## Coverage: dark hours, hours with a flag, hours scored, per year
 
@@ -117,7 +117,14 @@ Where the flag has a label, it mostly agrees with C. At c₀ = 0.1, 117 of 147 s
 
 ## Overlap rule: evidence for the final choice (D6, D123)
 
-Riley decides the final overlap rule after this experiment (D123). On every reference, random overlap scores slightly higher than maximum-random. The difference (maximum-random − random) on the nightly label is −0.005 [−0.025, +0.015] at c₀ = 0.1 and −0.015 [−0.035, +0.005] at c₀ = 0.2. On radiometer 1's flag it is −0.010 [−0.020, −0.000] and −0.016 [−0.033, −0.001], and on the combined flag −0.009 [−0.018, −0.000] and −0.017 [−0.031, −0.005]. Exponential-random at 2 km falls between the two. The differences are small (about 0.01–0.02 in Heidke). They point the same way as the overlap check, which picked random against ERA5's own total cloud (D123), but they are about ten times smaller than C's lead over total cloud. Nothing in the code changes here: the default stays maximum-random until Riley decides.
+Riley decides the final overlap rule after this experiment (D123). Random overlap scores higher than maximum-random on 13 of the 14 reference-and-threshold pairs; the exception is radiometer 2's flag at c₀ = 0.1 (0.544 against 0.547). The difference (maximum-random − random) on the nightly label is −0.005 [−0.025, +0.015] at c₀ = 0.1 and −0.015 [−0.035, +0.005] at c₀ = 0.2. On radiometer 1's flag it is −0.010 [−0.020, −0.000] and −0.016 [−0.033, −0.001], and on the combined flag −0.009 [−0.018, −0.000] and −0.017 [−0.031, −0.005].
+
+Exponential-random at 2 km falls between the two on 10 of the 14 pairs. The exceptions:
+- on the hourly reference it is below both (0.361 and 0.347, against maximum-random's 0.364 and 0.350);
+- on radiometer 2's flag at c₀ = 0.1 it ties random (0.544), below maximum-random;
+- on radiometer 3's flag at c₀ = 0.1 it is the highest of the three (0.501).
+
+The differences between overlap rules are small (0.002–0.020 in Heidke). They point the same way as the overlap check, which picked random against ERA5's own total cloud (D123). At c₀ = 0.1 they are small beside C's lead over total cloud (0.005 against 0.257 on the nightly label). At c₀ = 0.2 they are of the same size (0.015 against 0.026): there, the choice of overlap rule moves the score about as much as the choice between C and total cloud, though C beats total cloud under every rule. Nothing in the code changes here: the default stays maximum-random until Riley decides.
 
 ## What is uncertain
 
@@ -125,6 +132,7 @@ Riley decides the final overlap rule after this experiment (D123). On every refe
 - **The c₀ = 0.2 result is narrow.** Pooled, C leads by 0.026 with an interval from −0.045 to +0.097, and total cloud leads in 2021 alone. The rule as fixed is met, but at that threshold the data can't tell the two apart with confidence.
 - **What the camera calls cloud.** Kerber et al.'s method sees "very cold and very thin, even sub-visual, cirrus clouds" in the zenith sky temperature (their abstract). ERA5's cloud fraction may count such cloud as a small fraction or not at all. This is the likely cause of the high false-clear rates of both quantities (0.49 for C at c₀ = 0.1). So the scores measure agreement with a very sensitive detector at one point overhead, not the photometric quality of a Night.
 - **A point against a cell.** The flag looks at the zenith above one platform. C and total cloud describe fractions of 31 km cells blended over four cells. Partial cloud elsewhere in a cell can make the model cloudy while the zenith is clear, and the reverse.
+- **How a model Night is labelled was set here, not by Riley.** D59 item 1 has Riley fix each experiment's metric before it runs; D122d left the details of scoring on the nightly label to the agent, and D126 item 2 (committed before any model value was scored) set them: a model Night is cloudy when any of its nine 00–08 UTC hours is above c₀, twilight hours included, as the flag labels a Night. The dark-only version gives the same verdict (C ahead by 0.250 and 0.030), but at c₀ = 0.2 the margin is small enough that another reasonable definition could move it. Riley can ask for another definition.
 - **A Night against an hour.** The headline compares one label per Night (00–08 UTC). A model Night is cloudy if any of its nine hours is above c₀, so one cloudy model hour decides it. The hourly reference covers only the Nights where the hourly flag and Kerber et al.'s label agree, a clear-leaning sample (73.6% of its even Nights are cloud-free, against 64.3% for the nightly label; `reports/cloud_flag_paranal.md`).
 - **The flag's own limits** (`docs/research/paranal-cloud-flag.md`, `reports/cloud_flag_paranal.md`):
   - The paper's "about 60%" cloud-free Nights is a figure from its abstract for 2012–2014, with one radiometer.
@@ -138,13 +146,13 @@ Riley decides the final overlap rule after this experiment (D123). On every refe
 
 - **Keep cloud above a pixel's height for the clear-night count** (AGENTS.md's decision stands). The switch rule is met, and every sensitivity agrees. No question about the method goes to Riley.
 - **For the final overlap rule** (Riley's call, D6, D123): random overlap is the small but consistent winner here and in the overlap check. Changing the default is a separate decision, and this experiment changes nothing.
-- **Gate 1 note:** quote the c₀ = 0.2 interval and the 2021 split with the verdict. The good-night proposal (AGENTS.md phase 1 step 6) should treat c₀ = 0.1 as the better-supported threshold for the cloud condition.
+- **Gate 1 note:** quote the c₀ = 0.2 interval and the 2021 split with the verdict. This experiment does not pick the cloud threshold for the good-night rule; that is the good-night proposal's (AGENTS.md phase 1 step 6).
 
 ## Inputs and provenance
 
 - **Commit** `8c76733af0105ddb177c8b57fdcc65929207977a` (clean). **Settings hash** `138f68b5144aa41576f470e466da4089bd622ae800deab0e06343fae396f6e02` (`cloudobs.experiment_settings()`). Run on CT 350 on 2026-12-14 at 13:51 UTC, 181 s, one process.
 - **Software:** Python 3.13.15, astroseeing 0.1.0, numpy 2.5.3, scipy 1.18.1, xarray 2026.7.0, zarr 3.4.0, numcodecs 0.16.5, eccodes 2.48.0 (library 2.49.0), cfgrib 0.9.15.1, skyfield 1.54.
-- **Pressure-level stores** (`era5/pl/chile/`, manifest ingest ids): 2021-01 to 2021-12 ids 75–86 (requests 255–266); 2023-01 to 2023-12 ids 99–110 (requests 279–290); 2025-01 to 2025-12 ids 123–134 (requests 303–314). **Static store** `era5/static/chile/2023-01-01.zarr`, ingest id 70 (request 250). Each store's content SHA-256 equals the manifest's; the hashes are in `reports/exp_cloud_obs.json` (`input_records.gridded`).
+- **Pressure-level stores** (`era5/pl/chile/`, manifest ingest ids): 2021-01 to 2021-12 ids 75–86 (requests 255–266); 2023-01 to 2023-12 ids 99–110 (requests 279–290); 2025-01 to 2025-12 ids 123–134 (requests 303–314). **Static store** `era5/static/chile/2023-01-01.zarr`, ingest id 70 (request 250). Each store's content SHA-256 equals the manifest's; every hash is listed under "Input store hashes" at the end, and in `reports/exp_cloud_obs.json` (`input_records.gridded`).
 - **Total-cloud point stores** (`era5/sl_timeseries/chile/<point>/tcc_20210101-20251231.zarr`, manifest `ts_stores` ids; content SHA-256 equal to the manifest's):
   - W070.50_S24.50: id 57, `8d9509c6331ae354881e0da21c59f0df90a1c26122cefc083ceb57550687e393`
   - W070.25_S24.50: id 59, `50fd7f8c7fc39568a49ef3a128501c2008d77fe529cd2f856e0d7a75b740422f`
@@ -154,7 +162,7 @@ Riley decides the final overlap rule after this experiment (D123). On every refe
   - nightly `paranal-lhatpro-irt-1_dfa-nights_2021-2023-2025_v1.zarr`, `3139d2d51142e6fec74a66dff7f571bf1ddf37bcbd79c900033571f3004ea24a`
   - hourly `paranal-lhatpro_2021-2023-2025_v1.zarr`, `bf9844730688bdbbda8e3cb7e9971640a7b5a8651b65f39203c8ed36819bca0b`
   - both written at commit `b1a68c8` (marked dirty for report edits; D122d), config hash `cdbadfe5…`
-- **Site height:** `configs/site_heights.yaml`, `haslebacher2022/paranal`, 2636.0247 m from GLO-30 tile `Copernicus_DSM_COG_10_S25_00_W071_00_DEM`.
+- **Site height:** `configs/site_heights.yaml` (SHA-256 `df309bc3b5be6c398c7b9d53db51639d669aa567e6dfae7cec38c052579a0bf9`, last changed in #185), `haslebacher2022/paranal`, 2636.0247 m from GLO-30 tile `Copernicus_DSM_COG_10_S25_00_W071_00_DEM`.
 - **QC counts** (per year and rule, in the JSON): no cloud fraction outside [0, 1], no non-finite level, no observer clipped. Levels below a cell's model ground were masked and counted (about 129,500 of 550,420 level-cell-hours a year, 29 levels × 4 cells × each stored hour; the two western cells' model ground is near 1,050 m).
 - **Credit:** contains modified Copernicus Climate Change Service information (ERA5, CC BY 4.0). Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. ESO ambient data, CC BY 4.0 (D28).
 
