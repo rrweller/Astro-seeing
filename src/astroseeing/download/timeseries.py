@@ -103,7 +103,7 @@ class PointSite:
     site: str  # the site's name, or the point's (``point_name``)
     lon: float  # the ERA5 grid point requested
     lat: float
-    site_lon: float  # the (first) site's own coordinates (configs/sites.yaml)
+    site_lon: float  # the (first) site's coordinates, at the group's positions (D120b)
     site_lat: float
     #: The sites this point serves, as ``group/site`` (configs/sites.yaml), in order.
     serves: tuple[str, ...] = ()
@@ -132,9 +132,25 @@ def _era5_point(site: dict[str, Any]) -> tuple[float, float]:
     return float(lon), float(lat)
 
 
+#: Which coordinates of a configs/sites.yaml entry a point group places its sites at:
+#: the paper's ``lon``/``lat``, or its ``observatory_position`` where it has one (D121,
+#: D120b), else the paper's.
+POSITIONS = ("paper", "observatory")
+
+
+def _site_at(site: dict[str, Any], positions: str) -> dict[str, Any]:
+    if positions not in POSITIONS:
+        raise ValueError(f"unknown positions {positions!r} (known: {', '.join(POSITIONS)})")
+    obs = site.get("observatory_position")
+    if positions == "observatory" and obs:
+        return {**site, "lon": obs["lon"], "lat": obs["lat"]}
+    return site
+
+
 def _points_of_sites(
-    group: str, refs: list[str], points_of: Callable[[dict[str, Any]], list[tuple[float, float]]]
-) -> list[PointSite]:
+    group: str, refs: list[str], points_of: Callable[[dict[str, Any]], list[tuple[float, float]]],
+    positions: str = "paper",
+) -> list[PointSite]:  # fmt: skip
     """The points ``points_of`` gives for each site of ``refs``, each once, naming every
     site it serves. Sorted west to east, then south to north; a point's sites keep the
     order of ``refs``."""
@@ -143,7 +159,7 @@ def _points_of_sites(
     first: dict[tuple[float, float], tuple[float, float]] = {}
     for ref in refs:
         sgroup, name = ref.split("/")
-        s = sites_cfg[sgroup][name]
+        s = _site_at(sites_cfg[sgroup][name], positions)
         for pt in points_of(s):
             serves.setdefault(pt, []).append(ref)
             first.setdefault(pt, (s["lon"], s["lat"]))
@@ -151,9 +167,10 @@ def _points_of_sites(
             for pt in sorted(serves)]  # fmt: skip
 
 
-def surrounding_points(group: str, refs: list[str]) -> list[PointSite]:
-    """The grid points around each site of ``refs`` (D113)."""
-    return _points_of_sites(group, refs, lambda s: surrounding_grid_points(s["lon"], s["lat"]))
+def surrounding_points(group: str, refs: list[str], positions: str = "paper") -> list[PointSite]:
+    """The grid points around each site of ``refs`` (D113), at ``positions`` (D120b)."""
+    return _points_of_sites(group, refs, lambda s: surrounding_grid_points(s["lon"], s["lat"]),
+                            positions)  # fmt: skip
 
 
 def nearest_points(group: str, refs: list[str]) -> list[PointSite]:
@@ -164,12 +181,20 @@ def nearest_points(group: str, refs: list[str]) -> list[PointSite]:
 def points_for_group(name: str, spec: dict[str, Any]) -> list[PointSite]:
     """A point group's points. ``points`` is ``surrounding`` (the corners of each site's
     cell, D113) or ``nearest`` (each site's nearest point, D120a). Stores and chunk keys go
-    under ``store_group`` when the group gives one, else under the group's own name."""
+    under ``store_group`` when the group gives one, else under the group's own name.
+    ``positions: observatory`` places a surrounding group's sites at their observatory
+    positions (D120b); ``nearest`` always uses ``era5_point``, the papers' choice, and
+    refuses ``positions``."""
     group = spec.get("store_group", name)
     kind = spec.get("points")
+    positions = spec.get("positions", "paper")
+    if positions not in POSITIONS:
+        raise ValueError(f"point group {name}: unknown positions {positions!r}")
     if kind == "surrounding":
-        return surrounding_points(group, _site_refs(spec))
+        return surrounding_points(group, _site_refs(spec), positions)
     if kind == "nearest":
+        if "positions" in spec:
+            raise ValueError(f"point group {name}: positions applies to surrounding groups only")
         return nearest_points(group, _site_refs(spec))
     raise ValueError(f"point group {name}: unknown points {kind!r}")
 

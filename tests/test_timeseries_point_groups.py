@@ -91,17 +91,38 @@ def test_a_setting_with_a_list_of_variables_is_refused():
         PointFetchConfig(**{**base.__dict__, "variable": ["2m_temperature", "surface_pressure"]})
 
 
-def test_the_chile_group_has_twenty_points_and_shared_ones_name_both_sites():
+def test_the_chile_group_has_twenty_two_points_and_shared_ones_name_both_sites():
+    """At the observatory positions (D121, D120b) La Silla (-70.7317, -29.2610) lies
+    inside a cell, south of the -29.25 parallel, so it has four points, not two."""
     pts = group_points(PointFetchConfig.from_config("chile_total_cloud"))
-    assert len(pts) == 20  # 4 + 2 (La Silla) + 4 + 4 + 4 + 4, less 2 shared
+    assert len(pts) == 22  # 4 x 6 sites, less 2 shared by Paranal and Armazones
     by_coord = {(p.lon, p.lat): p for p in pts}
-    assert len(by_coord) == 20 and all(p.group == "chile" for p in pts)
+    assert len(by_coord) == 22 and all(p.group == "chile" for p in pts)
     for shared in ((-70.25, -24.75), (-70.25, -24.5)):  # Paranal's and Armazones's cells
         assert by_coord[shared].serves == ("haslebacher2022/paranal",
                                            "tmt2009/cerro_armazones")  # fmt: skip
     la_silla = [p for p in pts if "haslebacher2022/la_silla" in p.serves]
-    assert sorted((p.lon, p.lat) for p in la_silla) == [(-70.75, -29.25), (-70.5, -29.25)]
+    assert sorted((p.lon, p.lat) for p in la_silla) == [
+        (-70.75, -29.5), (-70.75, -29.25), (-70.5, -29.5), (-70.5, -29.25)]  # fmt: skip
     assert by_coord[(-70.5, -24.75)].site == "W070.50_S24.75"
+    # The points carry the observatory position of the first site they serve.
+    assert (la_silla[0].site_lon, la_silla[0].site_lat) == (-70.7316944, -29.2609722)
+
+
+def test_a_group_on_paper_positions_keeps_la_silla_on_its_grid_line():
+    from astroseeing.download.timeseries import points_for_group
+
+    spec = {"sites": ["haslebacher2022/la_silla"], "points": "surrounding"}
+    assert [p.site for p in points_for_group("g", spec)] == ["W070.75_S29.25", "W070.50_S29.25"]
+    obs = points_for_group("g", {**spec, "positions": "observatory"})
+    assert [p.site for p in obs] == ["W070.75_S29.50", "W070.75_S29.25", "W070.50_S29.50",
+                                     "W070.50_S29.25"]  # fmt: skip
+    # A site with no observatory_position (Tolar) keeps its paper position.
+    tolar = points_for_group("g", {"sites": ["tmt2009/cerro_tolar"], "points": "surrounding",
+                                   "positions": "observatory"})  # fmt: skip
+    assert (tolar[0].site_lon, tolar[0].site_lat) == (-70.0997, -21.9639)
+    with pytest.raises(ValueError, match="unknown positions 'gps'"):
+        points_for_group("g", {**spec, "positions": "gps"})
 
 
 # --- the fetcher, against the fake backend --------------------------------------------------
@@ -129,15 +150,17 @@ def test_each_variable_runs_end_to_end_and_its_store_reads_back(tmp_path, name):
     variable, short, units = CHILE[name]
     _, fake, f = make(tmp_path)
     cfg = setting(name)
-    f.plan(cfg, points_of(cfg, "la_silla"))
+    f.plan(cfg, points_of(cfg, "la_silla"))  # four points at the observatory position
     s = f.run(poll_seconds=0)
-    assert (s.stored, s.failed) == (2, 0) and len(fake.submitted) == 2
+    assert (s.stored, s.failed) == (4, 0) and len(fake.submitted) == 4
     store = tmp_path / f"data/chile/W070.75_S29.25/{short}_20210101-20210103.zarr"
     times, values, attrs = read_point_store(store)
     assert times.size == 72 and times[0] == np.datetime64("2021-01-01T00", "s").astype(int)
     assert np.all(np.diff(times) == 3600) and not np.isnan(values).any()
     assert (attrs["variable"], attrs["short_name"], attrs["units"]) == (variable, short, units)
     assert attrs["point"] == {"lon": -70.75, "lat": -29.25}
+    # The store names the paper's position (configs/sites.yaml lon/lat), as every point
+    # store does; the points were chosen at the observatory position (D120b).
     assert attrs["sites"] == [{"site": "haslebacher2022/la_silla", "lon": -70.73, "lat": -29.25}]
     assert attrs["qc"]["nan"] == {"count": 0, "total": 72}
     assert attrs["qc"]["duplicate_hours"]["count"] == 0
@@ -213,7 +236,7 @@ def test_two_settings_never_have_two_jobs_at_the_cds_and_each_request_has_one_va
     assert f.step().submitted == 1
     assert g.step().submitted == 0
     f.run(poll_seconds=0)
-    assert fake.max_in_flight == 1 and len(fake.submitted) == 4
+    assert fake.max_in_flight == 1 and len(fake.submitted) == 8
     assert all(len(r["variable"]) == 1 for _, r in fake.submitted)
     assert {r["variable"][0] for _, r in fake.submitted} == {"2m_temperature",
                                                             "total_cloud_cover"}  # fmt: skip
@@ -225,7 +248,7 @@ def test_an_existing_point_store_is_never_rewritten(tmp_path):
     _, _, f = make(tmp_path)
     cfg = setting("chile_boundary_layer_height")
     f.plan(cfg, points_of(cfg, "la_silla")[:1])
-    path = tmp_path / "data/chile/W070.75_S29.25/blh_20210101-20210103.zarr"
+    path = tmp_path / "data/chile/W070.75_S29.50/blh_20210101-20210103.zarr"
     path.mkdir(parents=True)
     zarr.open_group(str(path), mode="w", zarr_format=3).attrs["content_sha256"] = "other"
     s = f.run(poll_seconds=0)
@@ -268,18 +291,18 @@ def test_fetch_points_runs_a_settings_campaign_and_a_rerun_submits_nothing(ct, m
     monkeypatch.setattr(cli, "_backend", lambda: fake)
     args = ["fetch-points", "chile_total_cloud", "--sites", "la_silla", "--poll", "0"]
     assert cli.main(args) == 0
-    assert [r["date"] for _, r in fake.submitted] == [["2021-01-01/2025-12-31"]] * 2
+    assert [r["date"] for _, r in fake.submitted] == [["2021-01-01/2025-12-31"]] * 4
     capsys.readouterr()
     assert cli.main(["fetch-points", "chile_total_cloud", "--status"]) == 0
     status = json.loads(capsys.readouterr().out)
-    assert status["counts"] == {"stored": 2}
+    assert status["counts"] == {"stored": 4}
     path = sorted(s["path"] for s in status["stores"])[0]
     assert path.endswith("data/era5/sl_timeseries/chile/W070.50_S29.25/"
                          "tcc_20210101-20251231.zarr")  # fmt: skip
     times, _, _ = read_point_store(path)
     assert times.size == 43824  # 1826 days (5 x 365 + 1 leap day) x 24 h
     assert cli.main(args) == 0  # a rerun after a finished campaign
-    assert len(fake.submitted) == 2
+    assert len(fake.submitted) == 4
 
 
 def test_fetch_points_refuses_an_unknown_setting_or_site(ct, monkeypatch):
@@ -466,3 +489,16 @@ def test_a_nearest_group_uses_era5_point_else_the_nearest_and_names_both_sites_o
         ("g", "W070.25_S24.50", ("tmt2009/cerro_armazones",)),
     ]
     assert points_for_group("g", {**spec, "store_group": "chile"})[0].group == "chile"
+
+
+def test_positions_is_refused_where_it_would_be_ignored_or_unknown():
+    """No silent fixes: ``positions`` on a ``nearest`` group would do nothing, so it is
+    refused, and an unknown value is refused even for a group with no sites."""
+    from astroseeing.download.timeseries import points_for_group
+
+    nearest = {"sites": ["haslebacher2022/paranal"], "points": "nearest"}
+    with pytest.raises(ValueError, match="surrounding groups only"):
+        points_for_group("g", {**nearest, "positions": "paper"})
+    with pytest.raises(ValueError, match="unknown positions 'gps'"):
+        points_for_group("g", {"sites": [], "points": "surrounding", "positions": "gps"})
+    assert len(points_for_group("g", nearest)) == 1

@@ -90,3 +90,20 @@ tables:
     qualifiers:
       lhatpro_id: {value: '3', flag: tab_lhatpro_id, header: LHATPRO ID}
     columns: *lhatpro_columns
+  # Radiometer 1's once-a-second sky temperature, zenith rows only (K10c, D122): the
+  # fallback of D69 item 2, for Kerber et al. 2014's fluctuation method. The form's
+  # field "alt" takes a range, so only rows with elevation 89.5-90° are sent (tested
+  # live on 2026-12-11: 211 of 2592 rows of radiometer 2 in one hour), and every row's
+  # elevation is checked to lie in it. Radiometers 2 and 3 stop at zenith for about 70 s
+  # every 20 min (2023-06-15), too short for the method's 60-300 s boxes: not fetched.
+  paranal-lhatpro-irt-1:
+    form: lhatpro_irt_paranal
+    lon_deg: -70.40
+    qualifiers:
+      lhatpro_id: {value: '1', flag: tab_lhatpro_id, header: LHATPRO ID}
+      # "Telescope Elevation" on the form; ESO forces it to at most 90.0 (help page).
+      alt: {value: '89.5..90', flag: tab_alt, header: 'Telescope Elevation [deg]'}
+    columns:
+      # "Measured infrared (10.5 μm) sky brightness temperature" (ESO's help page).
+      sky_temperature: {flag: tab_irt, header: 'IR Temperature [Celsius]', unit: degC}
+      integration_time: {flag: tab_integration, header: 'Integration time [s]', unit: s}

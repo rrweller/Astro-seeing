@@ -22,26 +22,16 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K3` · **needs-you** · CT · TMT login (needs you: TMT's sign-up page fails; waiting for their reply to your email) · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
-- `K7` · **in-progress** · CT · First pilot request: 1–16 June 2023, global, ~104 GB · ticket: none yet
-
-- `K9c` · **needs-you** · CT · Bi at 7 sites: one variant judged across all sites · needs you: answer the Bi miss question on [#111](https://github.com/rrweller/Astro-seeing/issues/111) · PR [#198](https://github.com/rrweller/Astro-seeing/pull/198)
+- `K9c` · **in-progress** · CT · Bi at 7 sites: one variant judged across all sites · [#111](https://github.com/rrweller/Astro-seeing/issues/111) · PR [#198](https://github.com/rrweller/Astro-seeing/pull/198)
 
 - `K9d` · **blocked** · CT · Osborn & Sarazin at Paranal: the agreed emulation · [#112](https://github.com/rrweller/Astro-seeing/issues/112)
 
 
-- `K10b` · **in-progress** · CT · GLO-30 tiles and site heights for the experiment sites · PR [#185](https://github.com/rrweller/Astro-seeing/pull/185) · [#137](https://github.com/rrweller/Astro-seeing/issues/137)
-
-- `K10c` · **needs-you** · CT · ESO sky-temperature rows for 2021, 2023, 2025 and the cloud flag (Kerber's method gives 64% cloud-free on the Nights it can score, but the hourly flag still gives 77%: which to keep? see #138) · [#138](https://github.com/rrweller/Astro-seeing/issues/138)
-
-- `K10e` · **blocked** · CT · Experiment: hourly versus 3-hourly profiles · [#140](https://github.com/rrweller/Astro-seeing/issues/140)
-
 - `K10f` · **blocked** · CT · Experiment: terrain-aware versus cell-average seeing · [#141](https://github.com/rrweller/Astro-seeing/issues/141)
-
-- `K10g` · **blocked** · CT · Experiment: cloud above Paranal's height versus total cloud, against the cloud flag · [#142](https://github.com/rrweller/Astro-seeing/issues/142)
 
 - `K10h` · **blocked** · CT · Experiment: pressure levels versus model levels at Paranal 2023 (after K11) · [#143](https://github.com/rrweller/Astro-seeing/issues/143)
 
-- `K11` · **blocked** · CT · Model-level download, Paranal 2023 (~1.70 M fields, after your [ASK]) · ticket: none yet
+- `K11` · **needs-you** · CT · Model-level download, Paranal 2023 (~1.70 M fields) · needs you: the CDS refused month and half-month requests; choose a smaller request size (#16) · ticket: none yet
 
 - `K12` · **blocked** · CT · TMT DIMM/MASS fetcher and first-data checks (after the TMT login, K3) · [#121](https://github.com/rrweller/Astro-seeing/issues/121)
 
@@ -63,14 +53,9 @@ flowchart LR
   end
   subgraph ct["CT, at home"]
     K3["K3 · TMT login #14"]
-    K7["K7 · First 104 GB pilot request"]
     K9c["K9c · Bi, 7 sites #111"]
     K9d["K9d · O&S, Paranal #112"]
-    K10b["K10b · GLO-30 tiles, heights #137"]
-    K10c["K10c · ESO rows, cloud flag #138"]
-    K10e["K10e · Hourly vs 3-hourly #140"]
     K10f["K10f · Terrain experiment #141"]
-    K10g["K10g · Cloud vs observations #142"]
     K10h["K10h · Levels experiment #143"]
     K11["K11 · Model-level download"]
     K12["K12 · TMT fetch, first-data checks #121"]
@@ -81,14 +66,9 @@ flowchart LR
     F1_22["F1-22 · 28-night run, F1 report #71"]
   end
   K9c --> K9d
-  K10b --> K10e
-  K10b --> K10f
   K13 --> K10f
-  K10b --> K10g
-  K10c --> K10g
   K13 --> K10h
   K11 --> K10h
-  K7 --> K11
   K3 --> K12
   K12 --> K13
   K13 --> K14
@@ -117,25 +97,15 @@ flowchart LR
   %% ---
   class K3 needsyou
   %% ---
-  class K7 in-progress
-  %% ---
-  class K9c needs-you
+  class K9c inprogress
   %% ---
   class K9d blocked
   %% ---
-  class K10b in-progress
-  %% ---
-  class K10c needs-you
-  %% ---
-  class K10e blocked
-  %% ---
   class K10f blocked
-  %% ---
-  class K10g blocked
   %% ---
   class K10h blocked
   %% ---
-  class K11 blocked
+  class K11 needsyou
   %% ---
   class K12 blocked
   %% ---
@@ -168,24 +138,18 @@ Items in a wave can run at the same time. A later wave usually depends on an ear
 
 Copernicus allows **one job at a time per account** (D39). So the items that use it run strictly one after another:
 
-1. K7;
-2. K11 (only after your [ASK] on K4's numbers, D59).
+1. K11 (only after your [ASK] on K4's numbers, D59).
 
 F1-21 and F1-22 (the forecast's live trials and its 28-night run) don't use it either. Items that don't use that slot can run alongside them. K10a to K10c (the time-series product in its own slot, GLO-30 tiles from AWS, ESO rows) don't use it either, and the experiments K10d to K10h read stores that are already on the NAS. Nor do K12 to K16: K12 talks only to TMT's server, and the calibration runs read stores that are already on the NAS.
 
 | ID | Depends on | Uses the CDS slot? |
 |---|---|---|
 | K3 | — | no |
-| K7 | — | **yes** |
 | K9c | — | no |
 | K9d | K9c | no |
-| K10b | — | no (AWS only) |
-| K10c | — | no (ESO only) |
-| K10e | K10b | no |
-| K10f | K10b, K13 (stage 1's matched tables and fit) | no |
-| K10g | K10b, K10c | no |
+| K10f | K13 (stage 1's matched tables and fit) | no |
 | K10h | K11, K13 | no (the download is K11's) |
-| K11 | K7, and your [ASK] on the size | **yes** |
+| K11 | your [ASK] on the size | **yes** |
 | K12 | K3 (the TMT login, #14) | no (TMT's server only) |
 | K13 | K12 | no |
 | K14 | K13 | no |
@@ -201,7 +165,7 @@ Parallel sessions would otherwise take the same number.
 |---|---|
 | D99–D100 | K9c to K9d, in order |
 | D108–D112 | K12 to K16, in order |
-| D121–D127 | K10b to K10h, in order |
+| D123–D127 | K10d to K10h, in order |
 | D92 | F1-22 |
 
 - D67 is this roadmap process; D70 is deleting finished items; D93 is agents merging into `dev` and the coordinator; D131 makes agent merges the default.
@@ -262,11 +226,11 @@ You are a Claude Code session on CT 350 (/home/astro-seeing), with /data, papers
 Task: work ticket #112. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Log non-trivial choices as D100 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #112 and states the outcome: passed; missed, explained; or missed, waiting on Riley. Merge it yourself once the handoff's merge conditions hold (D93, D131), unless the outcome is waiting on Riley; then do its after-merge steps.
 ```
 
-### CT prompt template (K7, K11)
+### CT prompt template (K11)
 
 Replace `<ID>`, the skills line and the task line. Delete `<slash command>`: no item that still uses this template starts a skill. K9b–K9g have their own prompts above, and K10a–K10h theirs below.
 
-Skills by item: K3 `mattpocock-skills:wizard` (a step-by-step script for you); K7 and K11 `mattpocock-skills:research` (write up what was measured); the others none. Whether the Matt Pocock plugin is installed on the CT hasn't been checked: if a slash command answers "unknown command" there, it needs installing.
+Skills by item: K3 `mattpocock-skills:wizard` (a step-by-step script for you); K11 `mattpocock-skills:research` (write up what was measured); the others none. Whether the Matt Pocock plugin is installed on the CT hasn't been checked: if a slash command answers "unknown command" there, it needs installing.
 
 K11's task line: "Roadmap item K11, D59 item 2: the model-level (ERA5 complete) download for the Paranal 5×5 box, 2023, 23–11 UTC, levels 49–137 of t, q, u, v plus lnsp and z on level 1. Before planning anything, check that Riley has approved the size in an [ASK] (asked on ticket #16 once K4 reports, with the size recomputed from K4's measurements); if not, stop and set K11 to needs-you. Plan requests at the cost limit K4 measured, queue them behind K7 under the D39 gate, verify and ingest as validation-box stores."
 
@@ -285,51 +249,9 @@ Task: <the item's line from the status board, or "work ticket #N">. Follow the t
 Open a PR into dev when done. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```
 
-### K10b. GLO-30 tiles and site heights for the experiment sites
-
-Ticket [#137](https://github.com/rrweller/Astro-seeing/issues/137). Waits for nothing: ready now. Needs you only if a tile is missing or a height is more than 50 m from the published one. Can run alongside K10a and K10c.
-
-```text
-/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K10b.
-
-Skills: this message starts implement, and ticket #137 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
-
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #137 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work talks only to the public AWS bucket, anonymously: it submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
-
-Task: work ticket #137. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. A missing tile or a flagged height stops that site only: report it and put the options to Riley in plain language (CLAUDE.md, "Asking Riley questions"). Log non-trivial choices as D121 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #137. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
-```
-
-### K10c. ESO sky-temperature rows and the cloud flag
-
-Ticket [#138](https://github.com/rrweller/Astro-seeing/issues/138). **Needs you if its check fails:** the flag must put 50–70% of nights as cloud-free before anything is scored against it. Can run alongside K10a, K10b, K10d and K10e.
-
-```text
-/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K10c.
-
-Skills: this message starts implement, and ticket #138 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Use mattpocock-skills:research for the flag's sources and the note in docs/research/. Implement ends with a commit; this item still ends with the PR and status steps.
-
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #138 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work talks only to ESO's archive, anonymously and with a generic client name: it submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
-
-Task: work ticket #138. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Set the flag's thresholds on odd-numbered days from the data's own structure, and run the 50–70% check on even-numbered days; look at no model cloud value in this ticket. If the check fails, stop, set K10c to needs-you and ask Riley in plain language (CLAUDE.md, "Asking Riley questions"); the once-a-second table needs his OK before any fetch. Log non-trivial choices as D122 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #138. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
-```
-
-### K10e. Experiment: hourly versus 3-hourly profiles
-
-Ticket [#140](https://github.com/rrweller/Astro-seeing/issues/140). Depends on K10b. Doesn't need you. Its result is a recommendation for gate 2. Can run alongside K10c and K10d.
-
-```text
-/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K10e.
-
-Skills: this message starts implement, and ticket #140 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
-
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #140 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
-
-Task: work ticket #140. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Interpolate J and C only, never seeing. Sites without cloud fraction carry the label "dark and good seeing" wherever their counts appear. Log non-trivial choices as D124 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #140. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
-```
-
 ### K10f. Experiment: terrain-aware versus cell-average seeing
 
-Ticket [#141](https://github.com/rrweller/Astro-seeing/issues/141). Depends on K10b and K13 (stage 1's matched tables and fit). Needs you only if the blended method doesn't reduce the site-to-site spread. The freeze (K15) waits for it. Can run alongside K10g and K14.
+Ticket [#141](https://github.com/rrweller/Astro-seeing/issues/141). Depends on K13 (stage 1's matched tables and fit). Needs you only if the blended method doesn't reduce the site-to-site spread. The freeze (K15) waits for it. Can run alongside K14.
 
 ```text
 /mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K10f.
@@ -339,20 +261,6 @@ Skills: this message starts implement, and ticket #141 is its spec. Build any ne
 You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #141 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
 
 Task: work ticket #141. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. Held-out Nights stay untouched: every call goes through the committed split file, and no measurement from San Pedro Mártir or Mauna Kea 13N is read. If the switch rule says the blended estimator does not help, change nothing, set K10f to needs-you and ask Riley in plain language (CLAUDE.md, "Asking Riley questions"). Log non-trivial choices as D125 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #141. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
-```
-
-### K10g. Experiment: cloud above Paranal's height versus total cloud
-
-Ticket [#142](https://github.com/rrweller/Astro-seeing/issues/142). Depends on K10b, K10c. Needs you only if cloud above the site's height doesn't beat total cloud. Can run alongside K10f.
-
-```text
-/mattpocock-skills:implement Read docs/agents/session-handoff.md on origin/dev first and follow it for this whole session. Your roadmap item is K10g.
-
-Skills: this message starts implement, and ticket #142 is its spec. Build any new code test-first with mattpocock-skills:tdd, then run mattpocock-skills:code-review on your branch against origin/dev before the PR and fix what it finds. Implement ends with a commit; this item still ends with the PR and status steps.
-
-You are a Claude Code session on CT 350 (/home/astro-seeing), with /data and papers/. Read AGENTS.md, CLAUDE.md, CONTEXT.md, docs/ct_runbook.md, docs/agents/issue-tracker.md, the experiment spec #128, ticket #142 with its comments, and the decisions the ticket names (D59 and D69 above all). Run git fetch origin and work in your own git worktree of origin/dev, never in /home/astro-seeing itself: that is the live checkout the forecast runs from, and until 18:00 UTC on 2027-01-12 a pull, branch switch or commit there can restart F1's 28-night run (docs/ct_runbook.md, D92 item 7). This work submits nothing to the CDS. Under /data it writes new files only, once each, and never overwrites or deletes.
-
-Task: work ticket #142. Claim it as docs/agents/issue-tracker.md describes. Its acceptance criteria are the bar: every box ticked, or the gap stated in the PR. If cloud above the site's height does not beat total cloud by the ticket's rule, change nothing, set K10g to needs-you and ask Riley in plain language (CLAUDE.md, "Asking Riley questions"). Log non-trivial choices as D126 (reserved for this item; add letters for more). Run the full test suite, including the data tests, and ruff, then open a PR into dev that closes #142. Merge it yourself once the handoff's merge conditions hold (D93, D131), then do its after-merge steps.
 ```
 
 ### K10h. Experiment: pressure levels versus model levels at Paranal 2023

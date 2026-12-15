@@ -357,8 +357,12 @@ def test_the_committed_site_list_holds_the_experiment_sites():
         "bi2023/ali", "bi2023/daocheng", "bi2023/muztagh_ata", "bi2023/lenghu",
         "priyatikanto2026/timau",
     ]  # fmt: skip
-    paranal = s.sites[0]
-    assert (paranal.lat, paranal.lon, paranal.published_m) == (-24.63, -70.40, 2635)
+    paranal = s.sites[0]  # at ESO's VLTI array centre, not the paper's -24.63, -70.40
+    assert (paranal.lat, paranal.lon, paranal.published_m) == (-24.6279483, -70.40479659,
+                                                               2635.43)  # fmt: skip
+    assert "vltistations" in paranal.position_source
+    # Timau has no observatory position: the paper's stands
+    assert (s.sites[-1].lat, s.sites[-1].position_source) == (-9.5971, None)
     assert s.dem_url == "https://copernicus-dem-30m.s3.amazonaws.com"
     assert s.tile_list_url == "https://copernicus-dem-30m.s3.amazonaws.com/tileList.txt"
     assert s.store_dir == "terrain/glo30"
@@ -405,7 +409,7 @@ def test_heights_are_written_with_their_provenance(world, settings):
             "lat": pytest.approx(60 - 12 / 36),
             "lon": pytest.approx(9 + 16 / 24),
         },
-        "site_position": {"lat": 59.669, "lon": 9.652},
+        "site_position": {"lat": 59.669, "lon": 9.652, "source": None},
         "published_m": 12000,
         "difference_m": 16.0,
         "attribution": DEM_ATTRIBUTION,
@@ -531,14 +535,15 @@ def test_the_commands_fetch_the_tiles_and_write_the_heights(world, ct, settings_
 
     assert _astro("terrain", "site-heights", "--settings", str(settings_file)) == 0
     heights = _read(settings_file.parent / "site_heights.yaml")["sites"]
-    # Paranal (-24.63, -70.40): row (-24 + 24.63) * 36 = 22.68 -> 23;
-    # col (-70.40 + 71) * 36 = 21.6 -> 22. Ali (32.31, 80.06): row (33 - 32.31) * 36
-    # = 24.84 -> 25; col 0.06 * 36 = 2.16 -> 2
-    assert heights["haslebacher2022/paranal"]["metres"] == 23022.0
-    assert heights["haslebacher2022/paranal"]["published_m"] == 2635
-    assert heights["bi2023/ali"]["metres"] == 25002.0
+    # Both at their observatory positions (D121). Paranal, ESO's VLTI centre
+    # (-24.6279483, -70.40479659): row (-24 + 24.6279483) * 36 = 22.61 -> 23;
+    # col (-70.40479659 + 71) * 36 = 21.43 -> 21. Ali, Hickson et al.'s Site A1
+    # (32.32635, 80.02595): row (33 - 32.32635) * 36 = 24.25 -> 24; col 0.934 -> 1
+    assert heights["haslebacher2022/paranal"]["metres"] == 23021.0
+    assert heights["haslebacher2022/paranal"]["published_m"] == 2635.43
+    assert heights["bi2023/ali"]["metres"] == 24001.0
     out = capsys.readouterr().out
-    assert "haslebacher2022/paranal: 23022.0 m" in out and "FLAG" in out
+    assert "haslebacher2022/paranal: 23021.0 m" in out and "FLAG" in out
 
 
 def test_fetch_tiles_fails_naming_a_missing_tile(world, ct, settings_file, capsys):
@@ -583,3 +588,72 @@ def test_a_site_whose_height_now_fails_loses_its_earlier_entry(world, settings, 
     assert list(result.failed) == ["test/kongsberg"]
     assert list(_read(settings.heights_file)["sites"]) == ["test/paranal"]
     assert any("earlier entry removed" in r.getMessage() for r in caplog.records)
+
+
+# -- observatory positions (D121: Riley, 2026-12-11) ----------------------------------
+
+
+@pytest.fixture
+def sites_config(tmp_path, monkeypatch):
+    """Point the config folder at one holding the committed terrain settings and the
+    given sites; ``load_config``'s cache is cleared before and after."""
+    from astroseeing import config
+
+    def make(sites: dict) -> Path:
+        folder = tmp_path / "configs"
+        folder.mkdir()
+        raw = yaml.safe_load((Path(str(config_dir())) / "terrain.yaml").read_text())
+        raw["sites"] = [f"{g}/{n}" for g, group in sites.items() for n in group]
+        (folder / "terrain.yaml").write_text(yaml.safe_dump(raw))
+        (folder / "sites.yaml").write_text(yaml.safe_dump(sites))
+        monkeypatch.setenv("ASTRO_CONFIG_DIR", str(folder))
+        config.load_config.cache_clear()
+        return folder / "terrain.yaml"
+
+    yield make
+    config.load_config.cache_clear()
+
+
+def test_a_sites_observatory_position_is_used_for_its_height(sites_config):
+    path = sites_config({"paper": {
+        "summit": {"lat": -24.63, "lon": -70.40, "elevation": 2635,
+                   "observatory_position": {"lat": -24.6279483, "lon": -70.40479659,
+                                            "elevation": 2635.43, "source": "ESO VLTI page"}},
+        "plain": {"lat": -9.5971, "lon": 123.9472, "elevation": 1300},
+    }})  # fmt: skip
+    summit, plain = load_terrain_settings(path).sites
+    assert summit == Site("paper/summit", -24.6279483, -70.40479659, 2635.43,
+                          position_source="ESO VLTI page")  # fmt: skip
+    # without one, the paper's own position and elevation stand
+    assert plain == Site("paper/plain", -9.5971, 123.9472, 1300, position_source=None)
+
+
+def test_an_observatory_position_without_a_source_is_refused(sites_config):
+    path = sites_config({"paper": {"summit": {
+        "lat": -24.63, "lon": -70.40, "elevation": 2635,
+        "observatory_position": {"lat": -24.6279483, "lon": -70.40479659, "elevation": None},
+    }}})  # fmt: skip
+    with pytest.raises(TerrainError, match=r"paper/summit.*source"):
+        load_terrain_settings(path)
+
+
+def test_the_heights_file_names_the_position_source(world, settings):
+    world.put(-25, -71, cols=36)
+    site = dataclasses.replace(settings.sites[1], position_source="ESO VLTI page")
+    s = dataclasses.replace(settings, sites=(site,))
+    tiles = world.tiles()
+    tiles.fetch(s.sites)
+    write_site_heights(s, tiles)
+    entry = _read(s.heights_file)["sites"]["test/paranal"]
+    assert entry["site_position"] == {"lat": -24.6279483, "lon": -70.40479659,
+                                      "source": "ESO VLTI page"}  # fmt: skip
+
+
+def test_an_observatory_position_without_an_elevation_is_refused(sites_config):
+    """No silent fallback to the paper's elevation, nor a silently missing flag."""
+    path = sites_config({"paper": {"summit": {
+        "lat": -24.63, "lon": -70.40, "elevation": 2635,
+        "observatory_position": {"lat": -24.6279483, "lon": -70.40479659, "source": "ESO"},
+    }}})  # fmt: skip
+    with pytest.raises(TerrainError, match=r"paper/summit.*elevation"):
+        load_terrain_settings(path)

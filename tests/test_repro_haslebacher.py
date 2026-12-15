@@ -18,6 +18,8 @@ from hypothesis import strategies as st
 from astroseeing.constants import ARCSEC_PER_RAD
 from astroseeing.repro import HourGrid, check_golden, load_golden, meets_target
 from astroseeing.repro.haslebacher import (
+    CERRO_TOLOLO,
+    LA_SILLA,
     MAUNA_KEA,
     PARANAL,
     SAN_PEDRO_MARTIR,
@@ -245,9 +247,14 @@ REPO = Path(__file__).resolve().parents[1]
         # (SPM 2–14, MK 4–16 UTC, D58).
         (MAUNA_KEA, "mauna_kea", "tmt_mauna_kea", 800.0, range(4, 17)),
         (SAN_PEDRO_MARTIR, "san_pedro_martir", "tmt_spm", 850.0, range(2, 15)),
+        # Ticket #115 (D103a): Table 4's 825 hPa, the Chile box, its Night window 23–11 UTC.
+        (LA_SILLA, "la_silla", "chile", 825.0, (*range(12), 23)),
+        (CERRO_TOLOLO, "cerro_tololo", "chile", 825.0, (*range(12), 23)),
     ],
 )
-def test_the_tmt_grids_are_the_ones_ticket_114_fixed(setup, key, region, start_level, utc_hours):
+def test_the_tmt_and_chile_grids_match_the_tickets_and_sites_yaml(
+    setup, key, region, start_level, utc_hours
+):
     import yaml
 
     from astroseeing.repro.rules import Nearest
@@ -271,7 +278,25 @@ def test_the_tmt_grids_are_the_ones_ticket_114_fixed(setup, key, region, start_l
 
 
 def test_every_site_with_stores_is_run():
-    assert [s.site for s in SITES] == ["paranal", "mauna_kea", "san_pedro_martir"]
+    assert [s.site for s in SITES] == [
+        "paranal", "mauna_kea", "san_pedro_martir", "la_silla", "cerro_tololo",
+    ]  # fmt: skip
+
+
+def test_the_statistic_names_the_hours_including_a_window_across_midnight():
+    from astroseeing.repro.haslebacher import _statistic_label
+
+    assert _statistic_label(HourGrid()) == "mean seeing over all hours of the month"
+    assert _statistic_label(MAUNA_KEA.hours) == (
+        "mean seeing over the stored UTC hours 04–16 of every day of the month"
+    )
+    assert _statistic_label(LA_SILLA.hours) == (
+        "mean seeing over the stored UTC hours 23–11, across midnight, of every day of the month"
+    )
+    with pytest.raises(ValueError, match="no label"):
+        _statistic_label(HourGrid(utc_hours=(1, 3)))
+    with pytest.raises(ValueError, match="no label"):
+        _statistic_label(HourGrid(utc_hours=(*range(12), 23), day_step=4))
 
 
 def test_their_code_must_be_unmodified(tmp_path):
@@ -311,5 +336,5 @@ def test_the_golden_file_recomputes_from_the_nas_stores():
         if r.status == "gating" and r.variant.startswith("code_vs_code/")
     )
     assert gating == sorted((s.site, f"code_vs_code/{m}") for s in SITES for m in s.months)
-    assert len(gating) == 22 + 24 + 24
+    assert len(gating) == 22 + 24 + 24 + 24 + 24  # Paranal, MK, SPM, La Silla, Tololo
     assert check_golden(GOLDEN, paper_results()) == []

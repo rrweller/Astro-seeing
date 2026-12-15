@@ -141,3 +141,31 @@ def test_no_public_function_takes_seeing():
 def test_negative_j_is_refused():
     with pytest.raises(ValueError, match="negative"):
         JSeries(hours("2023-06-15T00:00", 1), [-1.0])
+
+
+def test_each_hour_says_how_it_was_filled():
+    # Chile's window 23..11 UTC, offset 0 keeps 00 03 06 09 (D124): 23 UTC is before the
+    # first kept sample, 10 and 11 UTC after the last; the per-hour kinds add up to the
+    # counts.
+    out = thin(JSeries(CHILE, V), offset=0, fill="linear")
+    assert out.kinds.tolist() == [
+        "nearest_before_first",
+        "kept", "interpolated", "interpolated",
+        "kept", "interpolated", "interpolated",
+        "kept", "interpolated", "interpolated",
+        "kept",
+        "nearest_after_last", "nearest_after_last",
+    ]  # fmt: skip
+    kinds, n = np.unique(out.kinds, return_counts=True)
+    assert {k: v for k, v in out.counts.items() if v} == dict(
+        zip(kinds.tolist(), n.tolist(), strict=True)
+    )
+
+
+def test_hours_left_nan_say_why():
+    t = hours("2023-06-15T00:00", 4)  # kept 00 (NaN) and 03: 01 and 02 can't be filled
+    j = np.array([np.nan, 1.0, 2.0, 3.0])
+    out = thin(JSeries(t, j), offset=0, fill="linear")
+    assert out.kinds.tolist() == ["kept", "nan_from_kept", "nan_from_kept", "kept"]
+    lone = thin(JSeries(hours("2023-06-15T01:00", 2), [1.0, 2.0]), offset=0)
+    assert lone.kinds.tolist() == ["no_kept_sample", "no_kept_sample"]
