@@ -22,7 +22,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K3` · **needs-you** · CT · TMT login (needs you: TMT's sign-up page fails; waiting for their reply to your email) · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
-- `K9c` · **needs-you** · CT · Bi at 7 sites: one variant judged across all sites · needs you: answer the Bi miss question on [#111](https://github.com/rrweller/Astro-seeing/issues/111) · PR [#198](https://github.com/rrweller/Astro-seeing/pull/198)
+- `K9c` · **in-progress** · CT · Bi at 7 sites: one variant judged across all sites · [#111](https://github.com/rrweller/Astro-seeing/issues/111) · PR [#198](https://github.com/rrweller/Astro-seeing/pull/198)
 
 - `K9d` · **blocked** · CT · Osborn & Sarazin at Paranal: the agreed emulation · [#112](https://github.com/rrweller/Astro-seeing/issues/112)
 
@@ -97,7 +97,7 @@ flowchart LR
   %% ---
   class K3 needsyou
   %% ---
-  class K9c needsyou
+  class K9c inprogress
   %% ---
   class K9d blocked
   %% ---
