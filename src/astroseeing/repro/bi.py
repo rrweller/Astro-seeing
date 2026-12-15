@@ -41,7 +41,7 @@ from typing import Any
 
 import numpy as np
 
-from astroseeing.constants import BI2023
+from astroseeing.constants import BI2023, Hmnsp99Coefficients
 from astroseeing.paths import Paths
 from astroseeing.physics.optics import seeing_with_convention
 from astroseeing.physics.profile import BI2023_MODEL, Cn2Model, compute_profile
@@ -98,6 +98,21 @@ VARIANT_GRID: tuple[Variant, ...] = tuple(
 
 #: D19: median, Q1 and Q3 each within ±0.05″ of Bi's ERA5 column.
 TOLERANCE: dict = {"abs": 0.05, "on": ["median", "q1", "q3"]}
+
+
+def _four_thirds(c: Hmnsp99Coefficients) -> Hmnsp99Coefficients:
+    return Hmnsp99Coefficients(*(4.0 / 3.0 * x for x in (c.a1, c.a2, c.a3)))
+
+
+#: Added after the fact (D61 item 5, D99a; Riley chose it on #111, 2026-12-15), outside
+#: the grid and never gating: eq. 5 read as L0 = 0.1·10^Y, then raised to 4/3, that is
+#: (0.1·10^Y)^(4/3) = 0.1^(4/3)·10^(4Y/3), so every HMNSP99 coefficient × 4/3. A guess at
+#: Bi's implementation, not what they print; everything else is Bi's model as printed.
+AFTER_THE_FACT_MODEL: Cn2Model = dataclasses.replace(
+    BI2023_MODEL,
+    troposphere=_four_thirds(BI2023_MODEL.troposphere),
+    stratosphere=_four_thirds(BI2023_MODEL.stratosphere),
+)
 
 
 @dataclass(frozen=True)
@@ -252,6 +267,21 @@ def best_variant_index(statistics_in_order: Sequence[dict], target: dict[str, fl
 NEAREST_CELL = "sensitivity:nearest_cell"
 #: Haikou over March–April 2018 (the text) instead of April (Table 2). Informational.
 HAIKOU_PERIOD = "sensitivity:haikou_march_april"
+#: The reading added after the fact (:data:`AFTER_THE_FACT_MODEL`), all hours, each bottom.
+AFTER_THE_FACT = "after_the_fact:l0_whole_power"
+AFTER_THE_FACT_NOTE = (
+    "Reading added after the fact (D61 item 5, D99a): eq. 5 as L0 = 0.1*10^Y, then raised "
+    "to 4/3 (every HMNSP99 coefficient x 4/3). A guess at Bi's implementation, not what "
+    "they print. Informational, never gating."
+)
+
+
+def after_the_fact_name(bottom: str) -> str:
+    """The variant name of the reading added after the fact, with the column from ``bottom``."""
+    if bottom not in BOTTOMS:
+        raise ValueError(f"bottom must be one of {BOTTOMS}, got {bottom!r}")
+    return f"{AFTER_THE_FACT}/bottom={bottom}/dimm=all/balloon=all"
+
 
 #: What each bottom means, recorded in every result's settings.
 BOTTOM_TEXT: dict[str, str] = {
@@ -318,7 +348,8 @@ def _statistics(bj: BottomJ, context: str) -> dict[str, float | int]:
 
 
 def _result(site: BiSite, name: str, cols: SiteColumns, bottom: str, hour_set: str,
-            stats: dict, variant: dict[str, Any]) -> GoldenResult:  # fmt: skip
+            stats: dict, variant: dict[str, Any], model: Cn2Model = BI2023_MODEL,
+            note: str = "") -> GoldenResult:  # fmt: skip
     return GoldenResult(
         site=site.site,
         variant=name,
@@ -333,7 +364,7 @@ def _result(site: BiSite, name: str, cols: SiteColumns, bottom: str, hour_set: s
             "bottom": BOTTOM_TEXT[bottom],
             "hour_set": hour_set,
             "statistic": "median and quartiles over the hour set's hours",
-            "model": asdict(BI2023_MODEL),
+            "model": asdict(model),
             "seeing": asdict(BI2023),
             "variant": variant,
         },
@@ -341,28 +372,31 @@ def _result(site: BiSite, name: str, cols: SiteColumns, bottom: str, hour_set: s
         statistics=stats,
         target=dict(site.target),
         tolerance=dict(TOLERANCE, on=list(TOLERANCE["on"])),
-        note="",
+        note=note,
     )
 
 
 class _SiteRun:
-    """One site's columns, read once, with J per bottom and statistics per hour set cached."""
+    """One site's columns, read once, with J per (model, bottom) and statistics per hour set
+    cached."""
 
     def __init__(self, site: BiSite, cols: SiteColumns, lat: float, lon: float) -> None:
         self.site, self.cols, self.lat, self.lon = site, cols, lat, lon
-        self._j: dict[str, BottomJ] = {}
+        self._j: dict[tuple[Cn2Model, str], BottomJ] = {}
         self._masks: dict[str, np.ndarray] = {}
-        self._stats: dict[tuple[str, str], dict] = {}
+        self._stats: dict[tuple[Cn2Model, str, str], dict] = {}
 
-    def statistics(self, bottom: str, hour_set: str) -> dict:
-        key = (bottom, hour_set)
+    def statistics(self, bottom: str, hour_set: str, model: Cn2Model = BI2023_MODEL) -> dict:
+        key = (model, bottom, hour_set)
         if key not in self._stats:
-            if bottom not in self._j:
-                self._j[bottom] = column_j(self.cols, bottom, self.site.altitude_m)
+            if (model, bottom) not in self._j:
+                self._j[(model, bottom)] = column_j(self.cols, bottom, self.site.altitude_m, model)
             if hour_set not in self._masks:
                 self._masks[hour_set] = hour_mask(hour_set, self.cols, self.lat, self.lon)
-            bj = self._j[bottom].select(self._masks[hour_set])
-            self._stats[key] = _statistics(bj, f"{self.site.site} bottom={bottom} hours={hour_set}")
+            bj = self._j[(model, bottom)].select(self._masks[hour_set])
+            tag = "" if model == BI2023_MODEL else " (after the fact)"
+            context = f"{self.site.site} bottom={bottom} hours={hour_set}{tag}"
+            self._stats[key] = _statistics(bj, context)
         return dict(self._stats[key])
 
 
@@ -370,8 +404,9 @@ def paper_results(
     sites: Sequence[BiSite] = SITES, *, data_root: Path | None = None
 ) -> list[GoldenResult]:
     """Every golden result: each variant at each site (in the preference order, sites in
-    ``sites`` order), then the sensitivities. The gating variant's results are ``gating``
-    (one per site); every other result is ``informational``."""
+    ``sites`` order), then the sensitivities, then the reading added after the fact at each
+    site for each bottom (all hours). The gating variant's results are ``gating`` (one per
+    site); every other result is ``informational``."""
     data_root = Path(data_root) if data_root is not None else Paths.from_env().data_root
 
     def read(site: BiSite, lat: float, lon: float, first: str, last: str) -> SiteColumns:
@@ -410,6 +445,15 @@ def paper_results(
             cols = read(s, s.lat, s.lon, s.alt_first_month, last)
             add_sensitivity(s, HAIKOU_PERIOD, cols, s.lat, s.lon,
                             period=f"{s.alt_first_month} to {last}")  # fmt: skip
+
+    for s in sites:
+        for bottom in BOTTOMS:
+            name = after_the_fact_name(bottom)
+            v = Variant(bottom, "all", "all")
+            stats = runs[s.site].statistics(bottom, "all", AFTER_THE_FACT_MODEL)
+            out.append(_result(s, name, runs[s.site].cols, bottom, "all", stats,
+                               {**asdict(v), "name": name}, AFTER_THE_FACT_MODEL,
+                               AFTER_THE_FACT_NOTE))  # fmt: skip
 
     counts = match_counts(out)
     g = gating_variant_index(counts)

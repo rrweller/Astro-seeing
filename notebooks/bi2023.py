@@ -26,11 +26,13 @@ import matplotlib.pyplot as plt
 
 from astroseeing.repro import meets_target, write_golden
 from astroseeing.repro.bi import (
+    BOTTOMS,
     HAIKOU_PERIOD,
     NEAREST_CELL,
     PAPER,
     SITES,
     VARIANT_GRID,
+    after_the_fact_name,
     best_variant_index,
     match_counts,
     paper_results,
@@ -113,6 +115,26 @@ for s in SITES:
             f"| {st['unstable_slabs']} | {st['tropopause_not_found']} | {st['level_nonfinite']} "
             f"| {st['hours_dropped_nonfinite']} |"
         )
+
+# %% [markdown]
+# ## Added after the fact (D99a): eq. 5 read as L0 = 0.1·10^Y, then raised to 4/3
+#
+# Riley chose to keep this reading as labelled, informational results (option 2 on #111).
+# It is outside the grid and never gating.
+
+# %%
+print("| site | Bi ERA5 | " + " | ".join(f"bottom {b}" for b in BOTTOMS) + " |")
+print("|---|---|" + "---|" * len(BOTTOMS))
+for s in SITES:
+    t = s.target
+    cells = []
+    for b in BOTTOMS:
+        r = by[(s.site, after_the_fact_name(b))]
+        st = r.statistics
+        mark = " ✓" if meets_target(r) else ""
+        cells.append(f"{st['median']:.3f} [{st['q1']:.3f}, {st['q3']:.3f}]{mark}")
+    print(f"| {s.site} | {t['median']:.2f} [{t['q1']:.2f}, {t['q3']:.2f}] | " + " | ".join(cells)
+          + " |")  # fmt: skip
 
 # %% [markdown]
 # ## Plot: Bi's ERA5 column against the four bottoms (all hours)

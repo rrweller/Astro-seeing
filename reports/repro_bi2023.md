@@ -1,8 +1,8 @@
 # Bi et al. 2023 at seven sites: the 32-variant grid against their ERA5 medians and quartiles
 
-Roadmap item K9c, ticket #111, spec #107. Decisions: D19, D35, D57 items 1, 3 and 7, D61, D99.
+Roadmap item K9c, ticket #111, spec #107. Decisions: D19, D35, D57 items 1, 3 and 7, D61, D99, D99a.
 
-**Outcome: missed, waiting on Riley.** No variant of the committed grid matches Bi et al.'s ERA5 column at any of the seven sites (0 of 7; the tolerance is ±0.05″ on the median, Q1 and Q3). Our seeing is about half of theirs everywhere: 0.58″ against 1.17″ at Haikou, 0.62″ against 1.23″ at Rongcheng, 0.32–0.40″ against 0.85–0.96″ on the Tibetan Plateau. The bug hunt (§6) found no bug: an independent re-implementation of their printed eqs. 4–7, reading the raw stores without our reader, agrees with ours to 2 × 10⁻⁶. Because fewer than 5 of 7 sites match, every difference has to be explained (`reports/phase1_plan.md` §5). One reading of their outer-scale equation, tried after the fact and outside the committed grid, reproduces both lowland balloon sites to within 0.02″ on all three statistics (§7). It doesn't fully explain the plateau sites, and it involves the shared Tatarskii + HMNSP99 physics. So under the ticket's rules (D61 item 4) it goes to Riley as a question (§9). A match would only ever mean "consistent with" Bi's method, never proof (D57 item 7).
+**Outcome: missed, explained** (Riley chose option 2 on #111, 2026-12-15; D99a). No variant of the committed grid matches Bi et al.'s ERA5 column at any of the seven sites (0 of 7; the tolerance is ±0.05″ on the median, Q1 and Q3). Our seeing is about half of theirs everywhere: 0.58″ against 1.17″ at Haikou, 0.62″ against 1.23″ at Rongcheng, 0.32–0.40″ against 0.85–0.96″ on the Tibetan Plateau. The bug hunt (§6) found no bug: an independent re-implementation of their printed eqs. 4–7, reading the raw stores without our reader, agrees with ours to 2 × 10⁻⁶. Because fewer than 5 of 7 sites match, every difference has to be explained (`reports/phase1_plan.md` §5). One reading of their outer-scale equation, tried after the fact and outside the committed grid, reproduces both lowland balloon sites to within 0.02″ on all three statistics (§7). It doesn't fully explain the plateau sites, and it involves the shared Tatarskii + HMNSP99 physics, so under the ticket's rules (D61 item 4) it went to Riley as a question (§9). He chose to keep that reading as labelled after-the-fact results in the code and the golden file, informational and never gating, and to close the ticket as missed, explained. A match would only ever mean "consistent with" Bi's method, never proof (D57 item 7).
 
 ## 1. Settings, and the commit that fixed them
 
@@ -131,7 +131,7 @@ The feedback loop was a differential one: the paper module against a throwaway r
 
 ## 7. Differences and their causes: diagnostics added after the fact
 
-**Added after the fact, informational only (D61 item 5):** these diagnostics were run after the grid missed, to size candidate explanations. They are not in the golden file and are never gating.
+**Added after the fact, informational only (D61 item 5):** these diagnostics were run after the grid missed, to size candidate explanations. They are never gating. The coarsening check stays a diagnostic outside the golden file. The `r1` reading is in the code and the golden file (D99a): `astroseeing.repro.bi.AFTER_THE_FACT_MODEL`, one result per site and bottom over all hours, named `after_the_fact:l0_whole_power/bottom=<b>/dimm=all/balloon=all`, each labelled in its note.
 
 | Candidate | Size, measured | Explains? |
 |---|---|---|
@@ -156,7 +156,7 @@ Under that reading (`r1`), for each bottom, all hours:
 - On the plateau, `r1` lands between our `main` (0.12–0.21″ low) and `A` (0.11–0.33″ high). This fits Bi integrating something under the first pressure level above the model ground, which `main` leaves out. On model levels (their text says "137 vertical levels from the surface"), the column runs down to the model surface with many levels in the lowest kilometre. That can't be tested on the stores we have.
 - `r1` is a guess at their implementation, not what they printed. The printed eq. 5 is the standard HMNSP99 form (the same as Dewan et al.'s L₀^(4/3) = 0.1^(4/3)·10^Y), and our code follows it.
 
-**Does our product depend on this?** The product's Cₙ² model and its calibration are separate decisions (D58). Calibration considers Tatarskii + HMNSP99 as one of two models, so the HMNSP99 reading is shared physics. That is one reason this goes to Riley rather than closing as explained.
+**Does our product depend on this?** The product's Cₙ² model and its calibration are separate decisions (D58). Calibration considers Tatarskii + HMNSP99 as one of two models, so the HMNSP99 reading is shared physics. That is one reason this went to Riley rather than closing as explained.
 
 ## 8. What the paper doesn't state, and how we read it
 
@@ -167,10 +167,12 @@ Under that reading (`r1`), for each bottom, all hours:
 - **How eq. 5 was implemented:** see §7.
 - **The slab convention and the quantile method:** not stated; ours as in §1.
 
-## 9. What's uncertain, and the question for Riley
+## 9. What's uncertain, the question for Riley, and his answer
 
 - **Uncertain:** whether Bi's code used `r1` (two sites match it closely, but two sites aren't proof); what Bi integrated below the first pressure level on the plateau; whether they used model levels.
 - **Why it's a question (D61 item 4):** the miss points at the shared Tatarskii + HMNSP99 physics, and testing the explanations needs variants outside the committed grid (`r1`) or a new download (model levels at a Bi site). The question is on #111. The options are in the PR and on the ticket.
+- **Riley's answer (2026-12-15, D99a): option 2.** `r1` is kept as labelled, informational results in the code and the golden file, and the ticket closes as **missed, explained**. Not done: a model-level download at a Bi site (option 3; the Paranal levels experiment, K10h, answers part of it) and asking Bi et al. for their code (option 4).
+- **Checked while answering:** two other teams' papers print the same HMNSP99 form as Bi's eq. 5: Priyatikanto et al. 2026 eq. 4, and Quatresooz, Vanhoenacker-Janvier & Oestges 2022 (arXiv 2204.00349, eqs. 11–12). Priyatikanto's ERA5 median at Timau (0.79″) is close to what the printed form gives us there (0.741″, K9b). The original Dewan et al. 1993 report (DTIC ADA279399) refused automated downloads and is still unread. So the printed form stays our physics, and its overall level is the calibration's job (D58). Bi's own measured column (0.75–1.15″, Table 3) sits near their ERA5 column, 1.8 to 3.3 times the printed form's uncalibrated medians.
 
 The golden file is written either way (D61 item 7): `tests/golden/bi2023.json`, 232 results, one gating result per site. `tests/test_repro_bi.py::test_the_golden_file_recomputes_from_the_nas_stores` recomputes all 232 from the NAS stores (marked `data`; skipped without `/data`).
 

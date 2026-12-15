@@ -15,13 +15,18 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
+from astroseeing.physics.cn2 import hmnsp99_l0_43
+from astroseeing.physics.profile import BI2023_MODEL
 from astroseeing.repro import HourGrid as _HourGrid
 from astroseeing.repro import Nearest, check_golden, load_golden, read_site
 from astroseeing.repro.bi import (
+    AFTER_THE_FACT_MODEL,
+    BOTTOMS,
     HAIKOU_PERIOD,
     NEAREST_CELL,
     SITES,
     VARIANT_GRID,
+    after_the_fact_name,
     best_variant_index,
     column_j,
     gating_variant_index,
@@ -84,6 +89,23 @@ def test_the_seven_sites_are_bis_listed_points_periods_altitudes_and_table_3():
 def test_a_variant_outside_the_grid_is_refused():
     with pytest.raises(ValueError, match="bottom"):
         dataclasses.replace(VARIANT_GRID[0], bottom="D")
+
+
+# --- added after the fact: L0 = 0.1·10^Y raised to 4/3 (D99a, Riley's option 2 on #111) ------
+
+
+def test_the_after_the_fact_reading_raises_the_whole_outer_scale_to_four_thirds():
+    m = AFTER_THE_FACT_MODEL
+    # Worked by hand from L0 = 0.1·10^Y with S = 0.005 s⁻¹: troposphere ∂T/∂z = −0.0065 K/m
+    # gives Y = 1.69590, L0 = 4.96473 m, L0^(4/3) = 8.46956; stratosphere ∂T/∂z = +0.002 K/m
+    # gives Y = 0.71053, L0 = 0.51348 m, L0^(4/3) = 0.41118. (As printed: 2.30442, 0.23834.)
+    got = hmnsp99_l0_43(np.array([0.005, 0.005]), np.array([-0.0065, 0.002]),
+                        np.array([False, True]), m.troposphere, m.stratosphere)  # fmt: skip
+    assert got == pytest.approx([8.46956, 0.41118], rel=1e-5)
+    # Everything else is Bi's model as printed.
+    same = dataclasses.replace(m, troposphere=BI2023_MODEL.troposphere,
+                               stratosphere=BI2023_MODEL.stratosphere)  # fmt: skip
+    assert same == BI2023_MODEL
 
 
 # --- the bottom of the column: new maths (ticket #111) ---------------------------------------
@@ -230,6 +252,7 @@ def box(tmp_path_factory):
 def test_every_variant_at_every_site_and_the_sensitivities_give_one_result(box):
     want = {(s, v.name) for s in ("ali", "haikou") for v in VARIANT_GRID}
     want |= {("ali", NEAREST_CELL), ("haikou", NEAREST_CELL), ("haikou", HAIKOU_PERIOD)}
+    want |= {(s, after_the_fact_name(b)) for s in ("ali", "haikou") for b in BOTTOMS}
     assert set(box) == want
     gating = [k for k, r in box.items() if r.status == "gating"]
     assert sorted(s for s, _ in gating) == ["ali", "haikou"]  # one per site …
@@ -287,6 +310,25 @@ def test_the_bottoms_order_as_they_should(box):
     # Haikou at 15 m, below the model ground: B and C fall back to the main column.
     for b in ("B", "C"):
         assert med("haikou", b) == med("haikou", "main")
+
+
+def test_the_after_the_fact_reading_is_informational_labelled_and_larger(box):
+    for site in ("ali", "haikou"):
+        for bottom in BOTTOMS:
+            r = box[(site, after_the_fact_name(bottom))]
+            assert r.status == "informational"
+            assert "added after the fact" in r.note and "never gating" in r.note
+            assert r.settings["model"] == dataclasses.asdict(AFTER_THE_FACT_MODEL)
+            assert r.settings["hour_set"] == "all"
+            assert r.settings["variant"]["bottom"] == bottom
+            printed = box[(site, dataclasses.replace(VARIANT_GRID[0], bottom=bottom).name)]
+            assert r.statistics["hours"] == printed.statistics["hours"]
+            # Y > 0 in the synthetic troposphere, so 10^(Y/3) > 1 raises every slab's Cₙ².
+            for k in ("median", "q1", "q3"):
+                assert r.statistics[k] > printed.statistics[k]
+    # Adding it changes neither the gating variant nor its status.
+    gating = {r.variant for r in box.values() if r.status == "gating"}
+    assert gating == {VARIANT_GRID[0].name}
 
 
 def test_the_haikou_period_sensitivity_spans_march_and_april_analogues(box):
@@ -353,7 +395,9 @@ GOLDEN = Path(__file__).parent / "golden" / "bi2023.json"
 def test_the_golden_file_recomputes_from_the_nas_stores():
     paper, recorded = load_golden(GOLDEN)
     assert paper == "bi2023"
-    assert len(recorded) == len(VARIANT_GRID) * len(SITES) + len(SITES) + 1
+    # The grid, the nearest-cell sensitivity at each site, Haikou's period, and the reading
+    # added after the fact at each site for each bottom (D99a).
+    assert len(recorded) == (len(VARIANT_GRID) + 1 + len(BOTTOMS)) * len(SITES) + 1
     gating = [r for r in recorded if r.status == "gating"]
     assert sorted(r.site for r in gating) == sorted(s.site for s in SITES)
     assert len({r.variant for r in gating}) == 1
