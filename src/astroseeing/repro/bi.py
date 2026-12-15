@@ -104,10 +104,11 @@ def _four_thirds(c: Hmnsp99Coefficients) -> Hmnsp99Coefficients:
     return Hmnsp99Coefficients(*(4.0 / 3.0 * x for x in (c.a1, c.a2, c.a3)))
 
 
-#: Added after the fact (D61 item 5, D99a; Riley chose it on #111, 2026-12-15), outside
-#: the grid and never gating: eq. 5 read as L0 = 0.1·10^Y, then raised to 4/3, that is
-#: (0.1·10^Y)^(4/3) = 0.1^(4/3)·10^(4Y/3), so every HMNSP99 coefficient × 4/3. A guess at
-#: Bi's implementation, not what they print; everything else is Bi's model as printed.
+#: Added after the fact (spec #107 "Missed tolerances" step 5, D99a; Riley chose it on
+#: #111, 2026-12-15), outside the grid and never gating: eq. 5 read as L0 = 0.1·10^Y,
+#: then raised to 4/3, that is (0.1·10^Y)^(4/3) = 0.1^(4/3)·10^(4Y/3), so every HMNSP99
+#: coefficient × 4/3. A guess at Bi's implementation, not what they print; everything
+#: else is Bi's model as printed.
 AFTER_THE_FACT_MODEL: Cn2Model = dataclasses.replace(
     BI2023_MODEL,
     troposphere=_four_thirds(BI2023_MODEL.troposphere),
@@ -270,7 +271,7 @@ HAIKOU_PERIOD = "sensitivity:haikou_march_april"
 #: The reading added after the fact (:data:`AFTER_THE_FACT_MODEL`), all hours, each bottom.
 AFTER_THE_FACT = "after_the_fact:l0_whole_power"
 AFTER_THE_FACT_NOTE = (
-    "Reading added after the fact (D61 item 5, D99a): eq. 5 as L0 = 0.1*10^Y, then raised "
+    "Reading added after the fact (spec #107 step 5, D99a): eq. 5 as L0 = 0.1*10^Y, then raised "
     "to 4/3 (every HMNSP99 coefficient x 4/3). A guess at Bi's implementation, not what "
     "they print. Informational, never gating."
 )
@@ -469,7 +470,8 @@ def paper_results(
 
 
 def match_counts(results: Sequence[GoldenResult]) -> list[int]:
-    """Sites matched per variant of the grid, in the preference order (sensitivities ignored)."""
+    """Sites matched per variant of the grid, in the preference order (sensitivities and the
+    results added after the fact ignored)."""
     matched: dict[str, int] = {v.name: 0 for v in VARIANT_GRID}
     for r in results:
         if r.variant in matched and meets_target(r):

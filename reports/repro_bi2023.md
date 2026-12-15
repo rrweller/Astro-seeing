@@ -2,7 +2,7 @@
 
 Roadmap item K9c, ticket #111, spec #107. Decisions: D19, D35, D57 items 1, 3 and 7, D61, D99, D99a.
 
-**Outcome: missed, explained** (Riley chose option 2 on #111, 2026-12-15; D99a). No variant of the committed grid matches Bi et al.'s ERA5 column at any of the seven sites (0 of 7; the tolerance is ±0.05″ on the median, Q1 and Q3). Our seeing is about half of theirs everywhere: 0.58″ against 1.17″ at Haikou, 0.62″ against 1.23″ at Rongcheng, 0.32–0.40″ against 0.85–0.96″ on the Tibetan Plateau. The bug hunt (§6) found no bug: an independent re-implementation of their printed eqs. 4–7, reading the raw stores without our reader, agrees with ours to 2 × 10⁻⁶. Because fewer than 5 of 7 sites match, every difference has to be explained (`reports/phase1_plan.md` §5). One reading of their outer-scale equation, tried after the fact and outside the committed grid, reproduces both lowland balloon sites to within 0.02″ on all three statistics (§7). It doesn't fully explain the plateau sites, and it involves the shared Tatarskii + HMNSP99 physics, so under the ticket's rules (D61 item 4) it went to Riley as a question (§9). He chose to keep that reading as labelled after-the-fact results in the code and the golden file, informational and never gating, and to close the ticket as missed, explained. A match would only ever mean "consistent with" Bi's method, never proof (D57 item 7).
+**Outcome: missed, explained**, on Riley's answer to the question on #111 (option 2, 2026-12-15; D99a). The lowland sites are explained by a sized reading of one equation, the plateau sites only partly (below). No variant of the committed grid matches Bi et al.'s ERA5 column at any of the seven sites (0 of 7; the tolerance is ±0.05″ on the median, Q1 and Q3). Our seeing is about half of theirs everywhere: 0.58″ against 1.17″ at Haikou, 0.62″ against 1.23″ at Rongcheng, 0.32–0.40″ against 0.85–0.96″ on the Tibetan Plateau. The bug hunt (§6) found no bug: an independent re-implementation of their printed eqs. 4–7, reading the raw stores without our reader, agrees with ours to 2 × 10⁻⁶. Because fewer than 5 of 7 sites match, every difference has to be explained (`reports/phase1_plan.md` §5). One reading of their outer-scale equation, tried after the fact and outside the committed grid, reproduces both lowland balloon sites to within 0.02″ on all three statistics (§7). It doesn't fully explain the plateau sites, and it involves the shared Tatarskii + HMNSP99 physics, so under the ticket's rules (D61 item 4) it went to Riley as a question (§9). He chose to keep that reading as labelled after-the-fact results in the code and the golden file, informational and never gating, and to close the ticket as missed, explained. A match would only ever mean "consistent with" Bi's method, never proof (D57 item 7).
 
 ## 1. Settings, and the commit that fixed them
 
@@ -81,7 +81,7 @@ Our median [Q1, Q3] per variant and site (arcsec; DIMM-site results repeat acros
 | 32 | `bottom=C/dimm=night/balloon=lmst_04_07`  | 0 | 0.31 [0.29, 0.34] | 0.35 [0.32, 0.38] | 0.34 [0.32, 0.36] | 0.36 [0.34, 0.39] | 0.37 [0.36, 0.39] | 0.58 [0.57, 0.59] | 0.63 [0.61, 0.66] |
 
 
-**Gating variant:** `bottom=main/dimm=all/balloon=all` (row 1). No variant matches any site, so all 32 tie at 0 and the preference order picks the first. Its seven results are `gating`; the other 225 results are `informational`.
+**Gating variant:** `bottom=main/dimm=all/balloon=all` (row 1). No variant matches any site, so all 32 tie at 0 and the preference order picks the first. Its seven results are `gating`; the other 225 results of the grid and the sensitivities are `informational`, and so are the 28 results added after the fact (§7): 253 informational results in all.
 
 **Each site's best variant** (informational; the smallest worst deviation among median, Q1 and Q3, D99 item 5):
 
@@ -140,7 +140,7 @@ The feedback loop was a differential one: the paper module against a throwaway r
 | Vertical resolution (pressure levels against their "137 levels") | coarsening our 29 levels to every 2nd or 3rd level changes the median by ≤ 0.01″ (Haikou, Rongcheng, Ali, `A`) | Not by smoothing alone; finer model levels can't be sized without a download |
 | **Reading eq. 5 as L₀ = 0.1·10^Y, then raising to 4/3** (that is, (0.1·10^Y)^(4/3) = 0.1^(4/3)·10^(4Y/3), every HMNSP99 coefficient × 4/3) | see the table below | **Lowland sites: yes, within 0.02″. Plateau: partly** |
 
-Under that reading (`r1`), for each bottom, all hours:
+Under that reading (`r1`), for each bottom, all hours. Since D99a these are the golden file's `after_the_fact:l0_whole_power/bottom=<b>/dimm=all/balloon=all` results, computed by `paper_results`; they equal the earlier throwaway diagnostic to the digits shown. ✓ marks a result within the ±0.05″ tolerance on all three statistics (never gating):
 
 | Site | Bi | r1, main | r1, A | r1, B | r1, C |
 |---|---|---|---|---|---|
@@ -149,9 +149,10 @@ Under that reading (`r1`), for each bottom, all hours:
 | Muztagh-ata | 0.85 [0.78, 0.92] | 0.713 [0.659, 0.758] | 1.177 [1.117, 1.243] | 0.708 [0.656, 0.752] | 0.690 [0.643, 0.734] |
 | Lenghu | 0.96 [0.88, 1.07] | 0.837 [0.772, 0.898] | 1.179 [1.076, 1.257] | 0.768 [0.719, 0.815] | 0.756 [0.708, 0.803] |
 | Da Qaidam | 0.88 [0.85, 0.93] | 0.758 [0.720, 0.797] | 0.994 [0.922, 1.078] | same as main | same as main |
-| Haikou | 1.17 [1.15, 1.20] | **1.164 [1.141, 1.202]** | same | same | same |
-| Rongcheng | 1.23 [1.17, 1.30] | **1.222 [1.153, 1.284]** | same | same | same |
+| Haikou | 1.17 [1.15, 1.20] | **1.164 [1.141, 1.202]** ✓ | same | same | same |
+| Rongcheng | 1.23 [1.17, 1.30] | **1.222 [1.153, 1.284]** ✓ | same | same | same |
 
+- **Hours and counts** of every `r1` result equal those of the grid result with the same bottom and all hours (appendix): the reading changes only L₀, never which levels or slabs count. For example Ali `main`: 17,520 h, 245,280 masked levels, 178,118 troposphere and 67,162 stratosphere slabs, 2,741 with ∂θ/∂z ≤ 0; no hour dropped, no non-finite level and a tropopause in every hour, at every site and bottom. The full table is printed by `notebooks/bi2023.py` and stored in the golden file.
 - At the two lowland sites, where the bottom doesn't matter, `r1` reproduces all three statistics to within 0.01–0.02″. As printed, our seeing there is 0.497 and 0.501 of theirs, close to 10^(−0.3) = 0.501: a factor of about √10 in J. `r1` multiplies Cₙ² by 10^(Y/3), with Y about 1.5 near the ground, which is close to that.
 - On the plateau, `r1` lands between our `main` (0.12–0.21″ low) and `A` (0.11–0.33″ high). This fits Bi integrating something under the first pressure level above the model ground, which `main` leaves out. On model levels (their text says "137 vertical levels from the surface"), the column runs down to the model surface with many levels in the lowest kilometre. That can't be tested on the stores we have.
 - `r1` is a guess at their implementation, not what they printed. The printed eq. 5 is the standard HMNSP99 form (the same as Dewan et al.'s L₀^(4/3) = 0.1^(4/3)·10^Y), and our code follows it.
@@ -174,7 +175,7 @@ Under that reading (`r1`), for each bottom, all hours:
 - **Riley's answer (2026-12-15, D99a): option 2.** `r1` is kept as labelled, informational results in the code and the golden file, and the ticket closes as **missed, explained**. Not done: a model-level download at a Bi site (option 3; the Paranal levels experiment, K10h, answers part of it) and asking Bi et al. for their code (option 4).
 - **Checked while answering:** two other teams' papers print the same HMNSP99 form as Bi's eq. 5: Priyatikanto et al. 2026 eq. 4, and Quatresooz, Vanhoenacker-Janvier & Oestges 2022 (arXiv 2204.00349, eqs. 11–12). Priyatikanto's ERA5 median at Timau (0.79″) is close to what the printed form gives us there (0.741″, K9b). The original Dewan et al. 1993 report (DTIC ADA279399) refused automated downloads and is still unread. So the printed form stays our physics, and its overall level is the calibration's job (D58). Bi's own measured column (0.75–1.15″, Table 3) sits near their ERA5 column, 1.8 to 3.3 times the printed form's uncalibrated medians.
 
-The golden file is written either way (D61 item 7): `tests/golden/bi2023.json`, 232 results, one gating result per site. `tests/test_repro_bi.py::test_the_golden_file_recomputes_from_the_nas_stores` recomputes all 232 from the NAS stores (marked `data`; skipped without `/data`).
+The golden file is written either way (D61 item 7): `tests/golden/bi2023.json`, 260 results (the 224 grid results, 8 sensitivities and 28 added after the fact), one gating result per site. `tests/test_repro_bi.py::test_the_golden_file_recomputes_from_the_nas_stores` recomputes all 260 from the NAS stores (marked `data`; skipped without `/data`).
 
 ## Appendix: every distinct result
 

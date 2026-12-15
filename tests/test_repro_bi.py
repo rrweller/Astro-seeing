@@ -108,6 +108,24 @@ def test_the_after_the_fact_reading_raises_the_whole_outer_scale_to_four_thirds(
     assert same == BI2023_MODEL
 
 
+@given(
+    shear=st.floats(0.0, 0.05),
+    dtdz=st.floats(-0.012, 0.012),
+    strat=st.booleans(),
+)
+def test_the_after_the_fact_reading_is_the_printed_outer_scale_times_ten_to_y_over_three(
+    shear, dtdz, strat
+):
+    # As printed, L0^(4/3) = 0.1^(4/3)·10^Y; read the other way, (0.1·10^Y)^(4/3)
+    # = 0.1^(4/3)·10^(4Y/3). So other / printed = 10^(Y/3) = (printed / 0.1^(4/3))^(1/3),
+    # above 1 exactly where the printed L0 exceeds 0.1 m.
+    m = AFTER_THE_FACT_MODEL
+    args = (np.array([shear]), np.array([dtdz]), np.array([strat]))
+    printed = hmnsp99_l0_43(*args, BI2023_MODEL.troposphere, BI2023_MODEL.stratosphere)[0]
+    other = hmnsp99_l0_43(*args, m.troposphere, m.stratosphere)[0]
+    assert other / printed == pytest.approx((printed / 0.1 ** (4.0 / 3.0)) ** (1.0 / 3.0), rel=1e-9)
+
+
 # --- the bottom of the column: new maths (ticket #111) ---------------------------------------
 
 

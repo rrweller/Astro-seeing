@@ -136,6 +136,19 @@ for s in SITES:
     print(f"| {s.site} | {t['median']:.2f} [{t['q1']:.2f}, {t['q3']:.2f}] | " + " | ".join(cells)
           + " |")  # fmt: skip
 
+print("\n| site | bottom | hours | masked levels | troposphere slabs | stratosphere slabs "
+      "| ∂θ/∂z ≤ 0 slabs | no tropopause | non-finite levels | dropped hours |")  # fmt: skip
+print("|---|---|---|---|---|---|---|---|---|---|")
+for s in SITES:
+    for b in BOTTOMS:
+        st = by[(s.site, after_the_fact_name(b))].statistics
+        print(
+            f"| {s.site} | {b} | {st['hours']} | {st['masked_levels']} "
+            f"| {st['troposphere_slabs']} | {st['stratosphere_slabs']} | {st['unstable_slabs']} "
+            f"| {st['tropopause_not_found']} | {st['level_nonfinite']} "
+            f"| {st['hours_dropped_nonfinite']} |"
+        )
+
 # %% [markdown]
 # ## Plot: Bi's ERA5 column against the four bottoms (all hours)
 
