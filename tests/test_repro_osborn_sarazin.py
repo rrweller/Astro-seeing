@@ -104,6 +104,37 @@ def test_the_moved_up_layer_of_a_constant_column_keeps_its_j_exactly():
     assert n.ground_layer == pytest.approx([2000.0 * c], rel=1e-12)
 
 
+def test_the_gap_under_the_column_and_the_overlap_with_the_observatory_are_measured():
+    # Column from 2000 m; z_g = 1900 m: 100 m of the moved-up layer has no data, and its
+    # top (2900 m) reaches 265 m above the observatory, counted twice. Both integrals.
+    u = 1e-17
+    cn2, zb, zt, ok = _slabs([2000.0, 3000.0, 4000.0], [1 * u, 3 * u])
+    for f in (grid_j, native_j):
+        r = f(cn2, zb, zt, ok, site_m=2635.0, z_g=np.array([1900.0]))
+        assert r.relocated_gap_m.tolist() == [100.0]
+        assert r.relocated_overlap_m.tolist() == [265.0]
+        two = (np.repeat(x, 2, axis=0) for x in (cn2, zb, zt, ok))
+        r = f(*two, site_m=2635.0, z_g=np.array([2100.0, 900.0]))
+        assert r.relocated_gap_m.tolist() == [0.0, 1000.0]
+        assert r.relocated_overlap_m.tolist() == [465.0, 0.0]
+
+
+def test_an_hour_with_no_valid_slab_gets_nan_never_zero():
+    u = 1e-17
+    cn2, zb, zt, _ = _slabs([2000.0, 3000.0, 4000.0], [1 * u, 3 * u])
+    cn2, zb, zt = (np.repeat(x, 2, axis=0) for x in (cn2, zb, zt))
+    ok = np.array([[True, True], [False, False]])
+    for f in (grid_j, native_j):
+        r = f(cn2, zb, zt, ok, site_m=2635.0, z_g=np.array([1900.0, 1900.0]))
+        for part in ("free_atmosphere", "ground_layer", "relocated", "top_level_m",
+                     "relocated_gap_m"):  # fmt: skip
+            got = getattr(r, part)
+            assert np.isfinite(got[0]) and np.isnan(got[1]), (f.__name__, part)
+    g = grid_j(cn2, zb, zt, ok, site_m=2635.0, z_g=np.array([1900.0, 1900.0]))
+    assert (g.bins_above_top[1], g.observatory_bins_below_column[1]) == (101, 101)
+    assert g.relocated_bins_below_column[1] == 4
+
+
 # --- properties ---------------------------------------------------------------------------------
 
 
@@ -250,7 +281,9 @@ def test_every_variant_gives_three_components_and_only_the_main_run_gates(box):
                 "level_nonfinite", "hours_dropped_nonfinite", "z_g_m", "bins_above_top_min",
                 "bins_above_top_max", "relocated_bins_below_column",
                 "observatory_bins_below_column", "interior_invalid_slabs", "top_level_m_min",
-                "top_level_m_max", "relocated_j_median"} <= set(r.statistics)  # fmt: skip
+                "top_level_m_max", "relocated_j_median", "relocated_gap_m_min",
+                "relocated_gap_m_max", "relocated_overlap_m_max",
+                "empty_columns"} <= set(r.statistics)  # fmt: skip
 
 
 def test_results_use_os_constants_and_record_the_variant(box):

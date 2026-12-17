@@ -58,21 +58,29 @@ def grid_heights() -> np.ndarray:
 
 @dataclass(frozen=True)
 class SplitJ:
-    """J per hour split at 1 km above the observatory, with the counts behind it."""
+    """J per hour split at 1 km above the observatory, with the counts behind it. An hour
+    whose column has no valid slab gets NaN J (never 0, which would read as perfect seeing)."""
 
     free_atmosphere: np.ndarray  # (ntime,), m^(1/3)
     ground_layer: np.ndarray  # (ntime,), the moved-up layer included
     relocated: np.ndarray  # (ntime,) the moved-up layer's J (part of ``ground_layer``)
-    #: (ntime,) grid points above the column's top level, where Cₙ² = 0.
+    #: (ntime,) grid points above the column's top level, where Cₙ² = 0 (0 for ``native_j``).
     bins_above_top: np.ndarray
     #: (ntime,) moved-up grid points below the column's lowest valid level, where Cₙ² = 0
-    #: (or, with ``extend_to_ground``, the lowest slab's value).
+    #: (or, with ``extend_to_ground``, the lowest slab's value); 0 for ``native_j``.
     relocated_bins_below_column: np.ndarray
-    #: (ntime,) observatory grid points below the column's lowest valid level (Cₙ² = 0).
+    #: (ntime,) observatory grid points below the column's lowest valid level (Cₙ² = 0);
+    #: 0 for ``native_j``.
     observatory_bins_below_column: np.ndarray
     #: (ntime,) invalid slabs inside the column, put in at Cₙ² = 0.
     interior_invalid_slabs: np.ndarray
     top_level_m: np.ndarray  # (ntime,) the top of the column (NaN for an empty column)
+    #: (ntime,) metres of the moved-up layer [z_g, z_g + depth) under the column's lowest
+    #: valid level, where the model has no Cₙ² (both integrals; NaN for an empty column).
+    relocated_gap_m: np.ndarray
+    #: (ntime,) metres by which z_g + depth reaches above the observatory, so that the
+    #: same air is counted twice (both integrals; 0 at Paranal).
+    relocated_overlap_m: np.ndarray
 
     @property
     def total(self) -> np.ndarray:
@@ -84,6 +92,48 @@ def _profile_at(z: np.ndarray, mids: np.ndarray, vals: np.ndarray, lo: float, hi
     value from the midpoint out to the column's edge, 0 outside [lo, hi]."""
     out = np.interp(z, mids, vals, left=vals[0], right=vals[-1])
     return np.where((z < lo) | (z > hi), 0.0, out)
+
+
+@dataclass(frozen=True)
+class _Columns:
+    """Slab arrays as (ntime, nslab) float64, the usable slabs, and each hour's column:
+    its first and last usable slab, its bottom and top, and its interior invalid slabs."""
+
+    cn2: np.ndarray
+    zb: np.ndarray
+    zt: np.ndarray
+    ok: np.ndarray  # valid and finite Cₙ²
+    zg: np.ndarray  # (ntime,)
+    first: np.ndarray  # (ntime,) index of the lowest usable slab (0 for an empty column)
+    last: np.ndarray
+    empty: np.ndarray  # (ntime,) bool: no usable slab
+    bottom_m: np.ndarray  # (ntime,) the lowest valid level (NaN for an empty column)
+    top_m: np.ndarray
+    interior_invalid: np.ndarray  # (ntime,) int
+
+    @classmethod
+    def of(cls, cn2, z_bot, z_top, valid, z_g) -> _Columns:
+        c = np.atleast_2d(np.asarray(cn2, dtype=np.float64))
+        zb = np.atleast_2d(np.asarray(z_bot, dtype=np.float64))
+        zt = np.atleast_2d(np.asarray(z_top, dtype=np.float64))
+        ok = np.atleast_2d(np.asarray(valid, bool)) & np.isfinite(c)
+        nt, ns = c.shape
+        zg = np.broadcast_to(np.asarray(z_g, dtype=np.float64), (nt,)).copy()
+        empty = ~ok.any(axis=-1)
+        first = np.argmax(ok, axis=-1)
+        last = ns - 1 - np.argmax(ok[:, ::-1], axis=-1)
+        rows = np.arange(nt)
+        bottom = np.where(empty, np.nan, zb[rows, first])
+        top = np.where(empty, np.nan, zt[rows, last])
+        span = np.arange(ns)[None, :]
+        inside = (span >= first[:, None]) & (span <= last[:, None]) & ~empty[:, None]
+        return cls(c, zb, zt, ok, zg, first, last, empty, bottom, top,
+                   (inside & ~ok).sum(axis=-1))  # fmt: skip
+
+    def gap_and_overlap(self, site_m: float, depth: float) -> tuple[np.ndarray, np.ndarray]:
+        gap = np.clip(self.bottom_m - self.zg, 0.0, depth)
+        overlap = np.maximum(self.zg + depth - site_m, 0.0)
+        return gap, overlap
 
 
 def grid_j(
@@ -98,7 +148,7 @@ def grid_j(
     extend_to_ground: bool = False,
 ) -> SplitJ:
     """J on O&S's 250 m grid above ``site_m``, with the model's layer from ``z_g`` to
-    ``z_g + depth`` moved up to the observatory (O&S §5.2, §5.4).
+    ``z_g + depth`` moved up to the observatory (O&S §5.2, §5.4; CONTEXT.md's relocation).
 
     Each slab's Cₙ² stands at the slab's midpoint height; the profile is linear between
     midpoints, holds the end slab's value out to the column's lowest valid level and
@@ -109,41 +159,32 @@ def grid_j(
     lowest slab's value down to ``z_g`` for the moved-up points instead of 0.
     Slab arrays are (ntime, nslab), bottom → top; ``z_g`` is (ntime,) or scalar.
     """
-    cn2 = np.atleast_2d(np.asarray(cn2, dtype=np.float64))
-    zb = np.atleast_2d(np.asarray(z_bot, dtype=np.float64))
-    zt = np.atleast_2d(np.asarray(z_top, dtype=np.float64))
-    ok = np.atleast_2d(np.asarray(valid, bool)) & np.isfinite(cn2)
-    nt = cn2.shape[0]
-    zg = np.broadcast_to(np.asarray(z_g, dtype=np.float64), (nt,))
+    col = _Columns.of(cn2, z_bot, z_top, valid, z_g)
+    nt = col.cn2.shape[0]
     h = grid_heights()
-    gl = h < depth
-    fa_j, gl_j, rel_j = np.zeros(nt), np.zeros(nt), np.zeros(nt)
-    above, below_rel, below_obs, interior = (np.zeros(nt, np.int64) for _ in range(4))
-    top = np.full(nt, np.nan)
-    for i in range(nt):
-        idx = np.flatnonzero(ok[i])
-        if idx.size == 0:
-            above[i] = h.size
-            below_rel[i] = int(gl.sum())
-            continue
-        a, b = idx[0], idx[-1]
-        vals = np.where(ok[i, a : b + 1], cn2[i, a : b + 1], 0.0)
-        interior[i] = int((~ok[i, a : b + 1]).sum())
-        mids = 0.5 * (zb[i, a : b + 1] + zt[i, a : b + 1])
-        lo, hi = zb[i, a], zt[i, b]
-        top[i] = hi
-        z_obs = site_m + h
+    in_gl = h < depth
+    fa_j, gl_j, rel_j = np.full(nt, np.nan), np.full(nt, np.nan), np.full(nt, np.nan)
+    above = np.full(nt, h.size, np.int64)
+    below_obs = np.full(nt, h.size, np.int64)
+    below_rel = np.full(nt, int(in_gl.sum()), np.int64)
+    z_obs = site_m + h
+    for i in np.flatnonzero(~col.empty):
+        a, b = col.first[i], col.last[i]
+        vals = np.where(col.ok[i, a : b + 1], col.cn2[i, a : b + 1], 0.0)
+        mids = 0.5 * (col.zb[i, a : b + 1] + col.zt[i, a : b + 1])
+        lo, hi = col.bottom_m[i], col.top_m[i]
         obs = _profile_at(z_obs, mids, vals, lo, hi)
-        z_rel = zg[i] + h[gl]
-        rel_lo = min(lo, zg[i]) if extend_to_ground else lo
-        rel = _profile_at(z_rel, mids, vals, rel_lo, hi)
+        z_rel = col.zg[i] + h[in_gl]
+        rel = _profile_at(z_rel, mids, vals, min(lo, col.zg[i]) if extend_to_ground else lo, hi)
         above[i] = int((z_obs > hi).sum())
         below_obs[i] = int((z_obs < lo).sum())
         below_rel[i] = int((z_rel < lo).sum())
-        fa_j[i] = GRID_STEP_M * obs[~gl].sum()
+        fa_j[i] = GRID_STEP_M * obs[~in_gl].sum()
         rel_j[i] = GRID_STEP_M * rel.sum()
-        gl_j[i] = GRID_STEP_M * obs[gl].sum() + rel_j[i]
-    return SplitJ(fa_j, gl_j, rel_j, above, below_rel, below_obs, interior, top)
+        gl_j[i] = GRID_STEP_M * obs[in_gl].sum() + rel_j[i]
+    gap, overlap = col.gap_and_overlap(site_m, depth)
+    return SplitJ(fa_j, gl_j, rel_j, above, below_rel, below_obs, col.interior_invalid,
+                  col.top_m, gap, overlap)  # fmt: skip
 
 
 def native_j(
@@ -159,24 +200,21 @@ def native_j(
     """The cross-check: the same split from our standard native-layer integral (Cₙ²
     constant per slab, exact partial slabs), I(x) = ∫_x^top Cₙ² dz:
     free atmosphere I(site + depth); ground layer I(site) − I(site + depth) plus the
-    moved-up layer I(z_g) − I(z_g + depth). Grid counts are 0."""
-    cn2 = np.atleast_2d(np.asarray(cn2, dtype=np.float64))
-    zb = np.atleast_2d(np.asarray(z_bot, dtype=np.float64))
-    zt = np.atleast_2d(np.asarray(z_top, dtype=np.float64))
-    ok = np.atleast_2d(np.asarray(valid, bool)) & np.isfinite(cn2)
-    nt = cn2.shape[0]
-    zg = np.broadcast_to(np.asarray(z_g, dtype=np.float64), (nt,))
-    hts = np.stack([np.full(nt, site_m), np.full(nt, site_m + depth), zg, zg + depth], axis=-1)
-    i_site, i_split, i_g, i_gd = np.moveaxis(integral_above(hts, cn2, zb, zt, ok), -1, 0)
-    rel = i_g - i_gd
-    top = np.array([zt[i, np.flatnonzero(ok[i])[-1]] if ok[i].any() else np.nan
-                    for i in range(nt)])  # fmt: skip
-    a, b = np.argmax(ok, axis=-1), ok.shape[-1] - 1 - np.argmax(ok[:, ::-1], axis=-1)
-    span = np.arange(ok.shape[-1])[None, :]
-    inside = (span >= a[:, None]) & (span <= b[:, None]) & ok.any(axis=-1)[:, None]
+    moved-up layer I(z_g) − I(z_g + depth). The grid-point counts are 0; the gap and
+    overlap are measured as for ``grid_j``."""
+    col = _Columns.of(cn2, z_bot, z_top, valid, z_g)
+    nt = col.cn2.shape[0]
+    hts = np.stack([np.full(nt, site_m), np.full(nt, site_m + depth), col.zg, col.zg + depth],
+                   axis=-1)  # fmt: skip
+    i_site, i_split, i_g, i_gd = np.moveaxis(
+        integral_above(hts, col.cn2, col.zb, col.zt, col.ok), -1, 0
+    )
+    nan = np.where(col.empty, np.nan, 0.0)
+    rel = i_g - i_gd + nan
     zero = np.zeros(nt, np.int64)
-    return SplitJ(i_split, i_site - i_split + rel, rel, zero, zero, zero,
-                  (inside & ~ok).sum(axis=-1), top)  # fmt: skip
+    gap, overlap = col.gap_and_overlap(site_m, depth)
+    return SplitJ(i_split + nan, i_site - i_split + rel, rel, zero, zero, zero,
+                  col.interior_invalid, col.top_m, gap, overlap)  # fmt: skip
 
 
 # --- the nights (O&S Appendix B and Table 1, checked against the PDF, D100) ---------------------
@@ -381,7 +419,11 @@ def _run(cols: SiteColumns, v: Variant, setup: SiteSetup, k: float) -> _Run:
         "relocated_bins_below_column": int(split.relocated_bins_below_column.sum()),
         "observatory_bins_below_column": int(split.observatory_bins_below_column.sum()),
         "interior_invalid_slabs": int(split.interior_invalid_slabs.sum()),
-        "relocated_j_median": float(np.median(split.relocated)),
+        "relocated_j_median": float(np.nanmedian(split.relocated)),
+        "relocated_gap_m_min": float(np.nanmin(split.relocated_gap_m)),
+        "relocated_gap_m_max": float(np.nanmax(split.relocated_gap_m)),
+        "relocated_overlap_m_max": float(split.relocated_overlap_m.max()),
+        "empty_columns": int(np.isnan(split.top_level_m).sum()),
     }
     return _Run(seeing, counts)
 
@@ -417,7 +459,12 @@ def _component_results(setup: SiteSetup, cols: SiteColumns, v: Variant, nights: 
                     "nights_list": v.nights,
                     "nights": list(nights),
                     "hours": f"dark time: the Sun below {v.sun_below_deg} deg at the sample time",
-                    "model_ground": "the rule's orography" if v.z_g_m is None else v.z_g_m,
+                    "model_ground": (
+                        "the rule's model ground (bilinear or nearest-cell static orography)"
+                        if v.z_g_m is None
+                        else v.z_g_m
+                    ),
+                    "underground_mask": "levels with Z <= the model ground" if v.mask else "none",
                     "integral": INTEGRAL_TEXT[v.integral],
                     "split_m": OS_SPLIT_HEIGHT,
                     "component": c,

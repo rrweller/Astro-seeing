@@ -23,11 +23,13 @@ from pathlib import Path
 
 import numpy as np
 
-from astroseeing.constants import G0, OSBORN_SARAZIN2018
+from astroseeing.constants import G0, OS_SPLIT_HEIGHT, OSBORN_SARAZIN2018
 from astroseeing.ingest.decode import decode_grib
+from astroseeing.paths import Paths
 from astroseeing.physics.modellevels import model_level_heights
 from astroseeing.physics.optics import seeing_with_convention
 from astroseeing.physics.profile import OS2018_MODEL, compute_profile
+from astroseeing.provenance import git_state, software_versions
 from astroseeing.repro import Bilinear, HourGrid, dark_time, read_site
 from astroseeing.repro.osborn_sarazin import PARANAL, grid_j
 
@@ -59,10 +61,16 @@ def _bilinear(a: np.ndarray, lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
             + wy * (1 - wx) * a[..., i0 + 1, j0] + wy * wx * a[..., i0 + 1, j0 + 1])  # fmt: skip
 
 
+def _per_hour(name: str, levels: np.ndarray) -> dict[str, int]:
+    n = levels.sum(axis=-1)
+    return {f"{name}_min": int(n.min()), f"{name}_max": int(n.max())}
+
+
 def _seeing(z, t, u, v, p_hpa, ground):
+    site = PARANAL.altitude_m
     res = compute_profile(z, t, u, v, p_hpa, OS2018_MODEL, surface_height_m=ground)
     s = res.slabs
-    split = grid_j(res.cn2, s.z_bot, s.z_top, s.valid, site_m=PARANAL.altitude_m,
+    split = grid_j(res.cn2, s.z_bot, s.z_top, s.valid, site_m=site,
                    z_g=np.full(z.shape[0], ground))  # fmt: skip
     conv = OSBORN_SARAZIN2018
     return {
@@ -70,8 +78,8 @@ def _seeing(z, t, u, v, p_hpa, ground):
         "free_atmosphere": seeing_with_convention(split.free_atmosphere, conv),
         "ground_layer": seeing_with_convention(split.ground_layer, conv),
         "relocated_bins_below_column": int(split.relocated_bins_below_column.sum()),
-        "levels_in_moved_up_layer": int(((z > ground) & (z <= ground + 1000.0)).sum(axis=-1)[0]),
-        "levels_in_observatory_km": int(((z > 2635.0) & (z <= 3635.0)).sum(axis=-1)[0]),
+        **_per_hour("levels_in_moved_up_layer", (z > ground) & (z <= ground + OS_SPLIT_HEIGHT)),
+        **_per_hour("levels_in_observatory_km", (z > site) & (z <= site + OS_SPLIT_HEIGHT)),
     }
 
 
@@ -102,7 +110,7 @@ def main(out: Path | None) -> dict:
     times = np.array(TIMES, dtype="datetime64[s]")
     dark = dark_time(times, PARANAL.lat, PARANAL.lon, NIGHTS)
 
-    root = Path("/data/astro")
+    root = Paths.from_env().data_root
     pl = sorted((root / "era5" / "pl" / "chile").glob("2023-06*.zarr"))
     static = sorted((root / "era5" / "static" / "chile").glob("*.zarr"))[0]
     cols = read_site(pl, lat=PARANAL.lat, lon=PARANAL.lon, rule=Bilinear(), start=TIMES[0],
@@ -110,7 +118,8 @@ def main(out: Path | None) -> dict:
                      expected=HourGrid(utc_hours=(*range(12), 23)))  # fmt: skip
     keep = np.isin(cols.times, times)
     cols = cols.select(keep)
-    assert np.array_equal(cols.times, times)
+    if not np.array_equal(cols.times, times):
+        raise ValueError("the pressure-level store lacks some of the model-level hours")
 
     m = _seeing(zm[dark], tm[dark], um[dark], vm[dark], pm[dark], ground_ml)
     p = _seeing(cols.z_m[dark], cols.t_k[dark], cols.u[dark], cols.v[dark], cols.p_hpa,
@@ -123,17 +132,16 @@ def main(out: Path | None) -> dict:
             "pressure_levels": [str(x) for x in pl],
             "static": str(static),
         },
+        "git": git_state(),
+        "software": software_versions(),
         "dark_hours": int(dark.sum()),
         "model_ground_m": {"model_levels": ground_ml, "pressure_levels": cols.orography_m},
         "median_seeing_arcsec": {},
         "ratio_j_model_over_pressure_median": {},
         "counts": {
             k: {"model_levels": m[k], "pressure_levels": p[k]}
-            for k in (
-                "relocated_bins_below_column",
-                "levels_in_moved_up_layer",
-                "levels_in_observatory_km",
-            )
+            for k in m
+            if k not in ("total", "free_atmosphere", "ground_layer")
         },
     }
     for c in ("total", "free_atmosphere", "ground_layer"):
