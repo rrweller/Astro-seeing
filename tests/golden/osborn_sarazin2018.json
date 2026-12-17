@@ -242,7 +242,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -376,6 +376,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "native_layers",
@@ -392,6 +393,7 @@
       "statistics": {
         "bins_above_top_max": 0,
         "bins_above_top_min": 0,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -404,7 +406,10 @@
         "q1": 0.2707474999555335,
         "q3": 0.38415936078076546,
         "relocated_bins_below_column": 0,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 2.091782045619623e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -666,7 +671,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -800,6 +805,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "native_layers",
@@ -816,6 +822,7 @@
       "statistics": {
         "bins_above_top_max": 0,
         "bins_above_top_min": 0,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -828,7 +835,10 @@
         "q1": 0.1387120439773647,
         "q3": 0.2336015926546075,
         "relocated_bins_below_column": 0,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 2.091782045619623e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -1090,7 +1100,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -1224,6 +1234,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "native_layers",
@@ -1240,6 +1251,7 @@
       "statistics": {
         "bins_above_top_max": 0,
         "bins_above_top_min": 0,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -1252,7 +1264,10 @@
         "q1": 0.34346317519980407,
         "q3": 0.47364097493456436,
         "relocated_bins_below_column": 0,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 2.091782045619623e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -1514,7 +1529,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -1648,6 +1663,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -1664,6 +1680,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -1677,7 +1694,10 @@
         "q1": 0.43306930242630304,
         "q3": 0.6096656450369772,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 3.427839681468459e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -1930,7 +1950,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -2064,6 +2084,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -2080,6 +2101,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -2093,7 +2115,10 @@
         "q1": 0.20322363524017237,
         "q3": 0.341846179214921,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 3.427839681468459e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -2346,7 +2371,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -2480,6 +2505,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -2496,6 +2522,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -2509,7 +2536,10 @@
         "q1": 0.5346178737283005,
         "q3": 0.73722466456678,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 3.427839681468459e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -2762,7 +2792,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -2896,6 +2926,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -2912,6 +2943,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -2924,7 +2956,10 @@
         "q1": 0.276330810954761,
         "q3": 0.389012569490525,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 1.62108960358037e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -3186,7 +3221,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -3320,6 +3355,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -3336,6 +3372,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -3348,7 +3385,10 @@
         "q1": 0.1296719754008605,
         "q3": 0.21812359221725433,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 1.62108960358037e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -3610,7 +3650,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -3744,6 +3784,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -3760,6 +3801,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -3772,7 +3814,10 @@
         "q1": 0.34112644274386394,
         "q3": 0.47040482498816105,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 1.62108960358037e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -4034,7 +4079,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -4168,6 +4213,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": true,
           "integral": "grid_250m",
@@ -4184,6 +4230,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -4196,7 +4243,10 @@
         "q1": 0.276330810954761,
         "q3": 0.389012569490525,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 2.3338461735964024e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -4458,7 +4508,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -4592,6 +4642,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": true,
           "integral": "grid_250m",
@@ -4608,6 +4659,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -4620,7 +4672,10 @@
         "q1": 0.14342986445379333,
         "q3": 0.2450292921197265,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 2.3338461735964024e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -4882,7 +4937,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -5016,6 +5071,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": true,
           "integral": "grid_250m",
@@ -5032,6 +5088,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -5044,7 +5101,10 @@
         "q1": 0.3520947576797082,
         "q3": 0.4844748495733202,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 2.3338461735964024e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -5306,7 +5366,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -5440,6 +5500,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -5456,6 +5517,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -5468,7 +5530,10 @@
         "q1": 0.274677471164837,
         "q3": 0.3909870548133292,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 240.67951498472985,
+        "relocated_gap_m_min": 0.2035449159500331,
         "relocated_j_median": 5.945347975406161e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20716.299653806345,
         "top_level_m_min": 20535.784391203928,
         "unstable_slabs": 0,
@@ -5730,7 +5795,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -5864,6 +5929,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -5880,6 +5946,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -5892,7 +5959,10 @@
         "q1": 0.21482526694548426,
         "q3": 0.34073352680668817,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 240.67951498472985,
+        "relocated_gap_m_min": 0.2035449159500331,
         "relocated_j_median": 5.945347975406161e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20716.299653806345,
         "top_level_m_min": 20535.784391203928,
         "unstable_slabs": 0,
@@ -6154,7 +6224,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -6288,6 +6358,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -6304,6 +6375,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -6316,7 +6388,10 @@
         "q1": 0.40467777929494164,
         "q3": 0.5499284814772694,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 240.67951498472985,
+        "relocated_gap_m_min": 0.2035449159500331,
         "relocated_j_median": 5.945347975406161e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20716.299653806345,
         "top_level_m_min": 20535.784391203928,
         "unstable_slabs": 0,
@@ -6578,7 +6653,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -6712,6 +6787,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "none",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -6728,6 +6804,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -6740,7 +6817,10 @@
         "q1": 0.276330810954761,
         "q3": 0.389012569490525,
         "relocated_bins_below_column": 0,
+        "relocated_gap_m_max": 0.0,
+        "relocated_gap_m_min": 0.0,
         "relocated_j_median": 2.874095643809888e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -7002,7 +7082,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -7136,6 +7216,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "none",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -7152,6 +7233,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -7164,7 +7246,10 @@
         "q1": 0.15918247168249416,
         "q3": 0.2512534589883206,
         "relocated_bins_below_column": 0,
+        "relocated_gap_m_max": 0.0,
+        "relocated_gap_m_min": 0.0,
         "relocated_j_median": 2.874095643809888e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -7426,7 +7511,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -7560,6 +7645,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "none",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -7576,6 +7662,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -7588,7 +7675,10 @@
         "q1": 0.3590422391503615,
         "q3": 0.48603690524370063,
         "relocated_bins_below_column": 0,
+        "relocated_gap_m_max": 0.0,
+        "relocated_gap_m_min": 0.0,
         "relocated_j_median": 2.874095643809888e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -7850,7 +7940,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -7984,6 +8074,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -8000,6 +8091,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 788,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -8012,7 +8104,10 @@
         "q1": 0.2766341902746745,
         "q3": 0.3839857189400157,
         "relocated_bins_below_column": 788,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 1.610640669070328e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -8274,7 +8369,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -8408,6 +8503,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -8424,6 +8520,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 788,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -8436,7 +8533,10 @@
         "q1": 0.1297257641497443,
         "q3": 0.2184667578845007,
         "relocated_bins_below_column": 788,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 1.610640669070328e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -8698,7 +8798,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -8832,6 +8932,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -8848,6 +8949,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 788,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -8860,7 +8962,10 @@
         "q1": 0.34024739598664344,
         "q3": 0.4695100793057745,
         "relocated_bins_below_column": 788,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 1.610640669070328e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -9122,7 +9227,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -9264,6 +9369,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -9280,6 +9386,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 780,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -9292,7 +9399,10 @@
         "q1": 0.2784670315825108,
         "q3": 0.37933530306117236,
         "relocated_bins_below_column": 780,
+        "relocated_gap_m_max": 105.37063338397911,
+        "relocated_gap_m_min": 17.661623426450433,
         "relocated_j_median": 1.616062727365035e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20704.328287437605,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -9554,7 +9664,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -9696,6 +9806,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -9712,6 +9823,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 780,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -9724,7 +9836,10 @@
         "q1": 0.13081819867551786,
         "q3": 0.21720779924558037,
         "relocated_bins_below_column": 780,
+        "relocated_gap_m_max": 105.37063338397911,
+        "relocated_gap_m_min": 17.661623426450433,
         "relocated_j_median": 1.616062727365035e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20704.328287437605,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -9986,7 +10101,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -10128,6 +10243,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -10144,6 +10260,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 780,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -10156,7 +10273,10 @@
         "q1": 0.3423391586183775,
         "q3": 0.4578732162818493,
         "relocated_bins_below_column": 780,
+        "relocated_gap_m_max": 105.37063338397911,
+        "relocated_gap_m_min": 17.661623426450433,
         "relocated_j_median": 1.616062727365035e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20704.328287437605,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -10418,7 +10538,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -10563,6 +10683,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -10579,6 +10700,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 812,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -10591,7 +10713,10 @@
         "q1": 0.2778877470498768,
         "q3": 0.38190616199925953,
         "relocated_bins_below_column": 812,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.661623426450433,
         "relocated_j_median": 1.616062727365035e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -10853,7 +10978,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -10998,6 +11123,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -11014,6 +11140,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 812,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -11026,7 +11153,10 @@
         "q1": 0.1313166588079669,
         "q3": 0.21632799389741536,
         "relocated_bins_below_column": 812,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.661623426450433,
         "relocated_j_median": 1.616062727365035e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -11288,7 +11418,7 @@
           },
           "unstable": "zero"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -11433,6 +11563,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -11449,6 +11580,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 812,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -11461,7 +11593,10 @@
         "q1": 0.34120492927127544,
         "q3": 0.45853992552651135,
         "relocated_bins_below_column": 812,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.661623426450433,
         "relocated_j_median": 1.616062727365035e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -11723,7 +11858,7 @@
           },
           "unstable": "abs"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -11857,6 +11992,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -11873,6 +12009,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -11885,7 +12022,10 @@
         "q1": 0.276330810954761,
         "q3": 0.389012569490525,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 1.62108960358037e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -12147,7 +12287,7 @@
           },
           "unstable": "abs"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -12281,6 +12421,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -12297,6 +12438,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -12309,7 +12451,10 @@
         "q1": 0.1296719754008605,
         "q3": 0.21812359221725433,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 1.62108960358037e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -12571,7 +12716,7 @@
           },
           "unstable": "abs"
         },
-        "model_ground": "the rule's orography",
+        "model_ground": "the rule's model ground (bilinear or nearest-cell static orography)",
         "nights": [
           "2016-04-26",
           "2016-04-27",
@@ -12705,6 +12850,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -12721,6 +12867,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -12733,7 +12880,10 @@
         "q1": 0.34112644274386394,
         "q3": 0.47040482498816105,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 113.05562583807932,
+        "relocated_gap_m_min": 17.95760880371995,
         "relocated_j_median": 1.62108960358037e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -13129,6 +13279,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -13145,6 +13296,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -13157,7 +13309,10 @@
         "q1": 0.276330810954761,
         "q3": 0.389012569490525,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 161.75446062110927,
+        "relocated_gap_m_min": 55.29863727674581,
         "relocated_j_median": 2.647550582124431e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -13553,6 +13708,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -13569,6 +13725,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -13581,7 +13738,10 @@
         "q1": 0.1596476947953967,
         "q3": 0.2428739425637027,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 161.75446062110927,
+        "relocated_gap_m_min": 55.29863727674581,
         "relocated_j_median": 2.647550582124431e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
@@ -13977,6 +14137,7 @@
           70.0,
           50.0
         ],
+        "underground_mask": "levels with Z <= the model ground",
         "variant": {
           "extend_to_ground": false,
           "integral": "grid_250m",
@@ -13993,6 +14154,7 @@
       "statistics": {
         "bins_above_top_max": 29,
         "bins_above_top_min": 28,
+        "empty_columns": 0,
         "hours": 727,
         "hours_dropped_nonfinite": 0,
         "interior_invalid_slabs": 0,
@@ -14005,7 +14167,10 @@
         "q1": 0.3597197782281524,
         "q3": 0.4826741438598611,
         "relocated_bins_below_column": 727,
+        "relocated_gap_m_max": 161.75446062110927,
+        "relocated_gap_m_min": 55.29863727674581,
         "relocated_j_median": 2.647550582124431e-14,
+        "relocated_overlap_m_max": 0.0,
         "top_level_m_max": 20717.960567574046,
         "top_level_m_min": 20536.617703293177,
         "unstable_slabs": 0,
