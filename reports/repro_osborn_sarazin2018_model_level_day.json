@@ -1,0 +1,49 @@
+{
+  "note": "added after the fact (D100a): exploratory, informational, not in the golden file",
+  "inputs": {
+    "model_levels": "/staging/grib/ml__measure-paranal__2023-06-21.grib",
+    "z_lnsp": "/staging/grib/ml__measure-paranal-zlnsp__2023-06-21.grib",
+    "pressure_levels": [
+      "/data/astro/era5/pl/chile/2023-06.zarr"
+    ],
+    "static": "/data/astro/era5/static/chile/2023-01-01.zarr"
+  },
+  "dark_hours": 11,
+  "model_ground_m": {
+    "model_levels": 1498.8400951140047,
+    "pressure_levels": 1449.6875095598396
+  },
+  "median_seeing_arcsec": {
+    "total": {
+      "model_levels": 0.5352641910108762,
+      "pressure_levels": 0.42646308902309515
+    },
+    "free_atmosphere": {
+      "model_levels": 0.4324374006485105,
+      "pressure_levels": 0.3615096355973032
+    },
+    "ground_layer": {
+      "model_levels": 0.26965893904775795,
+      "pressure_levels": 0.18347678755108704
+    }
+  },
+  "ratio_j_model_over_pressure_median": {
+    "total": 1.4463360567509542,
+    "free_atmosphere": 1.2928542232538913,
+    "ground_layer": 1.7837286613388648
+  },
+  "counts": {
+    "relocated_bins_below_column": {
+      "model_levels": 11,
+      "pressure_levels": 11
+    },
+    "levels_in_moved_up_layer": {
+      "model_levels": 20,
+      "pressure_levels": 4
+    },
+    "levels_in_observatory_km": {
+      "model_levels": 8,
+      "pressure_levels": 1
+    }
+  }
+}
