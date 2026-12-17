@@ -28,7 +28,8 @@ Our physics gives Cₙ² constant per slab between neighbouring levels. For O&S'
 
 - each slab's Cₙ² stands at its midpoint height; the profile is linear between midpoints, holds the end slab's value out to the lowest valid level and the top level, and is 0 outside them (above the top level near 20.6 km, and below the lowest valid level);
 - it is read at Z = 2635 m + h, h = 0, 250, … 25 000 m (101 points); each point stands for the 250 m above it, so J = Σ Cₙ² × 250 m, the free atmosphere over h ≥ 1000 m and the ground layer over h = 0, 250, 500, 750 m;
-- at h < 1000 m the moved-up value Cₙ²(z_g + h) is added (O&S §5.4). Points under the lowest valid level read 0 and are counted.
+- at h < 1000 m the moved-up value Cₙ²(z_g + h) is added (O&S §5.4; CONTEXT.md calls this "the relocation"; here "the moved-up layer"). Points under the lowest valid level read 0 and are counted, and so are the metres of the moved-up layer under the column (`relocated_gap_m`) and any overlap of z_g + 1 km with the observatory's own kilometre (`relocated_overlap_m`, 0 at Paranal);
+- an hour whose column has no valid slab gets no J (NaN, dropped and counted), never 0.
 
 `grid_j` does this; `native_j` is the cross-check on the slabs themselves. Tests (`tests/test_repro_osborn_sarazin.py`): known answers worked by hand on synthetic columns (a constant column: 66 free-atmosphere and 8 ground-layer points of 250 m, 31 points above the top; a two-slab column with every grid value computed by hand; an invalid interior slab standing at 0; the moved-up layer of a constant column keeping its J exactly), and properties (200 random columns and the standard-atmosphere synthetic store read through the real reader and physics: grid and native integrals agree within a stated discretisation bound for the free atmosphere, the ground layer and the moved-up layer; free atmosphere + ground layer = total in J).
 
@@ -62,7 +63,7 @@ Each variant changes one setting of the main run. All but the main run are infor
 
 ## 4. Counts (nothing filled or clipped silently)
 
-Main run, over 727 hours: masked levels 4,362 (6 per hour, at or below the 1449.7 m model ground); non-finite levels 0; valid slabs 15,994 (22 per hour); slabs with ∂θ/∂z ≤ 0: **0**; invalid slabs inside the column 0; hours dropped for non-finite seeing 0; observatory grid points below the column 0; **moved-up grid points below the column: 727, one per hour** (the point at z_g itself, 18–113 m under the 850 hPa level; it reads 0 in the main run and the lowest slab's value in the held variant); grid points above the top level: 28–29 per hour (the top level, 50 hPa, lies at 20 537–20 718 m, so Cₙ² = 0 from about 18 km above the observatory to the grid's 25 km). The other variants' counts are in the notebook's second table and the golden file; the no-mask variant has 0 masked levels and no moved-up point under the column, z_g = 926 m has 2,908 masked levels (4 per hour), the nearest cell 3,571.
+Main run, over 727 hours: masked levels 4,362 (6 per hour, at or below the 1449.7 m model ground); non-finite levels 0; valid slabs 15,994 (22 per hour); slabs with ∂θ/∂z ≤ 0: **0**; invalid slabs inside the column 0; hours dropped for non-finite seeing 0; observatory grid points below the column 0; **moved-up grid points below the column: 727, one per hour** (the point at z_g itself; the moved-up layer's first 18–113 m lie under the 850 hPa level; that point reads 0 in the main run and the lowest slab's value in the held variant). This is built into any masked pressure-level column, not a quirk of these hours: the mask removes every level at or below z_g, so the lowest valid level is always above z_g and the h = 0 moved-up point always falls in the gap; overlap of the moved-up layer with the observatory's kilometre: 0 m (z_g + 1 km = 2449.7 m); hours with an empty column: 0; grid points above the top level: 28–29 per hour (the top level, 50 hPa, lies at 20 537–20 718 m, so Cₙ² = 0 from about 18 km above the observatory to the grid's 25 km). The other variants' counts are in the notebook's second table and the golden file; the no-mask variant has 0 masked levels and no moved-up point under the column, z_g = 926 m has 2,908 masked levels (4 per hour), the nearest cell 3,571.
 
 ## 5. Bug hunt (spec #107 step 1)
 
@@ -73,8 +74,8 @@ Main run, over 727 hours: masked levels 4,362 (6 per hour, at or below the 1449.
 | Targets against the PDF | Table 3 p. 7: ECMWF 0.52/0.62/0.81, 0.31/0.41/0.55, 0.33/0.45/0.65 | match `TARGETS` |
 | Nights against the PDF | Table 1 p. 3 and the Appendix B captions (B1–B5) | match; 79 / 87 / 90 nights, 76 in both, as the research note found |
 | Inputs and store ids | 44 Paranal stores plus the static store, ids and hashes in the golden file; reader QC: no missing, duplicate or extra hour, no non-finite value | correct region and period |
-| Independent recomputation | `/root/k9d-run/check.py` (not committed): read the raw Zarr arrays of 2016-07-17 to 31, bilinear weights by hand, eq. 7 written out literally with midpoint T, P, θ, J by hand, against the module's native integral for the 55 dark hours | agree to 8 × 10⁻¹⁵ (column above the site) and 6 × 10⁻¹⁴ (ground layer with the moved-up layer) |
-| Known-answer tests | `test_physics_known_answers.py` (RESEARCH §4.9's O&S state: N², Ri, L, Cₙ²; ε for J = 1e-13, 3e-13, 1e-12), `test_physics_properties.py`, the reader's and hours' tests, and this ticket's tests | all pass (99 + 16) |
+| Independent recomputation | `scripts/k9d_independent_check.py`: read the raw Zarr arrays of 2016-07-17 to 31, bilinear weights by hand, eq. 7 written out literally with midpoint T, P, θ, J by hand, against the module's native integral for the 55 dark hours | agree to 8 × 10⁻¹⁵ (column above the site) and 6 × 10⁻¹⁴ (ground layer with the moved-up layer) |
+| Known-answer tests | `test_physics_known_answers.py` (RESEARCH §4.9's O&S state: N², Ri, L, Cₙ²; ε for J = 1e-13, 3e-13, 1e-12), `test_physics_properties.py`, the reader's and hours' tests, and this ticket's tests | all pass |
 | Reader counts | masked 6 levels per hour, consistent with the 1449.7 m ground and 875 hPa at ~1264 m; 0 non-finite; 0 unstable | plausible |
 
 No bug found. The grid was not re-run.
@@ -83,7 +84,7 @@ No bug found. The grid was not re-run.
 
 **Where the gap is.** In J, our free atmosphere is 1.45 times short of the J for 0.41″, our ground layer 5.4 times short of the J for 0.45″. Half of our ground-layer J comes from the moved-up layer (median 1.6 × 10⁻¹⁴ m^(1/3)) and half from the observatory's own kilometre.
 
-**1. 29 pressure levels against 137 model levels (concrete, partly sized).** Between z_g and z_g + 1 km our column has 4 levels (850–775 hPa), and between 2635 and 3635 m one; ERA5's model levels have 20 and 8. O&S themselves "highlight the importance of considering more than 100 vertical levels". Coarse levels average the sharp near-surface gradients of θ and wind out, and Cₙ² ∝ (∂θ/∂z)^(4/3) S^(4/3) is non-linear in them, so it comes out weaker. **Evidence of size, added after the fact (D100a):** the one model-level day we hold (`ml/measure-paranal/2023-06-21`, the K4 test request, levels 49–137, 13 night hours, `reports/k4_model_level_test.md`) against the Chile pressure-level store at the same hours, both through the main run's settings (`scripts/k9d_model_level_day.py`, output `reports/repro_osborn_sarazin2018_model_level_day.json`). Both are analyses, so this isolates the levels:
+**1. 29 pressure levels against 137 model levels (concrete, partly sized).** Between z_g and z_g + 1 km our column has 4 levels (850–775 hPa), and between 2635 and 3635 m one; ERA5's model levels have 20 and 7–8. O&S themselves "highlight the importance of considering more than 100 vertical levels". Coarse levels average the sharp near-surface gradients of θ and wind out, and Cₙ² ∝ (∂θ/∂z)^(4/3) S^(4/3) is non-linear in them, so it comes out weaker. **Evidence of size, added after the fact (D100a):** the one model-level day we hold (`ml/measure-paranal/2023-06-21`, the K4 test request, levels 49–137, 13 night hours, `reports/k4_model_level_test.md`) against the Chile pressure-level store at the same hours, both through the main run's settings (`scripts/k9d_model_level_day.py`, output `reports/repro_osborn_sarazin2018_model_level_day.json`). Both are analyses, so this isolates the levels:
 
 | Night of 2023-06-20/21, 11 dark hours | Pressure levels | Model levels | J ratio (median of hourly) |
 |---|---|---|---|
@@ -129,11 +130,13 @@ From the research note (branch `research/os2018-nights`), all still open in the 
 - The levels effect is sized on one winter night of a different year (§6 item 1); a year of model-level analyses at Paranal (roadmap K11, then K10h's experiment) would size it properly. The forecast effect is not sized at all.
 - The bilinear model ground (1449.7 m) sits 18–113 m under the first valid level, so the bottom moved-up point has no data; the held variant shows this is worth 0.022″ on the ground layer.
 - Our free-atmosphere match (0.33″ against their ECMWF 0.41″) is within the tolerance but low; the SCIDAR's own free atmosphere was 0.34″.
+- The z_g = 926 m sensitivity moves the model ground in both of its roles (the moved-up layer's base and the underground mask) through one setting (D100 item 5). Moving only the base would leave three of its four moved-up points under our 1449.7 m mask, so it would measure our mask rather than O&S's grid altitude. Riley may prefer the other reading; it would be an informational variant added after the fact.
+- The model-level day (§6) is informational and not in the golden file: its input lives on `/staging` only, so it can't be recomputed once that is cleaned. Its JSON records the code commit and software versions.
 - A match would only ever mean "consistent with" O&S's method (D57 item 7).
 
 ## 10. Question for Riley
 
-Posted on #112. In plain words:
+Posted on #112 as an [ASK] comment. In plain words:
 
 The Paranal turbulence check (Osborn & Sarazin's forecast model) matched their high-altitude seeing (0.33″ against 0.41″, inside the ±0.1″ allowed) but not the total (0.40″ against 0.62″) or the lowest kilometre (0.16″ against 0.45″). No bug was found. The likely cause is that our weather data has only 4 layers in the lowest kilometre where theirs had 20, plus they used forecasts rather than the smoothed "best estimate" analyses. A one-night test on data we already had shows the extra layers close about half of the gap. Our map uses the same coarse layers, which is why the rules say I can't close this as explained on my own.
 
