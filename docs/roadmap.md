@@ -22,7 +22,7 @@ Each line: ID · **state** · where it runs · item · tickets and PRs. Sessions
 
 - `K3` · **needs-you** · CT · TMT login (needs you: TMT's sign-up page fails; waiting for their reply to your email) · [#14](https://github.com/rrweller/Astro-seeing/issues/14)
 
-- `K9d` · **in-progress** · CT · Osborn & Sarazin at Paranal: the agreed emulation · [#112](https://github.com/rrweller/Astro-seeing/issues/112)
+- `K9d` · **review** · CT · Osborn & Sarazin at Paranal: the agreed emulation · [#112](https://github.com/rrweller/Astro-seeing/issues/112) · PR [#204](https://github.com/rrweller/Astro-seeing/pull/204)
 
 
 - `K10f` · **blocked** · CT · Experiment: terrain-aware versus cell-average seeing · [#141](https://github.com/rrweller/Astro-seeing/issues/141)
@@ -93,7 +93,7 @@ flowchart LR
   %% ---
   class K3 needsyou
   %% ---
-  class K9d in-progress
+  class K9d review
   %% ---
   class K10f blocked
   %% ---
