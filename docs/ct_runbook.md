@@ -295,7 +295,8 @@ submission ("cost limits exceeded"); a day (4,628, K4) was accepted. Riley appro
 week-sized requests, so `request.max_fields.ml` is a 32,400-field planning cap that
 splits each month into chunks of at most 7 days (7, 7, 7, 7, 3 for a 31-day month;
 6 × 5 for a 30-day month; 4 × 7 for February): 59 requests of t, q, u, v for 2023, plus
-one of z and lnsp for the whole year (`--months 12`, 9,490 fields). By hand, one chunk:
+12 of z and lnsp, a month each (806 fields for a 31-day month). No model-level request
+crosses a month end (one tape a month). By hand, one chunk:
 
 ```bash
 pixi run astro plan-box --region paranal --lat -24.63 --lon -70.40 --kinds ml \
@@ -304,9 +305,10 @@ pixi run astro plan-box --region paranal --lat -24.63 --lon -70.40 --kinds ml \
 
 **The loop** is `scripts/k11_ml_paranal.sh`. It plans one request at a time, and only
 when no K11 request is open: first the probe week (`ml/paranal/2023-01-01_2023-01-07`),
-nothing more until the probe is ingested, then z and lnsp for the year, then the other 58
-weeks in date order. It stops at any failed K11 request (a refusal is Riley's question,
-not something to retry; it runs no `retry-failed`), runs `astro ingest` only while every
+nothing more until the probe is ingested, then month by month z and lnsp for the month
+and that month's weeks in date order: 71 requests. It stops at any K11 request that ends
+anywhere but `ingested` or `raw_deleted` (a refusal is Riley's question, not something to
+retry; it runs no `retry-failed`), runs `astro ingest` only while every
 `verified` request in the manifest is K11's, and runs no `cleanup-raw`. It runs from a
 clean worktree at the K11 code (until the live checkout has C26's model-level verify,
 as in 7.1), in tmux, with the same manifest and the same gate:
@@ -319,7 +321,7 @@ tmux new -d -s k11-boxes "cd /root/wt-K11-run && bash scripts/k11_ml_paranal.sh 
 ```
 
 - **Watch:** `tail -f /root/wt-K11-run/logs/run_boxes_k11.log` (one `k11:` line a round,
-  with the counts so far, "of 60"); `pixi run astro status`; the ntfy alerts as usual.
+  with the counts so far, "of 71"); `pixi run astro status`; the ntfy alerts as usual.
 - **Stop:** `tmux kill-session -t k11-boxes`. A request at the CDS stays there; the next
   start picks it up from the manifest.
 - **Resume:** the same `tmux new` line; it carries on from the manifest.
@@ -334,7 +336,7 @@ tmux new -d -s k11-boxes "cd /root/wt-K11-run && bash scripts/k11_ml_paranal.sh 
 
 Stores: `/data/astro/era5/ml/paranal/<period>.zarr`, one per request (grid layout, 5 × 5,
 all 13 hours; `level` holds model-level numbers, 49 = the top of the set, 137 = the
-lowest) and `/data/astro/era5/ml/paranal@vars-z-lnsp/2023-01_2023-12.zarr`. The raw GRIB
+lowest) and `/data/astro/era5/ml/paranal@vars-z-lnsp/<month>.zarr`. The raw GRIB
 stays in `/staging/grib` (about 44 MB a week) until K11's final check.
 
 ### 7.2 A global request: the first pilot request (roadmap K7, D55 item 8, D138)

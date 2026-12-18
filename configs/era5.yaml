@@ -118,17 +118,15 @@ request:
     pl: 1
     sl: 3
     static: 1
-    # Model levels: at most a month per request (ECMWF: one month of one level type is on one
-    # tape), except z and lnsp (26 fields a day at 13 hours), whose whole year may be one
-    # request (K11, D139). max_fields.ml (above) still caps each request.
-    ml: 12
+    # Model levels: at most a month per request (ECMWF: one month of one level type is on
+    # one tape; K11, D139). max_fields.ml (above) splits months further.
+    ml: 1
   # Months per request `astro plan-area` uses unless `--months` is given. Single levels
   # are 3 since the cost check passed (Riley, 2026-11-27; D63 item 7; D136).
   default_months_per_request:
     pl: 1
     sl: 3
     static: 1
-    ml: 1
   # CDS time for the estimates printed when planning (D63, replacing D40's single
   # fields_per_s). At one job at a time (D39) each request takes its queue wait, then
   # run_overhead_s + fields / run_fields_per_s at the CDS, then idle_s before the next

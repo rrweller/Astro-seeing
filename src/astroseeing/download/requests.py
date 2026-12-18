@@ -387,7 +387,7 @@ def _merge_months(groups: list[list[dt.date]], n: int, day_step: int) -> list[li
 def _refuse_over_limit(days: list[dt.date], per_day: int, limit: int | None) -> list[list[dt.date]]:
     """A multi-month group is never split (its parts wouldn't be products); refuse it.
 
-    No limit (``None``: model levels, D128) refuses nothing."""
+    A null limit (unknown, :func:`max_fields`) refuses nothing."""
     cost = per_day * _product_size(days)
     if limit is not None and cost > limit:
         raise ValueError(
@@ -403,9 +403,10 @@ def _product_size(dates) -> int:
 
 
 def _split_to_limit(days: list[dt.date], per_day: int, limit: int | None) -> list[list[dt.date]]:
-    """The fewest near-equal contiguous chunks of ``days`` with at most ``limit`` fields each.
+    """The fewest contiguous chunks of ``days`` with at most ``limit`` fields each, all of
+    ⌈days / chunks⌉ days but the last (31 days at 7 a chunk: 7, 7, 7, 7, 3; D139a).
 
-    No limit (``None``: model levels, D128) keeps ``days`` whole."""
+    A null limit (unknown, :func:`max_fields`) keeps ``days`` whole."""
     if limit is None or len(days) * per_day <= limit:
         return [days]
     max_days = limit // per_day

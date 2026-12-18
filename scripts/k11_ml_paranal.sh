@@ -9,11 +9,12 @@
 # finished states at any moment:
 #   1. the probe: the first week, ml/paranal/2023-01-01_2023-01-07 (t, q, u, v, levels
 #      49-137, 32,396 fields). Nothing else is planned until it is ingested;
-#   2. z and lnsp on level 1 for the whole year (ml/paranal@vars-z-lnsp/2023-01_2023-12);
-#   3. the other 58 weeks, in date order (plan-box's chunks: at most 7 days, never across
-#      a month end).
-# - Any failed K11 request stops the loop for a person: a refusal of the size is Riley's
-#   question (#16), not something to retry. It runs no `retry-failed`.
+#   2. then month by month: z and lnsp on level 1 for the month
+#      (ml/paranal@vars-z-lnsp/2023-01, 806 fields), then that month's weeks in date order
+#      (plan-box's chunks: at most 7 days, never across a month end): 71 requests in all.
+# - Any K11 request that ends anywhere but ingested or raw_deleted (failed, refused, ...)
+#   stops the loop for a person: a refusal of the size is Riley's question (#16), not
+#   something to retry. It runs no `retry-failed`.
 # - `astro ingest` runs only while every verified request in the manifest is K11's, so
 #   another session's request is never ingested from here. No `cleanup-raw` here: the raw
 #   GRIB stays in /staging/grib until the stores are checked.
@@ -25,7 +26,7 @@ cd "$(dirname "$0")/.."
 export PATH=/root/.pixi/bin:$PATH OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 HOURS=0,1,2,3,4,5,6,7,8,9,10,11,23
 BOX=(--region paranal --lat -24.63 --lon -70.40 --kinds ml --hours "$HOURS")
-ZLNSP=(--variables z,lnsp --levels 1 --months 12)
+ZLNSP=(--variables z,lnsp --levels 1)
 
 k11() {  # k11 <what> [key]: read-only questions about K11's requests in the manifest
   pixi run -q python - "$HOURS" "$@" <<'PY'
@@ -42,6 +43,7 @@ hours = tuple(int(h) for h in sys.argv[1].split(","))
 what = sys.argv[2]
 PROBE = "ml/paranal/2023-01-01_2023-01-07"
 OPEN = ("planned", "held", "submitted", "downloaded", "verified")
+DONE = ("ingested", "raw_deleted")
 m = Manifest(Paths.from_env().manifest)
 rows = m.conn.execute(
     "SELECT key, state FROM requests WHERE (key LIKE 'ml/paranal/%' "
@@ -55,17 +57,22 @@ def plan():
     area = Area.around(-24.63, -70.40, 2, load_config("era5")["grid_deg"])
     year = (dt.date(2023, 1, 1), dt.date(2023, 12, 31))
     weeks = plan_requests("ml", "paranal", *year, area, granularity="month", hours=hours)
-    (zlnsp,) = plan_requests(
+    zlnsp = plan_requests(
         "ml", "paranal@vars-z-lnsp", *year, area, granularity="month",
         variables=("geopotential", "logarithm_of_surface_pressure"), levels=(1,),
-        hours=hours, months_per_request=12,
+        hours=hours,
     )  # fmt: skip
-    assert weeks[0].key == PROBE, weeks[0].key
-    return [(weeks[0], "tquv"), (zlnsp, "zlnsp")] + [(w, "tquv") for w in weeks[1:]]
+    assert weeks[0].key == PROBE and len(zlnsp) == 12, (weeks[0].key, len(zlnsp))
+    order = [(weeks[0], "tquv")]  # the probe first
+    for z in zlnsp:  # then each month: z and lnsp, then its weeks
+        order.append((z, "zlnsp"))
+        order += [(w, "tquv") for w in weeks[1:] if w.dates[0].month == z.dates[0].month]
+    assert len(order) == 71, len(order)
+    return order
 
 
 if what == "next":  # failed <keys> | wait <keys> | done | <key> <start> <end> <variant>
-    failed = [k for k, s in st.items() if s == "failed"]
+    failed = [f"{k}:{s}" for k, s in st.items() if s not in OPEN + DONE]
     open_ = [k for k, s in st.items() if s in OPEN]
     if failed:
         print("failed", *failed)
@@ -94,14 +101,14 @@ while true; do
   read -r -a next <<<"$(k11 next)"
   case "${next[0]:-}" in
     failed)
-      echo "$(date -u +%FT%TZ) k11: failed K11 request(s): ${next[*]:1}; stopping for a person"
+      echo "$(date -u +%FT%TZ) k11: K11 request(s) not finished as expected: ${next[*]:1}; stopping for a person"
       break ;;
     done)
       echo "$(date -u +%FT%TZ) k11: every K11 request is planned and finished"
       break ;;
     wait) ;;
     ml/*)
-      key=${next[0]} start=${next[1]} end=${next[2]} variant=${next[3]}
+      key=${next[0]} start=${next[1]:-} end=${next[2]:-} variant=${next[3]:-}
       extra=()
       [[ "$variant" == "zlnsp" ]] && extra=("${ZLNSP[@]}")
       echo "$(date -u +%FT%TZ) k11: planning $key ($start to $end)"

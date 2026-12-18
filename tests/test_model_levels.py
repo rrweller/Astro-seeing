@@ -350,31 +350,47 @@ def test_a_year_of_the_box_is_59_week_sized_requests():
     assert sum(s.n_fields for s in specs) == 4 * 89 * 13 * 365
 
 
-def test_bulk_z_and_lnsp_take_level_1_and_may_span_a_year():
+def test_bulk_z_and_lnsp_take_level_1_a_month_per_request():
+    """z and lnsp are a request of their own on level 1 (D128), a month each: the size
+    Riley approved on 2026-12-11; a year was never approved (D139a)."""
     from astroseeing.download.requests import plan_requests
 
     with pytest.raises(ValueError, match="level 1"):
         plan_requests("ml", "paranal", DAY, DAY, PARANAL_BOX,
                       variables=("geopotential", "logarithm_of_surface_pressure"))  # fmt: skip
-    (spec,) = plan_requests(
+    specs = plan_requests(
         "ml", "paranal@vars-z-lnsp", dt.date(2023, 1, 1), dt.date(2023, 12, 31), PARANAL_BOX,
         granularity="month", variables=("geopotential", "logarithm_of_surface_pressure"),
-        levels=(1,), hours=NIGHT_HOURS, months_per_request=12,
+        levels=(1,), hours=NIGHT_HOURS,
     )  # fmt: skip
-    assert spec.key == "ml/paranal@vars-z-lnsp/2023-01_2023-12"
-    assert spec.cds_request()["date"] == "2023-01-01/to/2023-12-31"
-    assert spec.n_fields == 2 * 13 * 365
+    assert [s.key for s in specs[:2]] == [
+        "ml/paranal@vars-z-lnsp/2023-01", "ml/paranal@vars-z-lnsp/2023-02"]  # fmt: skip
+    assert len(specs) == 12
+    assert specs[0].cds_request()["date"] == "2023-01-01/to/2023-01-31"
+    assert specs[0].n_fields == 2 * 13 * 31 == 806
+    assert sum(s.n_fields for s in specs) == 2 * 13 * 365
 
 
-def test_bulk_model_level_requests_over_a_year_are_refused():
+def test_model_level_requests_never_span_two_months():
+    """ECMWF keeps one month of one level type on one tape (D128, D139)."""
     from astroseeing.download.requests import plan_requests
 
-    with pytest.raises(ValueError, match="at most 12"):
+    with pytest.raises(ValueError, match="at most 1"):
         plan_requests("ml", "paranal", DAY, DAY, PARANAL_BOX, granularity="month",
-                      months_per_request=13)  # fmt: skip
+                      months_per_request=2)  # fmt: skip
 
 
-ZLNSP_YEAR = ("--variables", "z,lnsp", "--levels", "1", "--months", "12")
+def test_plan_box_has_no_months_option(ct):
+    from astroseeing import cli
+
+    with pytest.raises(SystemExit) as e:  # argparse: unrecognized arguments
+        cli.main(["plan-box", "--region", "paranal", "--lat", "-24.63", "--lon", "-70.40",
+                  "--kinds", "ml", "--start", "2023-01-01", "--end", "2023-12-31",
+                  "--months", "12"])  # fmt: skip
+    assert e.value.code == 2
+
+
+ZLNSP = ("--variables", "z,lnsp", "--levels", "1")
 
 
 def _plan_box_ml(*extra):
@@ -392,7 +408,7 @@ def test_plan_box_ml_plans_k11s_requests(ct):
 
     assert _plan_box_ml("--start", "2023-01-01", "--end", "2023-01-07") == 0  # the probe
     assert _plan_box_ml("--start", "2023-01-01", "--end", "2023-01-31") == 0  # adds 4
-    assert _plan_box_ml("--start", "2023-01-01", "--end", "2023-12-31", *ZLNSP_YEAR) == 0
+    assert _plan_box_ml("--start", "2023-01-01", "--end", "2023-01-31", *ZLNSP) == 0
     m = Manifest(ct / "state" / "manifest.sqlite")
     rows = m.conn.execute("SELECT key, request_json, purpose FROM requests ORDER BY id").fetchall()
     assert [r["key"] for r in rows] == [
@@ -401,7 +417,7 @@ def test_plan_box_ml_plans_k11s_requests(ct):
         "ml/paranal/2023-01-15_2023-01-21",
         "ml/paranal/2023-01-22_2023-01-28",
         "ml/paranal/2023-01-29_2023-01-31",
-        "ml/paranal@vars-z-lnsp/2023-01_2023-12",
+        "ml/paranal@vars-z-lnsp/2023-01",
     ]
     assert {r["purpose"] for r in rows} == {"store"}
     req = json.loads(rows[0]["request_json"])
@@ -432,7 +448,7 @@ def test_a_model_level_box_is_downloaded_verified_ingested_and_cleaned(ct, monke
     from astroseeing.manifest import Manifest
 
     assert _plan_box_ml("--start", "2023-01-31", "--end", "2023-02-01") == 0
-    assert _plan_box_ml("--start", "2023-01-31", "--end", "2023-02-01", *ZLNSP_YEAR) == 0
+    assert _plan_box_ml("--start", "2023-01-31", "--end", "2023-02-01", *ZLNSP) == 0
     manifest = ct / "state" / "manifest.sqlite"
     fake = _fake(manifest)
     monkeypatch.setattr(cli, "_backend", lambda: fake)
@@ -441,7 +457,7 @@ def test_a_model_level_box_is_downloaded_verified_ingested_and_cleaned(ct, monke
     assert cli.main(["ingest"]) == 0
     assert fake.max_in_flight == 1
     m = Manifest(manifest)
-    assert m.counts() == {"ingested": 4}  # a month each: the year block isn't whole
+    assert m.counts() == {"ingested": 4}  # never across a month end
     jan = xr.open_zarr(
         ct / "data" / "era5" / "ml" / "paranal" / "2023-01-31.zarr", consolidated=False
     )

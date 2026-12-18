@@ -80,8 +80,8 @@ def cmd_plan_box(args, paths: Paths) -> int:
     area = Area.around(args.lat, args.lon, args.half_width, load_config("era5")["grid_deg"])
     hours = tuple(int(h) for h in args.hours.split(",")) if args.hours else tuple(range(24))
     kinds = args.kinds.split(",")
-    if (args.variables or args.levels or args.months) and kinds != ["ml"]:
-        raise SystemExit("--variables, --levels and --months are for --kinds ml alone")
+    if (args.variables or args.levels) and kinds != ["ml"]:
+        raise SystemExit("--variables and --levels are for --kinds ml alone")
     specs = []
     for kind in kinds:
         if kind == "static":
@@ -99,9 +99,8 @@ def cmd_plan_box(args, paths: Paths) -> int:
                 variables=variables,
                 levels=_model_levels_arg(args.levels) if args.levels else None,
                 hours=hours,
-                months_per_request=args.months or 1,
             )
-        except ValueError as e:  # z or lnsp off level 1, over the month cap: nothing planned
+        except ValueError as e:  # e.g. z or lnsp off level 1: nothing planned
             raise SystemExit(f"{e}; nothing added") from e
     m = _manifest(paths)
     if "ml" in kinds:  # a day must never be in two stores (D63); refuse before adding
@@ -1160,12 +1159,6 @@ def main(argv: list[str] | None = None) -> int:
     )
     p.add_argument(
         "--levels", default="", help="--kinds ml only: model levels, e.g. 49-137 (default) or 1"
-    )
-    p.add_argument(
-        "--months",
-        type=int,
-        default=None,
-        help="--kinds ml only: months per request in calendar blocks (default 1; D139)",
     )
     p.set_defaults(fn=cmd_plan_box)
 
