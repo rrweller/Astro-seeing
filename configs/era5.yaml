@@ -103,9 +103,13 @@ request:
     pl: 60000
     sl: 121000
     static: 121000
-    # Unknown: the CDS cost estimator answers HTTP 500 for ERA5 complete (D29, #149), so
-    # no limit is checked when planning; K4's first real request measures it (D128).
-    ml: null
+    # ERA5 complete: the CDS's limit is still unknown (its cost estimator answers HTTP 500,
+    # D29, #149), but a month (143,468 fields) and a half-month (74,048) of the Paranal box
+    # were refused at submission on 2026-12-11 ("cost limits exceeded"), and a day (4,628)
+    # was accepted (K4). 32,400 is a planning cap, not a measured limit: it makes chunks of
+    # at most a week of the box (7 days x 4,628 = 32,396 fields), the size Riley approved
+    # on #16 (K11, D139a). The first week's answer tests it.
+    ml: 32400
   # Most consecutive months one request may span (D55 item 5, D63). Pressure levels stay
   # one month at most (half-monthly requests, D55 item 4). Single levels may merge up to
   # 3 months in calendar blocks (Jan-Mar, Apr-Jun, ...): ~71 GB of global hourly GRIB, the
@@ -114,6 +118,9 @@ request:
     pl: 1
     sl: 3
     static: 1
+    # Model levels: at most a month per request (ECMWF: one month of one level type is on
+    # one tape; K11, D139). max_fields.ml (above) splits months further.
+    ml: 1
   # Months per request `astro plan-area` uses unless `--months` is given. Single levels
   # are 3 since the cost check passed (Riley, 2026-11-27; D63 item 7; D136).
   default_months_per_request:
@@ -134,3 +141,7 @@ request:
       sl: {queue_wait_h: [2.76, 3.25, 4.63], run_fields_per_s: 17, run_overhead_s: 22.5}
       # requested from the single-levels dataset
       static: {queue_wait_h: [2.76, 3.25, 4.63], run_fields_per_s: 17, run_overhead_s: 22.5}
+      # ERA5 complete: only K4's two requests (waits 3.66 and 5.21 h, run 38.7 fields/s;
+      # reports/k4_model_level_test.md, D137). Not percentiles: the shorter wait, the
+      # longer wait, and November's longest wait on this account (6.75 h). K11 re-measures.
+      ml: {queue_wait_h: [3.66, 5.21, 6.75], run_fields_per_s: 38.7, run_overhead_s: 0}

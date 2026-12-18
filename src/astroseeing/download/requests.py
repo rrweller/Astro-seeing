@@ -160,7 +160,7 @@ class RequestSpec:
     def check_cost_limit(self) -> None:
         """Raise if ``cds_cost`` is over the CDS limit for the kind (:func:`max_fields`).
 
-        No limit is known for model levels (the CDS's estimator fails, D128): not checked.
+        A null limit is not checked. Model levels' is a planning cap (D128, D139).
         """
         limit = max_fields(self.kind)
         if limit is not None and self.cds_cost > limit:
@@ -339,7 +339,7 @@ def mars_fields(request: dict[str, Any]) -> int:
 
 def max_fields(kind: str) -> int | None:
     """CDS per-request cost limit for a dataset kind (configs/era5.yaml, D23); None where
-    it is unknown (model levels: the CDS's cost estimator fails for them, D128)."""
+    the config leaves it null (unknown). For model levels it is a planning cap (D139)."""
     limit = load_config("era5")["request"]["max_fields"][kind]
     return None if limit is None else int(limit)
 
@@ -384,10 +384,12 @@ def _merge_months(groups: list[list[dt.date]], n: int, day_step: int) -> list[li
     return out
 
 
-def _refuse_over_limit(days: list[dt.date], per_day: int, limit: int) -> list[list[dt.date]]:
-    """A multi-month group is never split (its parts wouldn't be products); refuse it."""
+def _refuse_over_limit(days: list[dt.date], per_day: int, limit: int | None) -> list[list[dt.date]]:
+    """A multi-month group is never split (its parts wouldn't be products); refuse it.
+
+    A null limit (unknown, :func:`max_fields`) refuses nothing."""
     cost = per_day * _product_size(days)
-    if cost > limit:
+    if limit is not None and cost > limit:
         raise ValueError(
             f"{days[0]:%Y-%m}_{days[-1]:%Y-%m} would cost {cost} fields, over the CDS limit "
             f"of {limit}; plan fewer months per request"
@@ -400,9 +402,12 @@ def _product_size(dates) -> int:
     return len(years) * len(months) * len(days)
 
 
-def _split_to_limit(days: list[dt.date], per_day: int, limit: int) -> list[list[dt.date]]:
-    """The fewest near-equal contiguous chunks of ``days`` with at most ``limit`` fields each."""
-    if len(days) * per_day <= limit:
+def _split_to_limit(days: list[dt.date], per_day: int, limit: int | None) -> list[list[dt.date]]:
+    """The fewest contiguous chunks of ``days`` with at most ``limit`` fields each, all of
+    ⌈days / chunks⌉ days but the last (31 days at 7 a chunk: 7, 7, 7, 7, 3; D139a).
+
+    A null limit (unknown, :func:`max_fields`) keeps ``days`` whole."""
+    if limit is None or len(days) * per_day <= limit:
         return [days]
     max_days = limit // per_day
     if max_days < 1:
@@ -445,20 +450,22 @@ def plan_requests(
     Priyatikanto et al.'s 20 years sampled every 4th day, D31); mark such plans in the
     region name (e.g. ``timau@every4d``) so their stores are never mistaken for full ones.
 
-    Model levels (``ml``) aren't planned here yet: only ``astro plan-measure`` plans them,
-    until the bulk download (roadmap K11) has measured limits to plan with (D128).
+    Model levels (``ml``, ERA5 complete; K11, D139) take the default t, q, u, v on levels
+    49–137 (:func:`model_levels`; z and lnsp only on level 1, as a request of their own).
+    Their CDS limit is unknown (D128); a month and a half-month of a 5 x 5 box were
+    refused, so ``request.max_fields.ml`` is a planning cap that splits each month into
+    chunks of at most a week (D139, D139a).
     """
-    if kind == ML:
-        raise ValueError(
-            "model-level requests are planned only with `astro plan-measure --kind ml` so "
-            "far; bulk planning waits for K4's measured cost limit (D128)"
-        )
     if day_step < 1:
         raise ValueError("day_step must be >= 1")
     cfg = load_config("era5")["datasets"][kind]
     variables = tuple(variables or cfg["variables"].keys())
     if kind == "pl":
         levels = tuple(levels or cfg["levels_hpa"])
+    elif kind == ML:
+        levels = model_levels(variables, levels)
+    elif levels is not None:
+        raise ValueError(f"{kind} has no levels")
     if granularity not in ("day", "month"):
         raise ValueError("granularity must be 'day' or 'month'")
     if months_per_request < 1:
@@ -484,7 +491,7 @@ def plan_requests(
             groups.append([d])
         else:
             groups[-1].append(d)
-    per_day = len(variables) * (len(levels) if kind == "pl" else 1) * len(hours)
+    per_day = len(variables) * (len(levels) if kind in ("pl", ML) else 1) * len(hours)
     if months_per_request > 1:
         groups = _merge_months(groups, months_per_request, day_step)
     if split:
@@ -504,7 +511,7 @@ def plan_requests(
             dates=tuple(g),
             area=area,
             variables=variables,
-            levels=levels if kind == "pl" else None,
+            levels=levels if kind in ("pl", ML) else None,
             hours=hours,
         )
         for g in groups
