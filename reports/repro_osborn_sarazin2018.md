@@ -2,7 +2,7 @@
 
 Roadmap item K9d, ticket #112, spec #107. Decisions: D19, D57 items 3 and 8, D61, D66 item 7, D100, D100a.
 
-**Outcome: missed, waiting on Riley.** The main run reproduces the free-atmosphere median within the tolerance and misses the total and the ground layer:
+**Outcome: missed, explained (Riley chose this on 2026-12-18).** The main run reproduces the free-atmosphere median within the tolerance and misses the total and the ground layer:
 
 | Median (arcsec, 500 nm, zenith) | Ours, main run | Table 3, ECMWF | Difference | Within ±0.1″? |
 |---|---|---|---|---|
@@ -10,7 +10,7 @@ Roadmap item K9d, ticket #112, spec #107. Decisions: D19, D57 items 3 and 8, D61
 | Free atmosphere (h ≥ 1 km above the observatory) | 0.328 | 0.41 | −0.082 | **yes** |
 | Ground layer (h < 1 km, moved-up layer included) | 0.163 | 0.45 | −0.287 | no |
 
-The bug hunt (§5) found no bug: an independent recomputation from the raw stores, without our reader or physics, agrees with the module to 6 × 10⁻¹⁴, and the constants match the PDF. The miss is concentrated in the lowest kilometre: our ground-layer J is about 5.4 times smaller than the J that gives 0.45″, while our free-atmosphere J is 1.45 times smaller than the J for 0.41″. The k that would bring our total median to 0.62″ is **12.7** (O&S fitted 6.0). The concrete difference that fits is the vertical resolution near the ground: in the kilometre that is moved up, our 29 pressure levels hold 4 levels and ERA5's 137 model levels hold 20. On the one model-level night we already hold (2023-06-21, 11 dark hours, analyses on both sides; §6), model levels raise our total median by 0.11″, the free atmosphere by 0.07″ and the ground layer by 0.09″. That is about half of the total gap in J, not all of it, and our product uses the same pressure levels. So under the ticket's rules this miss can't be closed as "explained" by the agent (spec #107, "Missed tolerances" steps 3 and 4), and the forecast download it points to is an [ASK] (D57 item 8). The question is in §10 and on #112.
+The bug hunt (§5) found no bug: an independent recomputation from the raw stores, without our reader or physics, agrees with the module to 6 × 10⁻¹⁴, and the constants match the PDF. The miss is concentrated in the lowest kilometre: our ground-layer J is about 5.4 times smaller than the J that gives 0.45″, while our free-atmosphere J is 1.45 times smaller than the J for 0.41″. The k that would bring our total median to 0.62″ is **12.7** (O&S fitted 6.0). The concrete difference that fits is the vertical resolution near the ground: in the kilometre that is moved up, our 29 pressure levels hold 4 levels and ERA5's 137 model levels hold 20. On the one model-level night we already hold (2023-06-21, 11 dark hours, analyses on both sides; §6), model levels raise our total median by 0.11″, the free atmosphere by 0.07″ and the ground layer by 0.09″. That is about half of the total gap in J, not all of it, and our product uses the same pressure levels. So under the ticket's rules this miss couldn't be closed as "explained" by the agent (spec #107, "Missed tolerances" steps 3 and 4), and the forecast download it points to is an [ASK] (D57 item 8). The question went to Riley (§10, #112). On 2026-12-18 he chose option 1: "missed, explained". The golden results stand as they are, and the forecast download stays a gate-1 question (D57 item 8; D100 item 9).
 
 ## 1. Settings, and the commit that fixed them
 
@@ -136,7 +136,7 @@ From the research note (branch `research/os2018-nights`), all still open in the 
 
 ## 10. Question for Riley
 
-Posted on #112 as an [ASK] comment. In plain words:
+**Answered:** Riley chose option 1 on 2026-12-18, relayed by the CT orchestrator and recorded on #112 and in D100 item 9. The question as it was posted on #112:
 
 The Paranal turbulence check (Osborn & Sarazin's forecast model) matched their high-altitude seeing (0.33″ against 0.41″, inside the ±0.1″ allowed) but not the total (0.40″ against 0.62″) or the lowest kilometre (0.16″ against 0.45″). No bug was found. The likely cause is that our weather data has only 4 layers in the lowest kilometre where theirs had 20, plus they used forecasts rather than the smoothed "best estimate" analyses. A one-night test on data we already had shows the extra layers close about half of the gap. Our map uses the same coarse layers, which is why the rules say I can't close this as explained on my own.
 
