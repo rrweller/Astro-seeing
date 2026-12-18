@@ -307,25 +307,47 @@ def test_cost_check_never_prices_model_levels(ct, monkeypatch):
 # --- bulk planning and ingest (roadmap K11, D139) --------------------------------------
 
 
-def test_bulk_model_level_plans_are_half_months():
-    """A month of the box (143,468 fields) was refused at submission; the planning cap
-    (configs/era5.yaml request.max_fields.ml) makes half-months, Riley's fallback (D139)."""
+def test_bulk_model_level_plans_are_at_most_a_week():
+    """A month (143,468 fields) and a half-month (74,048) of the box were refused at
+    submission; Riley approved week-sized requests (#16), so the planning cap
+    (configs/era5.yaml request.max_fields.ml) splits each month into chunks of at most
+    7 days, the remainder last (D139a)."""
     from astroseeing.download.requests import plan_requests
 
-    specs = plan_requests("ml", "paranal", dt.date(2023, 1, 1), dt.date(2023, 2, 28),
+    specs = plan_requests("ml", "paranal", dt.date(2023, 1, 1), dt.date(2023, 4, 30),
                           PARANAL_BOX, granularity="month", hours=NIGHT_HOURS)  # fmt: skip
     assert [s.key for s in specs] == [
-        "ml/paranal/2023-01-01_2023-01-16", "ml/paranal/2023-01-17_2023-01-31",
-        "ml/paranal/2023-02-01_2023-02-14", "ml/paranal/2023-02-15_2023-02-28",
+        "ml/paranal/2023-01-01_2023-01-07", "ml/paranal/2023-01-08_2023-01-14",
+        "ml/paranal/2023-01-15_2023-01-21", "ml/paranal/2023-01-22_2023-01-28",
+        "ml/paranal/2023-01-29_2023-01-31",
+        "ml/paranal/2023-02-01_2023-02-07", "ml/paranal/2023-02-08_2023-02-14",
+        "ml/paranal/2023-02-15_2023-02-21", "ml/paranal/2023-02-22_2023-02-28",
+        "ml/paranal/2023-03-01_2023-03-07", "ml/paranal/2023-03-08_2023-03-14",
+        "ml/paranal/2023-03-15_2023-03-21", "ml/paranal/2023-03-22_2023-03-28",
+        "ml/paranal/2023-03-29_2023-03-31",
+        "ml/paranal/2023-04-01_2023-04-06", "ml/paranal/2023-04-07_2023-04-12",
+        "ml/paranal/2023-04-13_2023-04-18", "ml/paranal/2023-04-19_2023-04-24",
+        "ml/paranal/2023-04-25_2023-04-30",
     ]  # fmt: skip
     per_day = 4 * 89 * 13
-    assert [s.n_fields for s in specs] == [per_day * n for n in (16, 15, 14, 14)]
+    assert [s.n_fields for s in specs[:5]] == [per_day * n for n in (7, 7, 7, 7, 3)]
     first = specs[0].cds_request()
-    assert first["date"] == "2023-01-01/to/2023-01-16"
+    assert first["date"] == "2023-01-01/to/2023-01-07"
     assert (first["param"], first["levelist"].split("/")[0], first["levelist"].split("/")[-1]) == (
         "130/133/131/132", "49", "137")  # fmt: skip
-    assert request_fields(first) == specs[0].n_fields == specs[0].cds_cost == 74_048
+    assert request_fields(first) == specs[0].n_fields == specs[0].cds_cost == 32_396
     assert specs[0].expected()["level_type"] == "hybrid"
+
+
+def test_a_year_of_the_box_is_59_week_sized_requests():
+    from astroseeing.download.requests import plan_requests
+
+    specs = plan_requests("ml", "paranal", dt.date(2023, 1, 1), dt.date(2023, 12, 31),
+                          PARANAL_BOX, granularity="month", hours=NIGHT_HOURS)  # fmt: skip
+    assert len(specs) == 59  # 5 for each 30- or 31-day month, 4 for February
+    assert sum(len(s.dates) for s in specs) == 365
+    assert max(s.n_fields for s in specs) == 32_396
+    assert sum(s.n_fields for s in specs) == 4 * 89 * 13 * 365
 
 
 def test_bulk_z_and_lnsp_take_level_1_and_may_span_a_year():
@@ -368,27 +390,28 @@ def test_plan_box_ml_plans_k11s_requests(ct):
 
     from astroseeing.manifest import Manifest
 
-    assert _plan_box_ml("--start", "2023-01-01", "--end", "2023-01-16") == 0
-    assert _plan_box_ml("--start", "2023-01-01", "--end", "2023-02-28") == 0  # adds 3
+    assert _plan_box_ml("--start", "2023-01-01", "--end", "2023-01-07") == 0  # the probe
+    assert _plan_box_ml("--start", "2023-01-01", "--end", "2023-01-31") == 0  # adds 4
     assert _plan_box_ml("--start", "2023-01-01", "--end", "2023-12-31", *ZLNSP_YEAR) == 0
     m = Manifest(ct / "state" / "manifest.sqlite")
     rows = m.conn.execute("SELECT key, request_json, purpose FROM requests ORDER BY id").fetchall()
     assert [r["key"] for r in rows] == [
-        "ml/paranal/2023-01-01_2023-01-16",
-        "ml/paranal/2023-01-17_2023-01-31",
-        "ml/paranal/2023-02-01_2023-02-14",
-        "ml/paranal/2023-02-15_2023-02-28",
+        "ml/paranal/2023-01-01_2023-01-07",
+        "ml/paranal/2023-01-08_2023-01-14",
+        "ml/paranal/2023-01-15_2023-01-21",
+        "ml/paranal/2023-01-22_2023-01-28",
+        "ml/paranal/2023-01-29_2023-01-31",
         "ml/paranal@vars-z-lnsp/2023-01_2023-12",
     ]
     assert {r["purpose"] for r in rows} == {"store"}
     req = json.loads(rows[0]["request_json"])
     assert req["area"] == [-24.25, -71.0, -25.25, -70.0]  # K4's box
-    assert request_fields(req) == 4 * 89 * 13 * 16
+    assert request_fields(req) == 4 * 89 * 13 * 7
     # re-planning the same requests adds nothing; a day in two stores is refused
     assert _plan_box_ml("--start", "2023-01-01", "--end", "2023-01-31") == 0
     with pytest.raises(SystemExit, match="two stores"):
         _plan_box_ml("--start", "2023-01-10", "--end", "2023-01-20")
-    assert m.conn.execute("SELECT COUNT(*) FROM requests").fetchone()[0] == 5
+    assert m.conn.execute("SELECT COUNT(*) FROM requests").fetchone()[0] == 6
 
 
 def test_plan_box_ml_options_are_for_model_levels_alone(ct):

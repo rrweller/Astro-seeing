@@ -451,8 +451,9 @@ def plan_requests(
 
     Model levels (``ml``, ERA5 complete; K11, D139) take the default t, q, u, v on levels
     49–137 (:func:`model_levels`; z and lnsp only on level 1, as a request of their own).
-    Their CDS limit is unknown (D128); a month of a 5 x 5 box was refused, so
-    ``request.max_fields.ml`` is a planning cap that splits months into halves (D139).
+    Their CDS limit is unknown (D128); a month and a half-month of a 5 x 5 box were
+    refused, so ``request.max_fields.ml`` is a planning cap that splits each month into
+    chunks of at most a week (D139, D139a).
     """
     if day_step < 1:
         raise ValueError("day_step must be >= 1")
