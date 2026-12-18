@@ -286,6 +286,34 @@ pulled before F1's run ends, D92 item 7), run step 5's loop from a worktree of `
 instead of starting `astro-boxes` (a template; K4 used session `k4-boxes` and `logs/run_boxes_k4.log`):
 `tmux new -d -s ml-boxes "cd <worktree> && bash scripts/run_boxes.sh >> <worktree>/logs/run_boxes_ml.log 2>&1"`.
 
+### 7.1a The model-level download for the Paranal box, 2023 (roadmap K11, D139)
+
+Bulk model-level requests are planned with `plan-box --kinds ml` (t, q, u, v on levels
+49–137 by default; z and lnsp only with `--levels 1`, stored as `<region>@vars-z-lnsp`).
+A whole month of the box (143,468 fields) was refused at submission ("cost limits
+exceeded"), so `request.max_fields.ml` is a 75,000-field planning cap that splits each
+month into halves (at most 74,048 fields). z and lnsp for the whole year are one request
+(`--months 12`, 9,490 fields).
+
+```bash
+H=0,1,2,3,4,5,6,7,8,9,10,11,23
+pixi run astro plan-box --region paranal --lat -24.63 --lon -70.40 --kinds ml --hours $H \
+  --start 2023-01-01 --end 2023-01-16            # the first half-month: the size test
+# once it is verified (K11's loop does this by itself):
+pixi run astro plan-box --region paranal --lat -24.63 --lon -70.40 --kinds ml --hours $H \
+  --start 2023-01-01 --end 2023-12-31 --variables z,lnsp --levels 1 --months 12
+pixi run astro plan-box --region paranal --lat -24.63 --lon -70.40 --kinds ml --hours $H \
+  --start 2023-01-01 --end 2023-12-31
+```
+
+The loop (`/root/K11-scratch/k11_loop.sh`, tmux `k11-boxes`, log
+`/root/wt-K11-run/logs/run_boxes_k11.log`) runs from a clean worktree, as in 7.1. It runs
+no `retry-failed` (a failed request stops it for a person) and no `cleanup-raw`, and runs
+`astro ingest` only while every `verified` request in the manifest is one of its own, so
+it never ingests another session's request. Stores: `/data/astro/era5/ml/paranal/<period>.zarr`
+(grid layout, 5 × 5, all 13 hours; `level` holds model-level numbers, 49 = the top of the
+set, 137 = the lowest) and `/data/astro/era5/ml/paranal@vars-z-lnsp/2023-01_2023-12.zarr`.
+
 ### 7.2 A global request: the first pilot request (roadmap K7, D55 item 8, D138)
 
 `plan-area` takes validation areas only, so the global pressure-level request for
