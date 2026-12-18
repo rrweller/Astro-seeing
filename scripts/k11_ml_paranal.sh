@@ -91,17 +91,17 @@ PY
 echo "$(date -u +%FT%TZ) k11: started in $(pwd) at $(git rev-parse --short HEAD)"
 while true; do
   t0=$(date +%s)
-  read -r first key start end variant <<<"$(k11 next) _ _ _ _"
-  case "$first" in
+  read -r -a next <<<"$(k11 next)"
+  case "${next[0]:-}" in
     failed)
-      echo "$(date -u +%FT%TZ) k11: failed K11 request(s): $key $start $end; stopping for a person"
+      echo "$(date -u +%FT%TZ) k11: failed K11 request(s): ${next[*]:1}; stopping for a person"
       break ;;
     done)
       echo "$(date -u +%FT%TZ) k11: every K11 request is planned and finished"
       break ;;
     wait) ;;
     ml/*)
-      key=$first
+      key=${next[0]} start=${next[1]} end=${next[2]} variant=${next[3]}
       extra=()
       [[ "$variant" == "zlnsp" ]] && extra=("${ZLNSP[@]}")
       echo "$(date -u +%FT%TZ) k11: planning $key ($start to $end)"
@@ -111,7 +111,7 @@ while true; do
         break
       fi ;;
     *)
-      echo "$(date -u +%FT%TZ) k11: could not read the manifest ($first); retrying" ;;
+      echo "$(date -u +%FT%TZ) k11: could not read the manifest (${next[*]:-}); retrying" ;;
   esac
   pixi run astro download --poll 30 --max-hours 0.5; rc_d=$?
   pixi run astro verify; rc_v=$?
